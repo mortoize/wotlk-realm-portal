@@ -765,6 +765,17 @@
     "A theme-manifest érvényes.": "The theme manifest is valid.",
     "{0} felszerelési hely": "{0} equipment slots",
     "{0} talentbeállítás": "{0} talent selections",
-    "Jelentkezz be újra": "Sign in again"
+    "Jelentkezz be újra": "Sign in again",
+    "00:00 UTC · tervezett szervernap": "00:00 UTC · planned server day",
+    "Portál és megjelenés": "Portal and appearance",
+    "Portálbeállítások mentése": "Save portal settings",
+    "Naplónézet": "History view",
+    "Karakterműveletek": "Character actions",
+    "{0}/{1}. oldal · {2} bejegyzés": "Page {0}/{1} · {2} entries",
+    "Szolgáltatáskatalógus": "Service catalog",
+    "Árazás módosítása": "Pricing change",
+    "Store/Trade szabály": "Store/Trade rules",
+    "Napi SHARD szabály": "Daily SHARD rules",
+    "Realm konfiguráció": "Realm configuration"
   }
 }

@@ -19,7 +19,7 @@ Módosítás előtt pontos realm/karakter, 3–500 karakteres indok és öt perc
 
 FastForward: 60/70/80, Normal/Heroic/Pre-raid, kaszt szerinti specializációk. 60-on nincs Heroic. Pre-raid célok MC/Karazhan/ICC. A natív modul saját előfeltételei és feldolgozása érvényesülnek. `reserved`, `queued`, `applying`, `relocating` **nem befejezett művelet**; a műveleti napló a natív `ff status --request-id` hívással frissíthető. Az új karakter első világba lépése továbbra a játékban történik.
 
-Minden kérés accounttal együtt egyedi azonosítót és tartós nyugtát kap. Azonos kérés újraküldése ugyanazt az eredményt adja; eltérő tartalom ugyanazzal az ID-val 409. Bizonytalan SOAP-kimenetnél nincs automatikus újravégrehajtás. A FastForward natív request-ID accountonként elkülönített, determinisztikus hash. Az adminművelet ingyenes, nincs SHARD-terhelés.
+Minden kérés accounttal együtt egyedi azonosítót és tartós nyugtát kap. Azonos kérés újraküldése ugyanazt az eredményt adja; eltérő tartalom ugyanazzal az ID-val 409. Bizonytalan SOAP-kimenetnél nincs automatikus újravégrehajtás. A FastForward natív request-ID accountonként elkülönített, determinisztikus hash. Az adminművelet ingyenes, nincs SHARD-terhelés. Az általános SOAP-nyugta „Elfogadva a realmen”: a core egyes SQL-mentései aszinkronok. Ez nem azonos a befejezett FastForward-jobbal; a regresszió külön megvárja az adatbázisban látható hatást.
 
 ## Beállítások és hatókör
 

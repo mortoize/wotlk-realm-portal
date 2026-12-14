@@ -2,18 +2,20 @@
 @if(Session.Data?.Admin?.Operations is not {Length:>0} operations){<p class="empty">@L["Még nincs rögzített karakterművelet."]</p>}
 else
 {
- <div class="table-wrap"><table class="admin-operations"><thead><tr><th>@L["Művelet / cél"]</th><th>@L["Állapot"]</th><th>@L["Indok"]</th><th>@L["Eredmény"]</th></tr></thead><tbody>
- @foreach(var operation in operations)
+ <div class="table-wrap"><table class="admin-operations"><thead><tr><th scope="col">@L["Művelet / cél"]</th><th scope="col">@L["Állapot"]</th><th scope="col">@L["Indok"]</th><th scope="col">@L["Eredmény"]</th></tr></thead><tbody>
+ @foreach(var operation in operations.Skip((Page-1)*PageSize).Take(PageSize))
  {
-  <tr><td><strong>@L.Text(operation.Action)</strong><small>@Session.Data.Realms.FirstOrDefault(r=>r.Id==operation.RealmId)?.Name · GUID @(operation.CharacterId??"—")</small><small>@operation.At.ToString("MM.dd HH:mm 'UTC'")</small></td>
-   <td><span class="tag">@L[State(operation.Status)]</span></td><td>@operation.Reason</td><td><p>@L.Text(operation.Message)</p>
+  <tr><td data-label="@L["Művelet / cél"]"><div><strong>@L.Text(operation.Action)</strong><small>@Session.Data.Realms.FirstOrDefault(r=>r.Id==operation.RealmId)?.Name · GUID @(operation.CharacterId??"—")</small><small>@operation.At.ToString("MM.dd HH:mm 'UTC'")</small></div></td>
+   <td data-label="@L["Állapot"]"><div><span class="tag">@L[State(operation.Status)]</span></div></td><td data-label="@L["Indok"]"><div>@operation.Reason</div></td><td data-label="@L["Eredmény"]"><div><p>@L.Text(operation.Message)</p>
     @if(operation.NativeJobId is not null){<button @onclick="()=>Check(operation.RequestId)" disabled="@Session.Busy">@L["Állapot lekérdezése"]</button>}
     <details><summary>@L["Műveletazonosító"]</summary><code>@operation.RequestId</code></details>
-   </td></tr>
+   </div></td></tr>
  }
  </tbody></table></div>
+ <div class="armory-pagination"><span role="status">@L.Format("{0}/{1}. oldal · {2} bejegyzés",Page,Pages,operations.Length)</span><div class="actions"><button @onclick="()=>page=Page-1" disabled="@(Page<=1)">@L["Előző oldal"]</button><button @onclick="()=>page=Page+1" disabled="@(Page>=Pages)">@L["Következő oldal"]</button></div></div>
 }
 @code {
+ private const int PageSize=10;private int page=1;private int Pages=>Math.Max(1,((Session.Data?.Admin?.Operations?.Length??0)+PageSize-1)/PageSize);private int Page=>Math.Clamp(page,1,Pages);
  private Task<bool> Check(string key)=>Session.CommandAsync(DemoOperation.ResolveOrder,value:key);
  private static string State(string value)=>value switch{"accepted"=>"Elfogadva a realmen","succeeded" or "completed"=>"Teljesült","failed"=>"Sikertelen","cancelled"=>"Megszakítva","expired"=>"Lejárt","reserved"=>"Új karakterre vár","queued"=>"Várakozik","applying" or "relocating"=>"Feldolgozás alatt",_=>"Ellenőrzést igényel"};
 }

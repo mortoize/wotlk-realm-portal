@@ -765,6 +765,17 @@
     "A theme-manifest érvényes.": "Манифест темы действителен.",
     "{0} felszerelési hely": "{0} ячеек экипировки",
     "{0} talentbeállítás": "{0} настроек талантов",
-    "Jelentkezz be újra": "Войдите снова"
+    "Jelentkezz be újra": "Войдите снова",
+    "00:00 UTC · tervezett szervernap": "00:00 UTC · планируемый серверный день",
+    "Portál és megjelenés": "Портал и оформление",
+    "Portálbeállítások mentése": "Сохранить настройки портала",
+    "Naplónézet": "Вид журнала",
+    "Karakterműveletek": "Операции с персонажами",
+    "{0}/{1}. oldal · {2} bejegyzés": "Страница {0}/{1} · записей: {2}",
+    "Szolgáltatáskatalógus": "Каталог услуг",
+    "Árazás módosítása": "Изменение цен",
+    "Store/Trade szabály": "Правила Store/Trade",
+    "Napi SHARD szabály": "Правила ежедневных SHARD",
+    "Realm konfiguráció": "Настройки реалма"
   }
 }

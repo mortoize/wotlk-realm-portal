@@ -4,5 +4,16 @@
 @inherits PortalPage
 <PageTitle>@L["Műveleti napló · RealmPortal Admin"]</PageTitle>
 <PageHeading Title="@L["Műveleti napló"]" Description="@L[Session.IsNative?"Célzott karakterműveletek és mentett adminelőzmények.":"Dummy rendelések, foglalások és adminelőzmények. A natív teljesítési nyugta még nincs bekötve."]"/>
-@if(Session.Data?.Admin is {} data){@if(Session.IsNative){<NativeOperations/>}else{<OrdersList Orders="data.Orders"/>}
-<section class="section"><h2>@L["Adminelőzmények"]</h2>@if(data.Audit.Length==0){<p>@L["Még nincs naplóbejegyzés."]</p>}@foreach(var entry in data.Audit){<article class="order"><h3>@entry.Action</h3><p>@entry.Actor · @entry.At.ToString("MM.dd HH:mm 'UTC'")</p><p>@L["Indok"]: @entry.Reason</p><p>@L["Eredmény"]: @entry.Result</p></article>}</section>}
+@if(Session.Data?.Admin is {} data)
+{
+ @if(Session.IsNative)
+ {
+  <div class="page-tabs" role="group" aria-label="@L["Naplónézet"]">
+   <button aria-pressed="@(view=="operations"?"true":"false")" @onclick='()=>view="operations"'>@L["Karakterműveletek"]</button>
+   <button aria-pressed="@(view=="audit"?"true":"false")" @onclick='()=>view="audit"'>@L["Adminelőzmények"]</button>
+  </div>
+  @if(view=="operations"){<NativeOperations/>}else{<AdminAudit/>}
+ }
+ else{<OrdersList Orders="data.Orders"/><AdminAudit/>}
+}
+@code{private string view="operations";}

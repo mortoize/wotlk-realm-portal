@@ -765,6 +765,17 @@
     "A theme-manifest érvényes.": "Das Theme-Manifest ist gültig.",
     "{0} felszerelési hely": "{0} Ausrüstungsplätze",
     "{0} talentbeállítás": "{0} Talentauswahlen",
-    "Jelentkezz be újra": "Erneut anmelden"
+    "Jelentkezz be újra": "Erneut anmelden",
+    "00:00 UTC · tervezett szervernap": "00:00 UTC · geplanter Servertag",
+    "Portál és megjelenés": "Portal und Gestaltung",
+    "Portálbeállítások mentése": "Portaleinstellungen speichern",
+    "Naplónézet": "Protokollansicht",
+    "Karakterműveletek": "Charakteraktionen",
+    "{0}/{1}. oldal · {2} bejegyzés": "Seite {0}/{1} · {2} Einträge",
+    "Szolgáltatáskatalógus": "Dienstkatalog",
+    "Árazás módosítása": "Preisänderung",
+    "Store/Trade szabály": "Store/Trade-Regeln",
+    "Napi SHARD szabály": "Tägliche SHARD-Regeln",
+    "Realm konfiguráció": "Realmkonfiguration"
   }
 }

@@ -765,6 +765,17 @@
     "A theme-manifest érvényes.": "El manifiesto de tema es válido.",
     "{0} felszerelési hely": "{0} espacios de equipo",
     "{0} talentbeállítás": "{0} selecciones de talentos",
-    "Jelentkezz be újra": "Vuelve a iniciar sesión"
+    "Jelentkezz be újra": "Vuelve a iniciar sesión",
+    "00:00 UTC · tervezett szervernap": "00:00 UTC · día del servidor previsto",
+    "Portál és megjelenés": "Portal y apariencia",
+    "Portálbeállítások mentése": "Guardar ajustes del portal",
+    "Naplónézet": "Vista del historial",
+    "Karakterműveletek": "Acciones de personajes",
+    "{0}/{1}. oldal · {2} bejegyzés": "Página {0}/{1} · {2} entradas",
+    "Szolgáltatáskatalógus": "Catálogo de servicios",
+    "Árazás módosítása": "Cambio de precios",
+    "Store/Trade szabály": "Reglas de Store/Trade",
+    "Napi SHARD szabály": "Reglas de SHARD diario",
+    "Realm konfiguráció": "Configuración del reino"
   }
 }

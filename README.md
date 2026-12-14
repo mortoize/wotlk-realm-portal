@@ -5,9 +5,9 @@ Futtatható, ötnyelvű Blazor portál és külön **Azure Functions backend**, 
 Két explicit backendmód van:
 
 - **Dummy** (helyi alapbeállítás): minden játékadat szintetikus, nincs SOAP/SQL/fizetési kapcsolat. A teljes korábbi szolgáltatásváz kattintható.
-- **Native**: valódi szerverstátusz, WotLK account regisztráció és SRP6/TOTP belépés, GM-alapú adminbelépés, saját karakterek és publikus Armory/felszerelés lekérése a meglévő SQL-ből. Nincs külön portálfiók vagy portáljelszó. A még be nem kötött Store/Trade/SHARD/karaktermódosítások le vannak tiltva.
+- **Native**: valódi szerverstátusz, WotLK account regisztráció és SRP6/TOTP belépés, GM-alapú adminbelépés, saját karakterek és publikus Armory/felszerelés lekérése a meglévő SQL-ből. Nincs külön portálfiók vagy portáljelszó. Tartós, hatókörhöz kötött adminbeállítások, előnézett SOAP-karakterműveletek és FastForward Prepare/Apply is elérhető. A játékos Store/Trade/SHARD és saját Unstuck teljesítése még nincs bekötve.
 
-Monster tesztpéldány: **https://wotlk.ovinet.hu/**; admin: **https://wotlk.ovinet.hu/admin/login**. Natív módban a meglévő játékaccountot kell használni; a dummy account és mintakód nem használható. [Natív működés és korlátok](docs/NATIVE-FOUNDATIONS.md), [Monster overlay és célzott telepítés](deploy/monster/README.md).
+Monster tesztpéldány: **https://wotlk.ovinet.hu/**; admin: **https://wotlk.ovinet.hu/admin/login**. Natív módban a meglévő játékaccountot kell használni; a dummy account és mintakód nem használható. [Natív működés és korlátok](docs/NATIVE-FOUNDATIONS.md), [adminisztráció és Armory-javítások](docs/NATIVE-ADMINISTRATION.md), [Monster overlay és célzott telepítés](deploy/monster/README.md).
 
 ## Helyi dummy indítása Dockerrel
 
@@ -68,7 +68,7 @@ dotnet run --project src/RealmPortal.Web --no-launch-profile --urls http://local
 
 Fejlesztéskor is kötelező a külön Functions host: **böngésző → Web → HTTP Functions → dummy engine**. A fenti parancs csak a Functions konténert indítja el a teszt override loopback 17811 portjával; a Web alapbeállítása ezt használja. A Web nem tartalmaz dummy motort és nincs helyi fallback. A belépés ellenőrzése, publikus státusz, Armory, wallet, ajánlatok, rendelések és adminműveletek mind a Functions API-jára mennek. A böngésző nem kap service key-t és nem hív közvetlenül Functions adminvégpontot.
 
-A `/health` a Web folyamat életjelzése; a `/health/ready` a Functions elérhetőségét is ellenőrzi, és kieséskor 503-at ad. A Docker Web healthcheck ezt a készenléti végpontot használja. Backend nélkül a publikus státusz és a belépés hibát jelez. Az admin realmpróba backendoldali formátumellenőrzés, a supportmegjegyzés a Functions memóriában élő auditjába kerül. Mindkettő továbbra is dummy.
+A `/health` a Web folyamat életjelzése; a `/health/ready` a Functions elérhetőségét is ellenőrzi, és kieséskor 503-at ad. A Docker Web healthcheck ezt a készenléti végpontot használja. Backend nélkül a publikus státusz és a belépés hibát jelez. Dummy módban a realmpróba formátumellenőrzés, a supportmegjegyzés memóriabeli. Native módban a mentett SOAP-kapcsolat próbálható, a beállítások és az audit privát köteten maradnak meg.
 
 ```text
 src/RealmPortal.Web        Blazor Web App, server interactivity, cookie scope, UI
@@ -132,7 +132,7 @@ Windows worktree WSL Dockerrel: `PORTAL_GIT` mutasson a Windows Git executable-r
 
 ## Natív ellenőrzés
 
-A natív tesztkör külön konfigurációban fut, nem része a hálózat nélküli CI dummy körnek. A `tests/native/control.py` a meglévő, jogosult WSL deployment checkouton keresztül éri el a Monstert. Nem kell hozzá publikus Functions-port vagy SSH portforward. Az operátori tesztmód csak a saját `RP` + 12 hex nevű, alapállapotban nem létező ideiglenes accountjait módosítja és törli, karakter nélküli állapotban. Meglévő karaktert nem hoz létre, nem mozgat és nem módosít. A trace mentése ki van kapcsolva; jelszó/service key nem kerül riportba.
+A natív tesztkör külön konfigurációban fut, nem része a hálózat nélküli CI dummy körnek. A `tests/native/control.py` a meglévő, jogosult WSL deployment checkouton keresztül éri el a Monstert. Nem kell hozzá publikus Functions-port vagy SSH portforward. Az operátori tesztmód csak a saját `RP` + 12 hex nevű, alapállapotban nem létező ideiglenes accountjait módosítja és törli, a saját másolt tesztkarakter takarítása után. A core `pdump copy` parancsa külön másolatot készít a tesztaccountra; a módosítások csak ezt célozzák. A testek végén a saját FF-jobokat megszakítjuk és a másolatot töröljük. Eredeti karaktert nem mozgat és nem módosít. A trace mentése ki van kapcsolva; jelszó/service key nem kerül riportba.
 
 ```sh
 dotnet test RealmPortal.slnx -c Release

@@ -1,0 +1,18 @@
+@inherits PortalPage
+<section class="admin-audit">
+ <h2>@L["Adminelőzmények"]</h2>
+ @if(Entries.Length==0){<p class="empty">@L["Még nincs naplóbejegyzés."]</p>}
+ @foreach(var entry in Entries.Skip((Page-1)*PageSize).Take(PageSize))
+ {
+  <article class="order"><h3>@L.Text(ActionLabel(entry.Action))</h3><p>@entry.Actor · @entry.At.ToString("MM.dd HH:mm 'UTC'")</p><p>@L["Indok"]: @Reason(entry)</p><p>@L["Eredmény"]: @L.Text(entry.Result)</p></article>
+ }
+ @if(Entries.Length>0){<div class="armory-pagination"><span role="status">@L.Format("{0}/{1}. oldal · {2} bejegyzés",Page,Pages,Entries.Length)</span><div class="actions"><button @onclick="()=>page=Page-1" disabled="@(Page<=1)">@L["Előző oldal"]</button><button @onclick="()=>page=Page+1" disabled="@(Page>=Pages)">@L["Következő oldal"]</button></div></div>}
+</section>
+@code {
+ private const int PageSize=10;private int page=1;
+ private AuditLine[] Entries=>Session.Data?.Admin?.Audit.OrderByDescending(a=>a.At).ToArray()??[];
+ private int Pages=>Math.Max(1,(Entries.Length+PageSize-1)/PageSize);
+ private int Page=>Math.Clamp(page,1,Pages);
+ private string Reason(AuditLine line)=>line.Action=="SaveSettings"&&new[]{"Szolgáltatáskatalógus","Árazás módosítása","Store/Trade szabály","Napi SHARD szabály","Portál és megjelenés","Realm konfiguráció"}.Contains(line.Reason)?L.Text(line.Reason):line.Reason;
+ private static string ActionLabel(string action)=>action switch{"SaveSettings"=>"Portálbeállítások","ValidateTheme"=>"Manifest ellenőrzése","ActivateTheme"=>"Manifest mentése","SaveSupportNote"=>"Belső supportmegjegyzés","CharacterAction"=>"Karakterkezelés","ResolveOrder"=>"Állapot lekérdezése",_=>action};
+}
