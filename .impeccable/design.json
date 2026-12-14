@@ -1,0 +1,417 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T08:48:10Z",
+  "title": "Design System: RealmPortal tervjavaslat",
+  "extensions": {
+    "status": "design-proposal-not-production-accepted",
+    "source": {
+      "css": "src/RealmPortal.Web/wwwroot/app.css",
+      "scope": ".portal",
+      "brief": "surface-brief.md",
+      "designReference": "docs/plan/DESIGN.md",
+      "reviewImages": [
+        "review/desktop.png",
+        "review/mobile.png",
+        "review/admin-mobile.png"
+      ]
+    },
+    "scope": "Planning-only local HTML demo; not a Blazor implementation, payment integration, SOAP client, configuration save, or game-data modification.",
+    "colorMeta": {
+      "plum-action": {
+        "role": "primary",
+        "displayName": "Szilvalila művelet",
+        "canonical": "#654586",
+        "tonalRamp": [
+          "oklch(15% 0.0269 305.25)",
+          "oklch(26% 0.0591 305.25)",
+          "oklch(38% 0.0860 305.25)",
+          "oklch(50% 0.1075 305.25)",
+          "oklch(62% 0.1075 305.25)",
+          "oklch(74% 0.0860 305.25)",
+          "oklch(86% 0.0538 305.25)",
+          "oklch(95% 0.0194 305.25)"
+        ]
+      },
+      "paper-bg": {
+        "role": "neutral",
+        "displayName": "Törtfehér munkafelület",
+        "canonical": "#f5f2f8",
+        "tonalRamp": [
+          "oklch(15% 0.0021 308.36)",
+          "oklch(26% 0.0047 308.36)",
+          "oklch(38% 0.0068 308.36)",
+          "oklch(50% 0.0085 308.36)",
+          "oklch(62% 0.0085 308.36)",
+          "oklch(74% 0.0068 308.36)",
+          "oklch(86% 0.0043 308.36)",
+          "oklch(95% 0.0015 308.36)"
+        ]
+      },
+      "white-surface": {
+        "role": "neutral",
+        "displayName": "Fehér felület",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.00)",
+          "oklch(26% 0.0000 0.00)",
+          "oklch(38% 0.0000 0.00)",
+          "oklch(50% 0.0000 0.00)",
+          "oklch(62% 0.0000 0.00)",
+          "oklch(74% 0.0000 0.00)",
+          "oklch(86% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
+        ]
+      },
+      "plum-nav": {
+        "role": "neutral",
+        "displayName": "Mélylila navigáció",
+        "canonical": "#2b203e",
+        "tonalRamp": [
+          "oklch(15% 0.0139 299.60)",
+          "oklch(26% 0.0306 299.60)",
+          "oklch(38% 0.0445 299.60)",
+          "oklch(50% 0.0557 299.60)",
+          "oklch(62% 0.0557 299.60)",
+          "oklch(74% 0.0445 299.60)",
+          "oklch(86% 0.0278 299.60)",
+          "oklch(95% 0.0100 299.60)"
+        ]
+      },
+      "nav-white": {
+        "role": "neutral",
+        "displayName": "Világos navigációs szöveg",
+        "canonical": "#f9f4ff",
+        "tonalRamp": [
+          "oklch(15% 0.0039 306.42)",
+          "oklch(26% 0.0085 306.42)",
+          "oklch(38% 0.0124 306.42)",
+          "oklch(50% 0.0154 306.42)",
+          "oklch(62% 0.0154 306.42)",
+          "oklch(74% 0.0124 306.42)",
+          "oklch(86% 0.0077 306.42)",
+          "oklch(95% 0.0028 306.42)"
+        ]
+      },
+      "nav-lilac": {
+        "role": "neutral",
+        "displayName": "Halványlila navigációs másodlagos szöveg",
+        "canonical": "#d1c5df",
+        "tonalRamp": [
+          "oklch(15% 0.0095 306.34)",
+          "oklch(26% 0.0209 306.34)",
+          "oklch(38% 0.0304 306.34)",
+          "oklch(50% 0.0380 306.34)",
+          "oklch(62% 0.0380 306.34)",
+          "oklch(74% 0.0304 306.34)",
+          "oklch(86% 0.0190 306.34)",
+          "oklch(95% 0.0068 306.34)"
+        ]
+      },
+      "plum-ink": {
+        "role": "neutral",
+        "displayName": "Sötétlila törzsszöveg",
+        "canonical": "#2c2238",
+        "tonalRamp": [
+          "oklch(15% 0.0105 304.63)",
+          "oklch(26% 0.0231 304.63)",
+          "oklch(38% 0.0335 304.63)",
+          "oklch(50% 0.0419 304.63)",
+          "oklch(62% 0.0419 304.63)",
+          "oklch(74% 0.0335 304.63)",
+          "oklch(86% 0.0210 304.63)",
+          "oklch(95% 0.0075 304.63)"
+        ]
+      },
+      "muted-plum": {
+        "role": "neutral",
+        "displayName": "Tompa lila másodlagos szöveg",
+        "canonical": "#675c72",
+        "tonalRamp": [
+          "oklch(15% 0.0092 307.63)",
+          "oklch(26% 0.0203 307.63)",
+          "oklch(38% 0.0296 307.63)",
+          "oklch(50% 0.0370 307.63)",
+          "oklch(62% 0.0370 307.63)",
+          "oklch(74% 0.0296 307.63)",
+          "oklch(86% 0.0185 307.63)",
+          "oklch(95% 0.0067 307.63)"
+        ]
+      },
+      "lilac-line": {
+        "role": "neutral",
+        "displayName": "Lila elválasztó",
+        "canonical": "#d8d0e0",
+        "tonalRamp": [
+          "oklch(15% 0.0059 308.16)",
+          "oklch(26% 0.0129 308.16)",
+          "oklch(38% 0.0187 308.16)",
+          "oklch(50% 0.0234 308.16)",
+          "oklch(62% 0.0234 308.16)",
+          "oklch(74% 0.0187 308.16)",
+          "oklch(86% 0.0117 308.16)",
+          "oklch(95% 0.0042 308.16)"
+        ]
+      },
+      "lilac-soft": {
+        "role": "neutral",
+        "displayName": "Lágy lila felület",
+        "canonical": "#ece5f3",
+        "tonalRamp": [
+          "oklch(15% 0.0050 308.22)",
+          "oklch(26% 0.0111 308.22)",
+          "oklch(38% 0.0161 308.22)",
+          "oklch(50% 0.0201 308.22)",
+          "oklch(62% 0.0201 308.22)",
+          "oklch(74% 0.0161 308.22)",
+          "oklch(86% 0.0101 308.22)",
+          "oklch(95% 0.0036 308.22)"
+        ]
+      },
+      "shard-gold": {
+        "role": "currency",
+        "displayName": "SHARD-arany",
+        "canonical": "#86621e",
+        "tonalRamp": [
+          "oklch(15% 0.0236 79.29)",
+          "oklch(26% 0.0520 79.29)",
+          "oklch(38% 0.0757 79.29)",
+          "oklch(50% 0.0946 79.29)",
+          "oklch(62% 0.0946 79.29)",
+          "oklch(74% 0.0757 79.29)",
+          "oklch(86% 0.0473 79.29)",
+          "oklch(95% 0.0170 79.29)"
+        ]
+      },
+      "shard-tint": {
+        "role": "currency",
+        "displayName": "Halvány SHARD-háttér",
+        "canonical": "#faf0d7",
+        "tonalRamp": [
+          "oklch(15% 0.0086 88.78)",
+          "oklch(26% 0.0190 88.78)",
+          "oklch(38% 0.0276 88.78)",
+          "oklch(50% 0.0345 88.78)",
+          "oklch(62% 0.0345 88.78)",
+          "oklch(74% 0.0276 88.78)",
+          "oklch(86% 0.0173 88.78)",
+          "oklch(95% 0.0062 88.78)"
+        ]
+      }
+    },
+    "tonalRampUsage": "Synthesized OKLCH panel exploration ramps only; the prototype uses the canonical source colors, not these ramp steps.",
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Főcím",
+        "purpose": "Main view title; 24px at <=760px."
+      },
+      "title": {
+        "displayName": "Szakaszcím",
+        "purpose": "Section headings."
+      },
+      "body": {
+        "displayName": "Törzsszöveg",
+        "purpose": "Readable task content."
+      },
+      "label": {
+        "displayName": "Címke",
+        "purpose": "Native control labels and helper text."
+      },
+      "control": {
+        "displayName": "Vezérlő",
+        "purpose": "Button, input and select text."
+      },
+      "balance": {
+        "displayName": "SHARD-egyenleg",
+        "purpose": "Large balance with tabular numerals."
+      },
+      "brand": {
+        "displayName": "Realm-szójel",
+        "purpose": "Georgia in Dalaran/Icecrown; system UI in Chronicle."
+      }
+    },
+    "shadows": [],
+    "depth": "No box-shadow; flat tonal surfaces and 1px borders.",
+    "motion": [
+      {
+        "name": "button-color-transition",
+        "value": "background .16s ease,color .16s ease",
+        "purpose": "Button hover feedback."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media(prefers-reduced-motion:reduce){button{transition:none}}",
+        "purpose": "Remove the button transition for the operating-system preference."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "760px",
+        "condition": "max-width:760px",
+        "behavior": "Single column, wrapping navigation, 16px main side padding, 24px h1, full-width preview controls."
+      }
+    ],
+    "accessibility": {
+      "controlMinHeight": "44px",
+      "radioSize": "17px",
+      "radioLabelMinHeight": "44px",
+      "focusRing": "3px solid var(--rp-gold)",
+      "focusOffset": "3px",
+      "navigationCurrent": "aria-current=\"page\"",
+      "feedback": [
+        "role=\"status\"",
+        "role=\"alert\""
+      ],
+      "decorativeIcons": "aria-hidden=\"true\"",
+      "limitation": "Observed native controls and code features; no claim of a full WCAG or assistive-technology audit."
+    },
+    "interactionStates": {
+      "primaryHover": "filter:brightness(.92); background and text retain template tokens",
+      "secondaryHover": "var(--rp-soft)",
+      "navCurrentAndHover": "#ffffff18; Chronicle current uses var(--rp-soft)",
+      "disabled": "opacity:.65; cursor:default",
+      "active": "No distinct custom pressed visual; inherits the applicable base/hover state.",
+      "readOnly": "background:var(--rp-bg)",
+      "validation": "Positive integer input; invalid amount emits role=alert text."
+    },
+    "embedding": {
+      "hostMuted": "var(--muted-foreground,#8f8799)",
+      "appliesTo": "Draft notice and external preview controls; internal body text uses the template palette."
+    },
+    "themes": {
+      "dalaran": {
+        "default": true,
+        "colorScheme": "light",
+        "layout": "196px left navigation; flexible workspace; overview 1.35fr 1fr."
+      },
+      "icecrown": {
+        "colorScheme": "dark",
+        "layout": "Horizontal top navigation; one outer column; overview 1.6fr 1fr.",
+        "cssVariableOverrides": {
+          "--rp-bg": "#152335",
+          "--rp-surface": "#1c2d42",
+          "--rp-ink": "#f0f5fb",
+          "--rp-muted": "#b8c8db",
+          "--rp-line": "#42566e",
+          "--rp-accent": "#b9daf7",
+          "--rp-on-accent": "#152335",
+          "--rp-soft": "#2b435e",
+          "--rp-gold": "#d9c18c",
+          "--rp-gold-bg": "#3b3740",
+          "--rp-nav": "#101b2a",
+          "--rp-nav-text": "#f0f5fb",
+          "--rp-nav-muted": "#b8c8db"
+        }
+      },
+      "chronicle": {
+        "colorScheme": "light",
+        "layout": "Compact horizontal top navigation; vertical ledger overview; reward/balance 0px radius with bottom separators; horizontal balance row.",
+        "brand": "500 19px/1.3 'Segoe UI',system-ui,sans-serif",
+        "cssVariableOverrides": {
+          "--rp-bg": "#fff",
+          "--rp-nav": "#f0f1f3",
+          "--rp-nav-text": "#202d39",
+          "--rp-nav-muted": "#4f5c69",
+          "--rp-ink": "#202d39",
+          "--rp-muted": "#53606b",
+          "--rp-line": "#ccd2d8",
+          "--rp-accent": "#305b75",
+          "--rp-on-accent": "#fff",
+          "--rp-soft": "#e8eef3",
+          "--rp-gold": "#725817",
+          "--rp-gold-bg": "#f6f0df"
+        }
+      }
+    },
+    "localInteractions": "Wallet amounts derive only from local sample balance; daily reward and Dummy preview additions are illustrative. Editable realm/host/port and connection output remain local samples, with no network or real save."
+  },
+  "components": [
+    {
+      "name": "Elsődleges gomb",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "A Dalaran elsődleges művelete; a napi jutalomnál a jogosultság szabályozza a disabled állapotot.",
+      "html": "<button type=\"button\" class=\"ds-primary\">1 SHARD átvétele</button>",
+      "css": ".ds-primary{font:400 14px/1.4 'Segoe UI',system-ui,sans-serif;box-sizing:border-box;min-height:44px;max-width:100%;border:1px solid #d8d0e0;border-radius:7px;padding:9px 12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .16s ease,color .16s ease;background:#654586;color:#fff;border-color:transparent}.ds-primary:hover:not(:disabled){background:#654586;color:#fff;filter:brightness(.92)}.ds-primary:active{border-color:transparent}.ds-primary:disabled{opacity:.65;cursor:default}.ds-primary:focus-visible{outline:3px solid #86621e;outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-primary{transition:none}}"
+    },
+    {
+      "name": "Másodlagos gomb",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Semleges szolgáltatási vagy nézetváltó belépő.",
+      "html": "<button type=\"button\" class=\"ds-secondary\">Szolgáltatások</button>",
+      "css": ".ds-secondary{font:400 14px/1.4 'Segoe UI',system-ui,sans-serif;box-sizing:border-box;min-height:44px;max-width:100%;border:1px solid #d8d0e0;border-radius:7px;padding:9px 12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .16s ease,color .16s ease;background:#fff;color:#2c2238}.ds-secondary:hover:not(:disabled){background:#ece5f3}.ds-secondary:active{color:#2c2238}.ds-secondary:disabled{opacity:.65;cursor:default}.ds-secondary:focus-visible{outline:3px solid #86621e;outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-secondary{transition:none}}"
+    },
+    {
+      "name": "Címkézett mennyiségmező",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Pozitív egész SHARD-mennyiség helyi előnézetéhez.",
+      "html": "<label class=\"ds-label\">Mennyiség<input class=\"ds-input\" inputmode=\"numeric\" value=\"37\" autocomplete=\"off\"></label>",
+      "css": ".ds-label{display:grid;gap:6px;color:#675c72;font:400 12px/1.5 'Segoe UI',system-ui,sans-serif;min-width:0}.ds-input{font:400 14px/1.4 'Segoe UI',system-ui,sans-serif;box-sizing:border-box;min-height:44px;max-width:100%;border:1px solid #d8d0e0;border-radius:7px;padding:9px 12px;background:#fff;color:#2c2238}.ds-input:read-only{background:#f5f2f8}.ds-input:hover{border-color:#d8d0e0}.ds-input:active{color:#2c2238}.ds-input:focus-visible{outline:3px solid #86621e;outline-offset:3px}"
+    },
+    {
+      "name": "Sablonválasztó",
+      "kind": "input",
+      "refersTo": "select",
+      "description": "Natív választó a három valóban eltérő szerkezethez.",
+      "html": "<label class=\"ds-label\">Sablon<select class=\"ds-select\"><option>Dalaran</option><option>Icecrown</option><option>Chronicle</option></select></label>",
+      "css": ".ds-label{display:grid;gap:6px;color:#675c72;font:400 12px/1.5 'Segoe UI',system-ui,sans-serif;min-width:0}.ds-select{font:400 14px/1.4 'Segoe UI',system-ui,sans-serif;box-sizing:border-box;min-height:44px;max-width:100%;border:1px solid #d8d0e0;border-radius:7px;padding:9px 12px;background:#fff;color:#2c2238}.ds-select:hover{border-color:#d8d0e0}.ds-select:active{color:#2c2238}.ds-select:focus-visible{outline:3px solid #86621e;outline-offset:3px}"
+    },
+    {
+      "name": "Dalaran navigáció",
+      "kind": "nav",
+      "refersTo": "nav-button",
+      "description": "Szöveges nézetváltó gombok az aktuális oldal szemantikus jelölésével.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"A terv nézetei\"><button type=\"button\" aria-current=\"page\">Játékosfelület</button><button type=\"button\">Pénztárca</button><button type=\"button\">Realm admin</button></nav>",
+      "css": ".ds-nav{background:#2b203e;padding:16px;display:grid;gap:6px}.ds-nav button{font:400 14px/1.4 'Segoe UI',system-ui,sans-serif;box-sizing:border-box;min-height:44px;max-width:100%;border:1px solid #d8d0e0;border-radius:7px;padding:9px 12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .16s ease,color .16s ease;border:0;background:transparent;color:#d1c5df;text-align:left;justify-content:flex-start;padding:11px 12px}.ds-nav button[aria-current=page],.ds-nav button:hover{background:#ffffff18;color:#f9f4ff}.ds-nav button:active{border:0}.ds-nav button:focus-visible{outline:3px solid #86621e;outline-offset:3px}@media(max-width:760px){.ds-nav{display:flex;flex-wrap:wrap;gap:4px}.ds-nav button{padding:10px}}@media(prefers-reduced-motion:reduce){.ds-nav button{transition:none}}"
+    },
+    {
+      "name": "SHARD-címke",
+      "kind": "chip",
+      "refersTo": "shard-tag",
+      "description": "Nem interaktív napi jutalomjelzés.",
+      "html": "<span class=\"ds-tag\">1 SHARD / nap</span>",
+      "css": ".ds-tag{display:inline-flex;align-items:center;border-radius:5px;color:#86621e;background:#faf0d7;font:400 12px/1.5 'Segoe UI',system-ui,sans-serif;padding:4px 8px;white-space:nowrap}"
+    },
+    {
+      "name": "Mai aktivitás kártya",
+      "kind": "card",
+      "refersTo": "reward-card",
+      "description": "Külön jelzi a jutalom feltételét és az átvétel lehetőségét.",
+      "html": "<section class=\"ds-reward\" aria-labelledby=\"ds-reward-title\"><div class=\"ds-head\"><h2 id=\"ds-reward-title\">Mai aktivitás</h2><span class=\"ds-tag\">1 SHARD / nap</span></div><h3>Ma még nem léptél világba</h3><p>A jutalomhoz lépj be valamelyik karaktereddel a játék világába.</p><button type=\"button\" class=\"ds-primary\" disabled>Jutalom még nem vehető át</button></section>",
+      "css": ".ds-reward{box-sizing:border-box;padding:22px;border:1px solid #d8d0e0;border-radius:12px;background:#fff;color:#2c2238;font:400 14px/1.5 'Segoe UI',system-ui,sans-serif}.ds-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:20px}.ds-reward h2{margin:0;font-size:17px;font-weight:600}.ds-reward h3{margin:0 0 7px;font-size:16px;font-weight:600}.ds-reward p{margin:0;color:#675c72;max-width:58ch}.ds-tag{display:inline-flex;border-radius:5px;color:#86621e;background:#faf0d7;font-size:12px;padding:4px 8px;white-space:nowrap}.ds-reward .ds-primary{margin:18px 0 12px}.ds-primary{font:400 14px/1.4 'Segoe UI',system-ui,sans-serif;box-sizing:border-box;min-height:44px;max-width:100%;border:1px solid #d8d0e0;border-radius:7px;padding:9px 12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .16s ease,color .16s ease;background:#654586;color:#fff;border-color:transparent}.ds-primary:hover:not(:disabled){background:#654586;color:#fff;filter:brightness(.92)}.ds-primary:active{border-color:transparent}.ds-primary:disabled{opacity:.65;cursor:default}.ds-primary:focus-visible{outline:3px solid #86621e;outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-primary{transition:none}}"
+    },
+    {
+      "name": "Karaktersor",
+      "kind": "custom",
+      "refersTo": "character-row",
+      "description": "Tömör karakterjegyzék szolgáltatási gombbal; mobilon tördelve.",
+      "html": "<div class=\"ds-character\"><div class=\"ds-level\">80</div><div class=\"ds-details\"><h3>Míriel</h3><p>Blood Elf · Mage · Frost</p></div><span class=\"ds-status\">Offline</span><button type=\"button\" class=\"ds-secondary\">Szolgáltatások</button></div>",
+      "css": ".ds-character{display:flex;align-items:center;gap:14px;padding:16px 0;border-top:1px solid #d8d0e0;color:#2c2238;font:400 14px/1.5 'Segoe UI',system-ui,sans-serif}.ds-level{display:grid;place-items:center;background:#ece5f3;border-radius:10px;font-size:17px;width:46px;height:46px;flex-shrink:0;color:#654586}.ds-details h3{margin:0;font-size:16px;font-weight:600}.ds-details p{margin:3px 0 0;font-size:12px;color:#675c72}.ds-status{margin-left:auto;color:#675c72;font-size:12px}.ds-secondary{font:400 14px/1.4 'Segoe UI',system-ui,sans-serif;box-sizing:border-box;min-height:44px;max-width:100%;border:1px solid #d8d0e0;border-radius:7px;padding:9px 12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .16s ease,color .16s ease;background:#fff;color:#2c2238}.ds-secondary:hover:not(:disabled){background:#ece5f3}.ds-secondary:active{color:#2c2238}.ds-secondary:disabled{opacity:.65;cursor:default}.ds-secondary:focus-visible{outline:3px solid #86621e;outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-secondary{transition:none}}@media(max-width:760px){.ds-character{flex-wrap:wrap;gap:10px}.ds-character>button{margin-left:56px}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Dalaran szolgáltatási központ",
+    "overview": "Tervjavaslat és a helyi, kattintható HTML-demó megfigyelt megjelenésének leírása. Nem elfogadott végleges termékarculat és nem megvalósított Blazor alkalmazás. A leírt tokenek ezen a prototípuson belül irányadók.\n\nA briefből átvett vezérkép a Dalaran szolgáltatási központ: világos munkafelület, szilvalila navigáció és műveletek, arany SHARD-jelölés. A felület feladatvégzésre készült (Operate); a jutalomállapot és a következő művelet a fő tájékozódási pont. A két alternatíva a szerkezetet is módosítja.",
+    "keyCharacteristics": [
+      "Dalaran az alapértelmezett; Icecrown és Chronicle választható.",
+      "Rendszerbetűs, magyar kezelőfelület; visszafogott Georgia szójel a Dalaran/Icecrown márkanévnél.",
+      "Lapos, körvonalakkal és tónusokkal elválasztott felületek.",
+      "Kódalapú vázlat; generált kép és raszteres illusztráció nélkül."
+    ],
+    "rules": [],
+    "dos": [
+      "Do tartsd meg a Dalaran lila műveletszínét és az arany SHARD-hierarchiát.",
+      "Do válts valódi elrendezést a sablonválasztóval, és 760 px-nél vagy alatta törd egy oszlopba a munkafelületet.",
+      "Do őrizd meg a minimum 44 px-es kezelőfelületet, a 3 px-es látható fókuszt és a szöveges állapotjelzést.",
+      "Do jelöld a helyi demóműveleteket és a mintaadatokat egyértelműen."
+    ],
+    "donts": [
+      "Don't adj árnyékot vagy képi díszletet a megfigyelt lapos rendszerhez.",
+      "Don't használd az aranyat általános elsődleges gombszínként; a gombok a sablon műveletszínét követik.",
+      "Don't kezeld a fizetési, jutalom- vagy SOAP-előnézetet valódi integráció vagy éles jóváírás bizonyítékaként.",
+      "Don't állítsd a javaslatról, hogy elfogadott termékdesign vagy teljesen auditált akadálymentes felület."
+    ]
+  }
+}

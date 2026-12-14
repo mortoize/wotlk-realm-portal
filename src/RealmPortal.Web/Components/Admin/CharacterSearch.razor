@@ -1,0 +1,14 @@
+@inject PortalSession Session
+@implements IAsyncDisposable
+<label for="admin-character-search">Karakter keresése · név, GUID vagy account</label><input id="admin-character-search" role="combobox" aria-autocomplete="list" aria-expanded="@open.ToString().ToLowerInvariant()" aria-controls="character-options" aria-activedescendant="@(open&&index>=0?"character-option-"+index:null)" autocomplete="off" value="@query" @oninput="Input" @onkeydown="Keys"/>
+<p class="small" role="status">@(loading?"Keresés…":query.Length<2?"Legalább 2 karakter; legfeljebb 12 találat. Le/fel nyíl, Enter, Escape.":results.Length==0?"Nincs megfelelő találat.":results.Length+" mintatalálat; válassz pontos karaktert.")</p>
+@if(open&&results.Length>0){<div id="character-options" class="combobox-results" role="listbox" aria-label="Karaktertalálatok">@for(var i=0;i<results.Length;i++){var n=i;var c=results[n];<button id="@("character-option-"+n)" type="button" role="option" aria-selected="@(n==index)" class="@(n==index?"chosen":"")" @onclick="()=>Choose(c)">@c.Name · @c.Level · @CatalogRules.Classes[c.ClassKey]<small>@c.RealmId · GUID @c.Id · account @c.AccountId · @(c.Online?"A világban":"Offline")</small></button>}</div>}
+@code{
+ [Parameter]public CharacterInfo? Current{get;set;}[Parameter]public string RealmId{get;set;}="all";[Parameter]public EventCallback<CharacterInfo?> OnSelected{get;set;}
+ private string query="";private string? last;private CharacterInfo[] results=[];private bool open,loading;private int index=-1;private CancellationTokenSource? search;
+ protected override void OnParametersSet(){if(last!=Current?.Id){last=Current?.Id;if(Current is not null)query=Current.Name;}}
+ private async Task Input(ChangeEventArgs e){query=e.Value?.ToString()??"";search?.Cancel();search?.Dispose();search=new();var token=search.Token;var text=query;index=-1;await OnSelected.InvokeAsync(null);if(query.Trim().Length<2){results=[];open=false;return;}loading=true;try{await Task.Delay(200,token);var found=await Session.SearchAsync(text,RealmId,token);if(!token.IsCancellationRequested&&text==query){results=found;open=true;}}catch(OperationCanceledException)when(token.IsCancellationRequested){}finally{if(!token.IsCancellationRequested)loading=false;}}
+ private async Task Choose(CharacterInfo c){query=c.Name;open=false;index=-1;await OnSelected.InvokeAsync(c);}
+ private async Task Keys(KeyboardEventArgs e){if(e.Key=="Escape"||e.Key=="Tab"){open=false;return;}if(results.Length==0)return;if(e.Key=="ArrowDown"){open=true;index=(index+1)%results.Length;}if(e.Key=="ArrowUp"){open=true;index=(index-1+results.Length)%results.Length;}if(e.Key=="Enter"&&open&&index>=0)await Choose(results[index]);}
+ public ValueTask DisposeAsync(){search?.Cancel();search?.Dispose();return ValueTask.CompletedTask;}
+}

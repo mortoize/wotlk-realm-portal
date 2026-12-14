@@ -1,0 +1,3 @@
+@inject NavigationManager Nav
+<p>A belépési oldal megnyitása…</p>
+@code {protected override void OnAfterRender(bool first){if(first)Nav.NavigateTo(Nav.Uri.Contains("/admin")?"/admin/login":"/login",true);}}

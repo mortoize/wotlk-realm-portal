@@ -1,0 +1,1 @@
+{"name":"wotlk-realm-portal-ui-checks","private":true,"version":"0.1.0","type":"module","scripts":{"test":"playwright test","test:ui":"playwright test tests/ui","test:api":"playwright test tests/api"},"devDependencies":{"@playwright/test":"1.66.0"}}

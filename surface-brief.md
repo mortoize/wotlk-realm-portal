@@ -1,0 +1,34 @@
+# Játékosportál és realm admin prototípus
+
+Mode: Operate. Code-led, képalkotás nélkül. Terv és bemutatható minta, nem termékkód. A prototípus egyetlen scoped felület; nem használja a környező addon-prototípusok arculatát.
+
+## Direction contract
+
+THESIS: A játékos a karakterét és a szolgáltatását választja; az admin külön URL-en és külön navigációval kezeli a családi szervert. A napi jutalom állapota a jogosultságot és az átvételt külön mutatja.
+
+OWN-WORLD: Dalaran lilás-arany szolgáltatási felület, bal oldali navigációval. Törtfehér munkafelület, szilvalila navigáció és elsődleges műveletek, arany a SHARD-hoz; olvasható rendszerbetű. A sablonváltó a szerkezetet is váltja.
+
+STORY: Mai világba lépés nélkül nincs jutalom; claim módban megjelenik az átvételi gomb. A Dummy tetszőleges egész mennyiséget jóváír a helyi demóban. Az admin realmet és SOAP-címet állít, az adatlap próbaeredményt jelez.
+
+A második UI-kör a meglévő Dalaran világ kiterjesztése. Külön játékos- és adminprototípus készül, közös adminváltó nélkül. A játékos a pénztárcától az ajánlaton és SHARD-foglaláson át a teljesítésig jut el; a bizonytalan eredmény nem indítható újra vakon. Az admin a szolgáltatásárat, providerállapotot, realmkapcsolatot, napi jutalmat és arculatot szerkeszti mintaállapotban. A felhasználó 2026-12-14-i döntése szerint a claim az adott szervernap végéig él. Minden ár és karakter szemléltető adat; nincs valódi hitelesítés, fizetés vagy hálózati végrehajtás.
+
+A következő kiterjesztés: saját karaktereknél ingyenes Unstuck célhely-előnézettel, offline/online és hiányzó homebind állapotokkal; az adminban külön Karakterkezelés, indok és megerősítés; az Arculat alatt saját theme-manifest ellenőrzése és mintaaktiválása. Teljes saját Template RCLként a Web image-be épülne. Nem változik a vizuális világ, üzleti szolgáltatás vagy szerveradat; minden itt végrehajtható művelet helyi minta.
+
+A negyedik kör pontosítása: a termék neve Karakter LVLUP, a FastForward Prepare (új karakter) és Apply (meglévő karakter) útjaival. Több szint, gearmód és a teljes ellenőrzött kaszt/spec-mátrix jelenik meg a játékosnál és adminnál is. Külön receptcsomag és szakmahúzás, Store, Trade és fiók/transzfer nézet készül mintaadatokkal. Az admin célválasztója dropdown helyett autocomplete; begépelés után újra kell választani pontos találatot. Új kép vagy vizuális világ nem készül.
+
+Accountmodell-pontosítás: a portálfiók maga a WotLK account, közös accountnévvel és jelszóval. A webes profil, SHARD és rendelések az AccountRef kiegészítései. Realmváltás nem vált accountot. Karaktertranszfer és accountösszevonás van, külön portálidentitás-egyesítés nincs; a webes adatokat is az összevonás részeként kell rendezni.
+
+FIRST VIEWPORT: Bal oldali Dalaran navigáció, jobb oldalon realm- és sablonválasztó. Fő tartalom: üdvözlés és a mai jutalom állapota, mellette SHARD-egyenleg. Alatta karakterlista szolgáltatási belépővel. A fő művelet a világba lépés után a SHARD átvétele.
+
+FORM: seed: none (pinned). A felhasználó választása: „Dalaran – lilás-arany szolgáltatási felület”; a korábbi terv „bal oldali navigáció, szolgáltatási központ” elrendezését visszük tovább. Icecrown felső navigáció, Chronicle világos táblázatos elrendezés.
+
+FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
+
+A Store/Trade kiterjesztés a Dalaran arculatot őrzi. Aukciósház jellegű kategórialista és tömör eredménytábla, mobilon címkézett sorok. Store: teljes Pre-ICC weapon/armor/pet/mount katalógus, korábbi raidekkel és a 3.3-as ötfős dungeonökkel; Trade: eladható Epic item, gold, teljes karakter minden tartalommal. Keresés, célkarakter, minőség, slot, iLvl, rendezés és lapozás; a mintaszámok nem teljes adatbázis-méretek. A Store nézet első képernyőjén a négy kategória, a kereső és a találati lista eleje látszik, az ajánlat külön megerősítésre visz. A Trade első képernyője kategóriát, keresőt, eladót és SHARD csomagárat mutat.
+
+## Constraints
+
+Magyar feliratok; mobilon reflow; látható fókusz, 44 px gombok; valós fizetés nélkül. Minden mintaösszeg demonstráció. A prototípus határain belül minden megjelenített navigáció és művelet működjön.
+
+## Runnable skeleton
+The approved Dalaran world is ported into native Blazor components. This is an implementation extension, not a new visual world. Web and Functions run separately; all domain data is synthetic and mutable in memory.

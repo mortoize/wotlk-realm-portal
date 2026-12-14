@@ -1,0 +1,47 @@
+using System.Security.Claims;
+using System.Numerics;
+using RealmPortal.Contracts;
+using RealmPortal.Dummy;
+namespace RealmPortal.Web.Services;
+
+public sealed class PortalSession(IPortalBackend backend)
+{
+    public PortalSnapshot? Data { get; private set; }
+    public PortalActor? Actor { get; private set; }
+    public string RealmId { get; private set; } = "lady";
+    public string? CharacterId { get; private set; }
+    public string Theme { get; set; } = "dalaran";
+    public QuoteInfo? Quote { get; private set; }
+    public string Message { get; private set; } = "";
+    public bool Error { get; private set; }
+    public bool Busy { get; private set; }
+    public CommandRequest? Pending { get; private set; }
+    public event Action? Changed;
+    public CharacterInfo? Selected => Data?.Characters.FirstOrDefault(c => c.Id == CharacterId && c.RealmId == RealmId);
+    public IReadOnlyList<CharacterInfo> OwnCharacters => Data?.Characters.Where(c => c.RealmId == RealmId).ToArray() ?? [];
+    public string Format(string amount) => BigInteger.Parse(amount).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("hu-HU"));
+    public async Task InitializeAsync(ClaimsPrincipal user)
+    {
+        if (Actor is not null) return;
+        if (user.Identity?.IsAuthenticated != true) return;
+        Actor = new("family-auth", user.FindFirstValue("AccountId") ?? "101", user.Identity.Name ?? "TESTACCOUNT", user.IsInRole("Admin")); await RefreshAsync();
+    }
+    private void Update(PortalSnapshot snapshot) { if (Data is null) Theme = snapshot.DefaultTheme; Data = snapshot; if (!snapshot.Realms.Any(r => r.Id == RealmId)) RealmId = snapshot.Realms.FirstOrDefault()?.Id ?? "lady"; if (!snapshot.Characters.Any(c => c.Id == CharacterId && c.RealmId == RealmId)) CharacterId = snapshot.Characters.FirstOrDefault(c => c.RealmId == RealmId)?.Id; }
+    public async Task RefreshAsync() { if (Actor is null || Busy) return; Busy = true; try { Update(await backend.GetSnapshotAsync(Actor)); Error = false; Message = ""; } catch (Exception e) when (e is HttpRequestException or TaskCanceledException or DemoException) { Error = true; Message = "A dummy Functions nem érhető el vagy hibát jelzett. " + e.Message; } finally { Busy = false; Changed?.Invoke(); } }
+    public void SelectRealm(string realm) { if (Data?.Realms.Any(r => r.Id == realm) != true) return; RealmId = realm; CharacterId = Data.Characters.FirstOrDefault(c => c.RealmId == realm)?.Id; Quote = null; Changed?.Invoke(); }
+    public void SelectCharacter(string? id) { if (Data?.Characters.Any(c => c.Id == id && c.RealmId == RealmId) != true) return; CharacterId = id; Quote = null; Changed?.Invoke(); }
+    public void ClearQuote() { Quote = null; Changed?.Invoke(); }
+    public async Task CreateQuoteAsync(QuoteRequest request) { if (Actor is null || Busy) return; Quote = null; Busy = true; Error = false; try { Quote = await backend.CreateQuoteAsync(Actor, request); Message = "Ellenőrizd a célt, a csomagot és a teljes árat."; } catch (Exception e) when (e is DemoException or HttpRequestException or TaskCanceledException) { Error = true; Message = e.Message; } finally { Busy = false; Changed?.Invoke(); } }
+    public Task<bool> CommandAsync(DemoOperation operation, string? value = null, string? amount = null, string? character = null, string? quote = null, string? reason = null, int? level = null, FastForwardOptions? ff = null, AdminSettings? settings = null, int? expectedRevision = null) => RunAsync(new(Guid.NewGuid().ToString("N"), operation, RealmId, character, value, quote, amount, reason, level, ff, settings, expectedRevision));
+    public async Task<bool> RunAsync(CommandRequest request)
+    {
+        if (Actor is null || Busy) return false; if (Pending is not null && Pending.RequestId != request.RequestId) { Message = "Előbb az előző kérés eredményét kell újrapróbálni az eredeti azonosítóval."; Error = true; Changed?.Invoke(); return false; }
+        Pending = request; Busy = true; Error = false;
+        try { var result = await backend.ExecuteAsync(Actor, request); Update(result.Snapshot); Message = result.Message; Pending = null; if (request.Operation == DemoOperation.ConfirmQuote) Quote = null; return true; }
+        catch (DemoException e) { Error = true; Message = e.Message; Pending = null; return false; }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { Error = true; Message = "A válasz nem ismert. Újrapróbáláskor ugyanazt a kérésazonosítót használjuk. " + e.Message; return false; }
+        finally { Busy = false; Changed?.Invoke(); }
+    }
+    public async Task RetryAsync() { if (Pending is { } pending) await RunAsync(pending); else await RefreshAsync(); }
+    public Task<CharacterInfo[]> SearchAsync(string query, string realm, CancellationToken token) => Actor is null ? Task.FromResult(Array.Empty<CharacterInfo>()) : backend.SearchCharactersAsync(Actor, query, realm, token);
+}

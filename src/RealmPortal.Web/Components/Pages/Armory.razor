@@ -1,0 +1,11 @@
+@page "/armory"
+@attribute [AllowAnonymous]
+@layout PublicLayout
+@inject IPortalBackend Backend
+<PageTitle>Armory · RealmPortal</PageTitle>
+<h1>Armory</h1><p class="note">Publikus, szintetikus felszerelésadatok. Account, gold, bank és inventory nem kerül a publikus projekcióba.</p>
+<label>Karakter keresése<input type="search" @bind="query" @bind:event="oninput" placeholder="Név vagy kaszt"/></label>
+@if(heroes is null){<p class="loading">Armory betöltése…</p>}
+else if(error is not null){<p class="error">@error</p><button @onclick="Load">Újrapróbálás</button>}
+else {@foreach(var hero in heroes.Where(x=>(x.Name+" "+x.ClassKey).Contains(query,StringComparison.OrdinalIgnoreCase))){<section class="section" @key="hero.Name"><h2>@hero.Name · @hero.Level · @CatalogRules.Classes[hero.ClassKey]</h2><p>@hero.Spec · @hero.RealmId</p><details><summary>Felszerelés és megjelenés</summary><div class="equipment-grid">@foreach(var slot in hero.Equipment){<div>@slot</div>}</div><p class="note">Az ItemID → displayId → helyi ikon út és a 3D médiacsomag későbbi adapter. Hiányzó képet nem helyettesítünk kitalált modellel.</p></details></section>}}
+@code{private ArmoryHero[]? heroes;private string query="";private string? error;protected override async Task OnInitializedAsync()=>await Load();private async Task Load(){try{heroes=await Backend.GetArmoryAsync();error=null;}catch(Exception e)when(e is HttpRequestException or TaskCanceledException){heroes=[];error="A dummy armory nem érhető el. "+e.Message;}}}

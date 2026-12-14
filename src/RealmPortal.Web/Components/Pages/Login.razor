@@ -1,0 +1,16 @@
+@page "/login"
+@page "/admin/login"
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@layout PublicLayout
+@inject NavigationManager Nav
+<PageTitle>@(Admin?"Admin belépés":"Belépés") · RealmPortal</PageTitle>
+<section class="login"><h1>@(Admin?"Adminisztrátori belépés":"WotLK account belépés")</h1><p class="note">A portálfiók a WotLK accountod. Ebben a skeletonban a hitelesítés is kizárólag demo; valódi jelszót ne adj meg.</p>
+<form method="post" action="/auth/demo-login" data-enhance="false" class="fields"><AntiforgeryToken/><input type="hidden" name="area" value="@(Admin?"admin":"player")"/>
+<label>Minta WotLK account @if(Admin){<input name="account" value="SERVERADMIN" readonly/>}else{<select name="account"><option>TESTACCOUNT</option><option>FAMILYTEST</option></select>}</label>
+<label>Minta ellenőrzőkód<input name="code" inputmode="numeric" autocomplete="off" placeholder="123456" required/></label><p>Mintakód: 123456. Ez nem SRP6 vagy valódi MFA.</p>
+@if(Nav.Uri.Contains("error=1")){<p class="error" role="alert">Érvénytelen mintakód vagy account.</p>}
+<button type="submit" class="primary">Belépés a mintafelületre</button></form>
+@if(Admin){<p class="note">Külön adminjog, admincookie és adminmunkamenet; normál játékosfiókkal a védett adminoldalak nem érhetők el.</p>}
+</section>
+@code {private bool Admin=>new Uri(Nav.Uri).AbsolutePath.StartsWith("/admin",StringComparison.Ordinal);}
