@@ -48,7 +48,7 @@ app.MapPost("/culture", async (HttpContext context, IAntiforgery antiforgery) =>
     context.Response.Cookies.Append("rp.language", CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(language.Culture)), new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, IsEssential = true, Expires = DateTimeOffset.UtcNow.AddYears(1) });
     var target = form["returnUrl"].ToString(); return Results.LocalRedirect(!string.IsNullOrEmpty(target) && target.StartsWith('/') && !target.StartsWith("//") && !target.StartsWith("/\\") ? target : "/");
 }).AllowAnonymous();
-app.MapGet("/health", () => Results.Ok(new { status = "healthy", mode = "dummy-ui", nativeConnections = false })).AllowAnonymous();
+app.MapGet("/health", () => Results.Ok(app.Configuration.GetValue("Portal:Native",false) ? (object)new { status = "healthy", mode = "native-ui", check = "liveness" } : new { status = "healthy", mode = "dummy-ui", nativeConnections = false })).AllowAnonymous();
 app.MapGet("/health/ready", async (IPortalBackend backend, HttpContext context) =>
 {
     try { var status = await backend.GetStatusAsync(context.RequestAborted); return Results.Ok(new { status = "ready", backend = status.Service, mode = status.Mode, nativeConnections = status.NativeConnections }); }

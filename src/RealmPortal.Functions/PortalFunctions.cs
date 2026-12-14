@@ -17,7 +17,7 @@ public sealed class PortalFunctions(IPortalBackend engine, IConfiguration config
     {
         try
         {
-            if (request.Method == "GET" && path == "health") return await Reply(request, new { status = "healthy", mode = "dummy", nativeConnections = false });
+            if (request.Method == "GET" && path == "health") return await Reply(request, engine is NativeBackend ? (object)new { status = "healthy", mode = "native", check = "liveness" } : new { status = "healthy", mode = "dummy", nativeConnections = false });
             var expected = config["BackendServiceKey"] ?? "";
             if (expected.Length < 16 || !request.Headers.TryGetValues("X-Portal-Service-Key", out var keys) || !keys.Contains(expected, StringComparer.Ordinal)) return await Reply(request, new { error = "Internal service key required." }, HttpStatusCode.Unauthorized);
             var query = System.Web.HttpUtility.ParseQueryString(request.Url.Query);

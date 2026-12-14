@@ -1,0 +1,2 @@
+import { defineConfig } from '@playwright/test';
+export default defineConfig({testDir:'./tests/native',workers:1,fullyParallel:false,timeout:60000,expect:{timeout:15000},reporter:[['list'],['json',{outputFile:'artifacts/native-playwright-results.json'}]],use:{baseURL:process.env.NATIVE_BASE_URL||'https://wotlk.ovinet.hu',headless:true,trace:'off',screenshot:'only-on-failure',...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{})},projects:[{name:'native-chromium',use:{browserName:'chromium'}}]});

@@ -47,6 +47,10 @@ public sealed class WotlkCredentialsTests
     {
         var packet=Convert.FromHexString("0388dace60b6a392f328c2b971b2fe78"+"000000000000000000000000"+"ab6e47d42cec13bdf53a67b2");
         Assert.Equal(new byte[16],WotlkCredentials.TotpSecret(packet,"0"));
+        // Independent Python cryptography AESGCM vector: nonzero key catches
+        // the core BigNumber-to-little-endian key conversion as well as GCM.
+        var nonzero=Convert.FromHexString("d7b41daa04495b357a1616c0d74e9101a112e4970102030405060708090a0b0c426e0923159783f9a3830e5b");
+        Assert.Equal(Encoding.ASCII.GetBytes("12345678901234567890"),WotlkCredentials.TotpSecret(nonzero,"ffeeddccbbaa99887766554433221100"));
         packet[0]^=1;Assert.ThrowsAny<CryptographicException>(()=>WotlkCredentials.TotpSecret(packet,"0"));
         Assert.Throws<CryptographicException>(()=>WotlkCredentials.TotpSecret(new byte[24],"0"));
         Assert.Equal(new byte[]{1,2,3},WotlkCredentials.TotpSecret(new byte[]{1,2,3},""));

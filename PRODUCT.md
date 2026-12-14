@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-.NET alkalmazás, Blazor Web App; két saját Docker image: App Service-kompatibilis közös játékos/admin Web és Azure Functions host. Kommunikáció: Web → Functions → meglévő WotLK SOAP, illetve realmenként célzott SQL-adapter. A realm adatbázisához is kizárólag a Functions fér hozzá. Mindkét image saját szerveren, kötelező Azure vagy más külső szolgáltatás nélkül fusson. A natív szerver és image-ei adottságok, itt nem foglalkozunk velük. Kizárólag tervezés és UI-vázlat készül.
+.NET alkalmazás, Blazor Web App; két saját Docker image: App Service-kompatibilis közös játékos/admin Web és Azure Functions host. Kommunikáció: Web → Functions → meglévő WotLK SOAP, illetve realmenként célzott SQL-adapter. A realm adatbázisához is kizárólag a Functions fér hozzá. Mindkét image saját szerveren, kötelező Azure vagy más külső szolgáltatás nélkül fusson. A natív szerver és image-ei adottságok, itt nem foglalkozunk velük. A tervezésből futtatható portál és külön dummy/natív Functions adapter készült; az aktuális natív kör a lent rögzített alapfunkciókra terjed ki.
 
 ## Users
 
@@ -61,3 +61,7 @@ Runnable .NET 10 Blazor UI skeleton and in-memory dummy Azure Functions. No nati
 ## UI skeleton follow-up: languages and Armory
 
 The user requested hu/en/de/es/ru UI catalogs, extensible by translation PR, with English WoW proper names preserved. Public Armory includes all dummy characters with server-side search/filter/sort/page and ranking, public detail and shared private character-sheet embedding. Equipment and item views include tooltips, stat/spec/profession tabs, separate item pages and locally bundled wotlk-viewer-core M2/BLP rendering. Client media is an optional read-only local volume, never public repository payload. All game state remains dummy; the native core/modules remain outside scope. Implementation and limits: docs/ARMORY-LOCALIZATION.md.
+
+## Native foundations · 2026-12-14
+
+A felhasználó kérésére a működő skeleton alapfunkciói a Monster meglévő WotLK stackjéhez kapcsolódnak. A Web továbbra csak Functions API-t hív. Valódi státusz, közös játékaccount-regisztráció/belépés, GM-alapú adminjog, saját karakterek és publikus Armory/itemlekérés készül. A natív mód nem használ szintetikus helyettesítő adatot; a hiányzó stat/talent adat látható hiány. A Store, Trade, SHARD, napi jutalom, FastForward, Unstuck és adminmódosítás ebben a körben natívan nem elérhető. A dummy mód teljes korábbi vázlata megmarad. A natív szervert és modulokat nem módosítjuk; két új konténer kerül ugyanabba a Compose-projektbe/hálózatba. A jelen szakasz megvalósítás, nem pusztán terv.

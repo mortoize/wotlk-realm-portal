@@ -12,7 +12,7 @@ else if(error){<p role="alert">@L[Runtime.IsNative?"A Functions vagy a WotLK ada
 else if(status is not null)
 {
     <p class="notice">@L[Runtime.IsNative?"Web → Functions → WotLK":"Web → HTTP Functions → dummy"] · @status.Service</p>
-    <div class="table-wrap"><table><thead><tr><th>@L["Realm"]</th><th>@L["Mintaállapot"]</th><th>@L["Adatforrás"]</th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th>@L["Realm"]</th><th>@L[Runtime.IsNative?"Állapot":"Mintaállapot"]</th><th>@L["Adatforrás"]</th></tr></thead><tbody>
     @foreach(var realm in status.Realms){<tr><td>@realm.Name</td><td>@L[Runtime.IsNative?(realm.Online?"Elérhető":"Offline"):(realm.Online?"Elérhető · minta":"Nem elérhető · minta")]</td><td>@status.Service · @status.Mode</td></tr>}
     </tbody></table></div>
 }

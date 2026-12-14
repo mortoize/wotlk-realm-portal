@@ -1,7 +1,7 @@
 @inject PortalSession Session
 @implements IAsyncDisposable
 <label for="admin-character-search">@L["Karakter keresése · név, GUID vagy account"]</label><input id="admin-character-search" role="combobox" aria-autocomplete="list" aria-expanded="@open.ToString().ToLowerInvariant()" aria-controls="character-options" aria-activedescendant="@(open&&index>=0?"character-option-"+index:null)" autocomplete="off" value="@query" @oninput="Input" @onkeydown="Keys"/>
-<p class="small" role="status">@(loading?L["Keresés…"]:query.Length<2?L["Legalább 2 karakter; legfeljebb 12 találat. Le/fel nyíl, Enter, Escape."]:results.Length==0?L["Nincs megfelelő találat."]:results.Length+L[" mintatalálat; válassz pontos karaktert."])</p>
+<p class="small" role="status">@(loading?L["Keresés…"]:query.Length<2?L["Legalább 2 karakter; legfeljebb 12 találat. Le/fel nyíl, Enter, Escape."]:results.Length==0?L["Nincs megfelelő találat."]:results.Length+L[Session.IsNative?" találat; válassz pontos karaktert.":" mintatalálat; válassz pontos karaktert."])</p>
 @if(open&&results.Length>0){<div id="character-options" class="combobox-results" role="listbox" aria-label="@L["Karaktertalálatok"]">@for(var i=0;i<results.Length;i++){var n=i;var c=results[n];<button id="@("character-option-"+n)" type="button" role="option" aria-selected="@(n==index)" class="@(n==index?"chosen":"")" @onclick="()=>Choose(c)">@c.Name · @c.Level · @CatalogRules.Classes[c.ClassKey]<small>@c.RealmId · GUID @c.Id · account @c.AccountId · @(c.Online?L["A világban"]:"Offline")</small></button>}</div>}
 @code{
  [Parameter]public CharacterInfo? Current{get;set;}[Parameter]public string RealmId{get;set;}="all";[Parameter]public EventCallback<CharacterInfo?> OnSelected{get;set;}

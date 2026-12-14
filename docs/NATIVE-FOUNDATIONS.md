@@ -15,3 +15,13 @@ Monster: eredeti `/root/wotlk` Compose-projekt és `wotlk` external hálózat. A
 A publikálás a meglévő `proget.ovinet.hu/eu-ronique-docker/acore` registrybe történik, két külön portál-image-dzsel, immutable verzióval és visszaellenőrzött digesttel. A meglévő native image-tagek és source lockok nem változnak. Az éles Web HTTPS mögé kerül, a Functions és SQL belső marad. A telepítés előtti/utáni nyugta megőrzi az eredeti konténerek, hálózat és konfigurációk azonosságát.
 
 Forrás: a saját rögzített core `AccountMgr.cpp`, `SRP6.cpp`, `LoginDatabase.cpp` és DBC-struktúrái; [AzerothCore account séma](https://www.azerothcore.org/wiki/account). A MySQL-kliens [MySqlConnector 3.0.0](https://www.nuget.org/packages/MySqlConnector/3.0.0), MIT. A portál nem az AzerothCore GPL-forrását másolja be; a protokollt és az adatbázisszerződést önálló adapterrel valósítja meg.
+
+## Üzemeltetési részletek
+
+A Functions `Native.TotpMasterSecret` beállítása egyezzen a meglévő core `TOTPMasterSecret` értékével. Üres értéknél a natív tárolt TOTP secretet használjuk; konfigurált master esetén a core AES-128-GCM formátuma (ciphertext + 12 bájtos IV + 12 bájtos tag) érvényes. Hibás vagy üres, de nem NULL secret nem kerülhető meg kód nélküli belépéssel. A master titok kizárólag a szerver privát konfigurációjába való.
+
+A mentett `character_stats` sorok a jelenlegi Monsteren hiányoznak, ezért a részletes statfül ezt jelzi. A talent/spec kiolvasás ebben a körben még nincs bekötve. Az iLvl a felszerelt item_template adatok átlaga, Shirt és Tabard nélkül; nem GearScore. A nézet nem élő inspect, és nem számolja újra a core statjait. Receptszám és üzleti szolgáltatások nem kapnak kitalált natív értékeket.
+
+A `/health` csak folyamat-életjel, a `/health/ready` a Functions valós SQL/TCP státuszát ellenőrzi. Az aktív realm online jelzéséhez a realmlist állapota és a world port elérhetősége is kell. A parkolt realmek nem indulnak el a portáltól. SOAP-karaktermódosítás még nincs bekötve; a meglévő loopback SOAP-bindet sem változtatjuk meg.
+
+A célzott telepítés külön `portal.sh` helpert kap, a korábbi `docker.sh` és a natív indítási sorrend megőrzésével. Az image-env külön `local/portal.images.env`, így a meglévő `.env`, natív Compose és image/source lockok változatlanok. A publikált jelölt verzióját és digestjét a privát deployment repository `profiles/monster/portal.images.lock.json` fájlja rögzíti.

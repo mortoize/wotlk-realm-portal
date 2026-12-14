@@ -3,9 +3,9 @@ namespace RealmPortal.Contracts;
 
 /// <summary>Trusted Web caller identity; it represents the same WotLK account.</summary>
 public sealed record PortalActor(string AuthDomainId, string AccountId, string Name, bool IsAdmin, [property: JsonIgnore] string? SessionToken = null);
-/// <summary>Demonstration credentials only; never a real WotLK password or MFA code.</summary>
+/// <summary>Version-one login contract. Password and TOTP are used only by the explicit Native backend.</summary>
 public sealed record DemoLoginRequest(string Account, string Code, string Area, string? Password = null, string? ClientAddress = null);
-/// <summary>Dummy identity verified by Functions; the Web owns the resulting session cookie.</summary>
+/// <summary>Identity verified by Functions; the Web owns the resulting session cookie.</summary>
 public sealed record DemoLoginResponse(PortalActor Account, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SessionToken = null);
 /// <summary>Capabilities and public realm identities for the selected backend mode.</summary>
 public sealed record PortalRuntime(string Mode, bool NativeConnections, bool RegistrationEnabled, RealmInfo[] Realms, bool AchievementsAvailable = true);
@@ -13,13 +13,13 @@ public sealed record PortalRuntime(string Mode, bool NativeConnections, bool Reg
 public sealed record RegistrationRequest(string Account, string Password, string ConfirmPassword, string? Email = null, string? ClientAddress = null);
 /// <summary>Registration acknowledgement without credentials or automatic login.</summary>
 public sealed record RegistrationResult(string Account, string Message);
-/// <summary>Public synthetic service status without realm hosts, credentials or account data.</summary>
+/// <summary>Public service status without realm hosts, credentials or account data.</summary>
 public sealed record PortalStatus(string Service, string Mode, bool NativeConnections, RealmInfo[] Realms, DateTimeOffset CheckedAt);
 /// <summary>Proposed synthetic realm configuration, checked without saving or making connections.</summary>
 public sealed record RealmProbeRequest(RealmSettings[] Realms);
 /// <summary>Dummy probe result; this is never evidence of a SOAP or SQL connection.</summary>
 public sealed record RealmProbeResult(string Message, bool NativeConnections, RealmInfo[] Realms);
-/// <summary>A synthetic realm; never a live server connection.</summary>
+/// <summary>Public realm identity and availability for the selected backend mode.</summary>
 public sealed record RealmInfo(string Id, string Name, bool Online = true);
 /// <summary>A profession's demo learning state.</summary>
 public sealed record ProfessionInfo(string Key, string Name, int Rank, int KnownRecipes, bool Secondary = false);
@@ -66,7 +66,7 @@ public sealed record AdminSettings(RealmSettings[] Realms, Dictionary<string, st
 public sealed record AuditLine(string Actor, string Action, string Reason, string Result, DateTimeOffset At);
 /// <summary>Admin payload is omitted entirely from normal player snapshots.</summary>
 public sealed record AdminSnapshot(AdminSettings Settings, CharacterInfo[] Characters, OrderInfo[] Orders, AuditLine[] Audit, int? CharacterCount = null);
-/// <summary>One UI bootstrap response from the dummy Functions adapter.</summary>
+/// <summary>One UI bootstrap response from the selected Functions adapter.</summary>
 public sealed record PortalSnapshot(PortalActor Account, RealmInfo[] Realms, CharacterInfo[] Characters, ProductInfo[] Products, TradeOffer[] Offers, WalletInfo Wallet, RewardInfo Reward, OrderInfo[] Orders, LedgerLine[] Ledger, string CatalogVersion, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AdminSnapshot? Admin = null, string DefaultTheme = "dalaran", PortalRuntime? Runtime = null);
 /// <summary>Bounded demo commands; this is not a native administration console.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<DemoOperation>))]

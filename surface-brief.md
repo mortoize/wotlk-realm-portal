@@ -36,3 +36,7 @@ The approved Dalaran world is ported into native Blazor components. This is an i
 ## Armory and localization extension
 
 Preserve Dalaran tokens and the existing Operate mode. Add a public dense Armory table with search/filter/page/ranking controls; use a locally scrollable table on small screens. Character detail follows the familiar equipment paper-doll structure, with real optional local model at center and separate item tooltip/detail. A persistent language form appears in public and authenticated headers. English game names remain data, never locale keys. No generated or redistributed game raster; fallback category SVGs are functional icons.
+
+## Native foundations extension
+
+Mode: Operate; extension of the incumbent Dalaran system. No new visual world, assets, tokens or DESIGN.md replacement. Native login uses the existing WotLK account and optional configured TOTP; registration clearly creates a game account without GM rights. The authenticated first viewport shows actual realm/character data and links to characters/Armory/status. Unsupported commerce and mutations have explicit unavailable states. GM character search is read-only and realm scoped; normal player navigation contains no admin entry. Real character detail keeps the familiar paper-doll while labeling stored data and missing stats/talents honestly. Preserve the existing five-language catalog and English game proper names.

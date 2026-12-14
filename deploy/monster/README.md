@@ -6,14 +6,18 @@ A Functions külön, csak a szükséges natív táblákra SELECT és regisztrác
 
 Web config: `Backend.Mode=Http`, `Backend.BaseUrl=http://portal-functions:8080/api/`, `Portal.Native=true`, `Security.SecureCookies=true`, `Security.ReverseProxy=172.20.6.1`. A key-directory owner 1654; a kliensmédia opcionális, read-only és üresen is működőképes. Az nginx HTTPS vhost közvetlenül a meglévő bridge-hálózat Web IP-jére proxyz; új proxykonténer vagy Docker-hálózat nem kell. A HTTP vhost csak ACME-challenge-et és HTTPS átirányítást ad. Tanúsítvány és kulcs a meglévő Certbot könyvtárban marad.
 
-Indítás előtt teljes konténer-/hálózat-/konfiguráció-inventory és mentett Compose készül. A két registry-image immutable tagjét/digestjét külön `portal.images.lock.json` rögzíti; a korábbi natív `images.lock.json` érintetlen marad. A gördülő `latest` alias csak ellenőrzött build publikálása után frissül. Az env-ben csak image-címek szerepelnek.
+Indítás előtt teljes konténer-/hálózat-/konfiguráció-inventory és mentett Compose készül. A két registry-image immutable tagjét/digestjét külön `portal.images.lock.json` rögzíti; a korábbi natív `images.lock.json` érintetlen marad. A gördülő `latest` alias csak ellenőrzött build publikálása után frissül. A külön `local/portal.images.env` fájlban csak image-címek szerepelnek; az eredeti `.env` nem változik. A mellékelt `portal.sh` célzottan ezt az overlayt kezeli, a meglévő `docker.sh` változatlan marad.
 
 ```sh
-docker compose -p wotlk -f docker-compose.yaml -f compose.portal.yaml config --quiet
-docker compose -p wotlk -f docker-compose.yaml -f compose.portal.yaml pull portal-functions portal-web
-docker compose -p wotlk -f docker-compose.yaml -f compose.portal.yaml up -d --no-deps --wait portal-functions portal-web
+./portal.sh config
+./portal.sh pull
+./portal.sh up
+./portal.sh status
 ```
 
-Tilos általános `docker.sh up`, teljes stack-up/down, importerfuttatás vagy natív service-restart e bővítés mellékhatásaként. A telepítés után mindkét új konténer `com.docker.compose.project=wotlk` címkéjét, IP-jét, readinessét és az eredeti konténerek/hálózat/configok azonosságát ellenőrizni kell. Az üzemeltetési helper a külön overlayt is töltse be, a natív indítás eredeti sorrendjének megőrzésével.
+A helper teljes parancsalapja: `docker compose --project-name wotlk --env-file .env --env-file local/portal.images.env -f docker-compose.yaml -f compose.portal.yaml`. Az `up` csak `up -d --no-deps --wait portal-functions portal-web`, a `pull` csak a két új service-re vonatkozik. A titkos JSON-ok szerkezete a natív dokumentációban szerepel; tartalmuk nem része a compose config kimenetének. Visszaállításkor az image-env korábbi ellenőrzött digestjei után ugyanez a célzott up használható. Natív szolgáltatást leállítani ehhez nem kell.
+
+
+Tilos általános `docker.sh up`, teljes stack-up/down, importerfuttatás vagy natív service-restart e bővítés mellékhatásaként. A telepítés után mindkét új konténer `com.docker.compose.project=wotlk` címkéjét, IP-jét, readinessét és az eredeti konténerek/hálózat/configok azonosságát ellenőrizni kell. A külön `portal.sh` tölti be az overlayt, a korábbi natív helper és indítási sorrend megőrzésével.
 
 A nyitott regisztráció valódi játékaccountot készít. A teszt ideiglenes accountjai külön azonosítottak, meglévő account/karakter nem módosítható. Natív Store/Trade/SHARD/karaktermódosítás ebben a körben még nincs engedélyezve.

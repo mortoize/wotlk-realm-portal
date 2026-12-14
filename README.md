@@ -1,10 +1,15 @@
-# RealmPortal · WotLK Web UI skeleton
+# RealmPortal · WotLK portál
 
-Futtatható, magyar nyelvű Blazor portál és külön **Azure Functions dummy backend**, a Mortoize WotLK Web tervei alapján. Két saját Docker image, saját gépen is; Azure-előfizetés, Service Bus, Azurite és adatbázis nélkül.
+Futtatható, ötnyelvű Blazor portál és külön **Azure Functions backend**, két saját Docker image-ben. Saját szerveren fut, kötelező Azure-előfizetés, Service Bus vagy Azurite nélkül. A natív AzerothCore és moduljai külön projektek, itt nem építjük vagy módosítjuk őket.
 
-**Minden játékadat szintetikus.** Nincs AzerothCore-, SOAP-, SQL-, valódi fizetési vagy valódi hitelesítési kapcsolat. A megadott realmhostok kizárólag szerkeszthető mintaadatok. A WotLK core, Playerbots és egyéb natív modulok nem részei ennek a repositorynak.
+Két explicit backendmód van:
 
-## Indítás Dockerrel
+- **Dummy** (helyi alapbeállítás): minden játékadat szintetikus, nincs SOAP/SQL/fizetési kapcsolat. A teljes korábbi szolgáltatásváz kattintható.
+- **Native**: valódi szerverstátusz, WotLK account regisztráció és SRP6/TOTP belépés, GM-alapú adminbelépés, saját karakterek és publikus Armory/felszerelés lekérése a meglévő SQL-ből. Nincs külön portálfiók vagy portáljelszó. A még be nem kötött Store/Trade/SHARD/karaktermódosítások le vannak tiltva.
+
+Monster tesztpéldány: **https://wotlk.ovinet.hu/**; admin: **https://wotlk.ovinet.hu/admin/login**. Natív módban a meglévő játékaccountot kell használni; a dummy account és mintakód nem használható. [Natív működés és korlátok](docs/NATIVE-FOUNDATIONS.md), [Monster overlay és célzott telepítés](deploy/monster/README.md).
+
+## Helyi dummy indítása Dockerrel
 
 Előfeltétel: Docker Engine/Desktop és Docker Compose v2.
 
@@ -29,7 +34,7 @@ docker compose stop
 
 A dummy állapot a Functions folyamat memóriájában él; újraindításkor elvész. A játékos az Áttekintés → Világba lépés szimulálása alatt a saját dummy állapotát külön is visszaállíthatja. A `web-keys` volume csak a helyi cookie titkosítási kulcsait őrzi.
 
-## Mit lehet kattintani?
+## Mit lehet kattintani dummy módban?
 
 | Felület | Működő dummy folyamat |
 | --- | --- |
@@ -70,6 +75,7 @@ src/RealmPortal.Web        Blazor Web App, server interactivity, cookie scope, U
 src/RealmPortal.Functions  HTTP-triggeres isolated Functions host
 src/RealmPortal.Contracts  típusos DTO-k és cserélhető backendhatár
 src/RealmPortal.Dummy      szintetikus állapot, katalógus, ledger és szabályok
+src/RealmPortal.Native     meglévő WotLK SQL, SRP6/TOTP, munkamenet és valós lekérések
 ```
 
 A pénzértékek decimális egész sztringként utaznak, a motor `BigInteger`-t használ. A kérésazonosító szerinti ismétlés nem duplázza a jóváírást; az eltérő tartalmú ismétlés hibát kap. A bizonytalan rendelés megtartja a foglalást, és indokolt admin-egyeztetést igényel. A napi szervernap a jelenlegi dummyban **UTC**, a későbbi realm adapter szervernapja még nincs bekötve.
@@ -113,3 +119,24 @@ Az API-tesztek `FUNCTIONS_URL` nélkül jelzetten kimaradnak. CI-ben a két kont
 Későbbi munka a valódi WotLK account-hitelesítés, jogosultság/aktivitás adapter, verziózott natív SOAP-parancstérkép, engedélyezett SQL projekciók, teljes katalógus/ItemID-médiaprofil, tartós ledger/job-tár, valódi provider webhookok és a natív teljesítési nyugták. Ezeket a skeleton nem helyettesíti demo sikerválasszal.
 
 Új fejlesztés feature ágon történik. A kész skeleton felhasználói elfogadása után következik az integrálás és verziózott Release; a kiadás nem telepítés. Saját új kód: [MIT](LICENSE); a WotLK játékadatok és médiák nem tartoznak a csomaghoz.
+
+## Natív image-ek publikálása
+
+Registry: `proget.ovinet.hu/eu-ronique-docker/acore`. Külön image-ek: `ac-wotlk-portal-functions` és `ac-wotlk-portal-web`. A `scripts/publish-portal-images.py` tiszta Git-állapotból, forráscommit-alapú immutable címkével épít/publikál, és a registryből visszaolvasott digestet külön nyugtába menti. Meglévő címkét más image-tartalommal nem ír felül. A `--latest` csak a natív ellenőrzés után használandó. A két Dockerfile runtime revision címkéje is a forráscommitot tartalmazza.
+
+```sh
+python3 scripts/publish-portal-images.py
+```
+
+Windows worktree WSL Dockerrel: `PORTAL_GIT` mutasson a Windows Git executable-re; a Docker a már beállított WSL registry-hitelesítést használja. Titok nem kerül image-be vagy repositoryba. A Functions natív SQL-fiókja csak szükséges SELECT és account-regisztrációhoz INSERT jogot kap; nincs UPDATE/DELETE vagy root-jog.
+
+## Natív ellenőrzés
+
+A natív tesztkör külön konfigurációban fut, nem része a hálózat nélküli CI dummy körnek. A `tests/native/control.py` a meglévő, jogosult WSL deployment checkouton keresztül éri el a Monstert. Nem kell hozzá publikus Functions-port vagy SSH portforward. Az operátori tesztmód csak a saját `RP` + 12 hex nevű, alapállapotban nem létező ideiglenes accountjait módosítja és törli, karakter nélküli állapotban. Meglévő karaktert nem hoz létre, nem mozgat és nem módosít. A trace mentése ki van kapcsolva; jelszó/service key nem kerül riportba.
+
+```sh
+dotnet test RealmPortal.slnx -c Release
+PLAYWRIGHT_CHANNEL=chrome npx playwright test --config playwright.native.config.mjs
+```
+
+A játékprotokoll-próba valódi authserver SRP6 challenge/proof és realm list választ ellenőriz, világba nem lép be. Ez nem helyettesít egy teljes klienses játéktesztet.
