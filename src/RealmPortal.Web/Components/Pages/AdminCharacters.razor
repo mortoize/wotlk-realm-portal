@@ -4,7 +4,7 @@
 @inherits PortalPage
 <PageTitle>@L["Karakterkezelés · RealmPortal Admin"]</PageTitle>
 <PageHeading Title="@L["Karakterkezelés"]" Description="@L[Session.IsNative?"Karakterkeresés és célzott műveletek, előnézettel és kötelező indokkal.":"Szerveroldali autocomplete mintakeresővel; módosítás csak pontos célra, előnézettel és indokkal."]"/>
-<CharacterSearch @key="Session.RealmId" Current="selected" RealmId="@Session.RealmId" OnSelected="Selected"/>
+<CharacterSearch @key="SearchKey" Current="selected" RealmId="@Session.RealmId" OnSelected="Selected"/>
 @if(selected is not null){<dl class="character-target"><div><dt>@L["Cél"]</dt><dd>@selected.Name · @selected.Level · @selected.Spec</dd></div><div><dt>Realm / account / GUID</dt><dd>@selected.RealmId / @selected.AccountId / @selected.Id</dd></div><div><dt>@L["Állapot / HS / tartalék"]</dt><dd>@(selected.Online?L["A világban"]:"Offline") · @(selected.Homebind??"Nincs homebind") / @selected.Capital</dd></div></dl>}
 @if(Session.IsNative){<NativeCharacterActions @key="Session.RealmId" Character="selected" OnCompleted="RefreshSelected"/>}else{<div class="fields"><label>@L["Művelet"]<select @bind="action" @bind:after="Clear"><option value="unstuck">Unstuck</option><option value="ff">FastForward LVLUP</option><option value="level">@L["Egyszerű GM-szintbeállítás"]</option><option value="rename">@L["Névváltoztatási jelző"]</option><option value="customize">@L["Kinézet jelző"]</option><option value="race">@L["Fajváltási jelző"]</option><option value="faction">@L["Frakcióváltási jelző"]</option><option value="revive">Revive · minta</option><option value="kick">Kick · minta</option></select></label><label>@L["Adminisztrátori indok"]<textarea @bind="reason" @bind:event="oninput" @bind:after="Clear" rows="2"></textarea></label></div>
 @if(action=="ff"){<FastForwardForm @key="selected?.Id" Character="selected" AccountName="@(selected?.AccountId??"Válassz karaktert")" Busy="@(Session.Busy||selected is null)" OnSubmit="PreviewFastForward" OnChanged="Clear" ButtonText="@L["FastForward művelet ellenőrzése"]"/>}
@@ -12,7 +12,7 @@ else{if(action=="level"){<label>@L["Új szint"]<input type="number" @bind="level
 @if(error is not null){<p class="error" role="alert">@L.Text(error)</p>}
 @if(pending is not null){<section class="preview"><h2>@L["Megerősítés"]</h2><p class="notice">@pending.Target.Name · @pending.Action · @(pending.FastForward is {} f?f.Mode+" / "+f.Level+" / "+f.Gear+" / "+f.Spec:pending.Action=="level"?pending.Target.Level+" → "+pending.Level:L["célzott dummy művelet"])</p><p>@L["Indok"]: @pending.Reason</p><button class="primary" @onclick="Confirm" disabled="@Session.Busy">@L["Mintaművelet végrehajtása"]</button></section>}
 }
-@code{private string activeRealm="";
+@code{private string SearchKey=>"search:"+Session.RealmId;private string activeRealm="";
 protected override void OnInitialized(){base.OnInitialized();activeRealm=Session.RealmId;Session.Changed+=RealmChanged;}
 private void RealmChanged(){if(activeRealm==Session.RealmId)return;activeRealm=Session.RealmId;selected=null;Clear();}
 public override ValueTask DisposeAsync(){Session.Changed-=RealmChanged;return base.DisposeAsync();}
