@@ -1,4 +1,6 @@
-# UI skeleton ellenőrzése
+# RealmPortal ellenőrzési jegyzőkönyv
+
+A natív adminisztráció és Armory aktuális ellenőrzése a fájl végén található; az előző fázisok eredményei történeti bizonyítékok.
 
 Ellenőrzési cél: a szintetikus Web + Functions stack futtathatósága és a kattintható UI szerződése. Natív szervert, adatbázist, valódi accountot vagy fizetési providert nem érintünk.
 
@@ -95,3 +97,24 @@ A friss végellenőrzés **3 eredeti konténer** ID-jét/image-ét/indítási id
 UI-finish: az első review `fix` eredménye az üres irányválasztót és a túl korai játékosképet érintette. Egy célzott javítási kör után a három új képet újranyitó **scoped Verdict Pass: `ship`**, nyitott megállapítás nélkül ebben a két korrekcióban. Ez nem teljes felületre szóló hozzáférhetőségi vagy biztonsági tanúsítás. A dokumenter a Dalaran rendszerhez való illeszkedést rögzítette; DESIGN és sidecar hash alapján változatlan. Egy statikus detektorfutás `[]` eredményt adott; a végső korrekció után nem futott második detektor. A képek ignorált helyi bizonyítékok.
 
 A játékprotokoll-próba **nem lépett világba**. Meglévő valódi felhasználó jelszavát nem állítottuk át/nem használtuk tesztelésre. Natív Store/Trade/SHARD/FastForward/Unstuck/adminmódosítás, talentlekérés és teljes kliensmédia nem része ennek a körnek. A Monster a hiányzó helyi médiát és mentett részletes statot jelzi. A Functions újraindítása új belépést igényel. Lejárati/kapacitási szélsőérték, élő DB-kiesés, TOTP-s játékkliens és teljes médiakatalógus nincs tanúsítva; a natív szervert nem állítottuk le hibaág előidézéséhez.
+## Natív adminisztráció és Armory-javítások — 2026-12-14
+
+Ez a szakasz felülírja az előző, kezdeti natív alapfunkciókról szóló szakasz jelen idejű korlátait; a korábbi eredmények történeti bizonyítékok. A tesztelt és Monsterre telepített runtime-forrás `b4ef824e58093a443c6764e9dc20437fcc9485ad`, immutable image-címke `foundations-b4ef824e5809`. A dokumentáció későbbi commitja nem változtatja meg a runtime-forrást.
+
+- **24 unit**, **28 dummy/API/UI**, **22 natív** teszt sikeres, 0 hiba/kihagyás/flaky. Natív: `artifacts/admin-review-fix2-native-tests.log` és az ellenőrzött Playwright JSON; dummy/unit: a runtime-commit [CI-futása](https://github.com/mortoize/wotlk-realm-portal/actions/runs/49389162777). Öt nyelv × **780 kulcs**, egyező helyőrzőkkel. A CI-build sikeres; a teljes újraépítésben a Functions SDK ismert AZFW0108 restore-during-build figyelmeztetése megmarad.
+- A privát deployment-verifier 37 eredeti account identitását, GM-jogokat, 124 konfigurációt, a hálózat/IPAM-ot, valamint az eredeti játékoskarakterek sorait/felszerelését változatlannak találta. Az egyszer, kifejezetten jóváhagyott worldserver-újraindítás betöltötte a korábban beállított SOAP-címet; ugyanaz a world konténer/image maradt. Auth/SQL nem indult újra, parkolt realm nem indult el, tesztaccount nem maradt.
+- Valódi, saját kliensből exportált privát karakter/item modellek és ikonok működnek. A kliens nem módosult; játékadat nincs Gitben vagy image-ben. A standard ellenőrzés a médiamanifest hashét/méreteit ellenőrzi, és a böngésző a ténylegesen használt modelleket/ikonokat bizonyítja. Az opcionális teljes távoli fájlonkénti SHA-ellenőrzés időtúllépett; nem állítjuk sikeresnek.
+
+| Requirement | Evidence |
+| --- | --- |
+| Helyes portálnév, valódi 3D és ikonok, belső bannerek nélkül | `NativePublicUiShowsPortalIdentityRealMediaAndNoImplementationBanners`: kész karakter/item modell, több mint 10 ikon, nulla hibás médiarequest, forgatás utáni eltérő canvas-pixelek. |
+| Botmentes nyilvános Armory | `NativeArmoryBotClassificationCoversListRankSearchAndDirectDetail`, `NativeArmoryPagesExcludeBotsAndMatchStoredEquipment`: lista/szám/rang/keresés és direkt 404, tényleges playerbots-besorolás. |
+| GM-hatókör, beállítások és megőrzés | `NativeRealmGmCannotEditGlobalSettingsOrActOutsideItsRealm`, `NativeAdminSettingsPersistWithRevisionConflictsAndPrivateCredentials`, `NativeAdminJournalSurvivesFunctionsRestart`: élő jogellenőrzés, verzióütközés, rejtett titkok, napló/nyugta/config megmarad, lejárt munkamenetből új belépés. |
+| Előnézett karaktermódosítás | `NativeCharacterFlagsUseFrozenPreviewAndIdempotentReceipts`: pontos cél, megváltozott célállapotú előnézet, egyszeri használat, kérésazonosító, külön ellenőrzött natív flag-hatás. |
+| LVL és Unstuck | `NativeLevelAndUnstuckChangeOnlyTheSelectedDisposableCharacter`, `NativeUnstuckWithoutHomebindUsesTheStartingCapital`: saját másolaton tényleges szint, HS- és kezdőfőváros-koordináták SQL-ből megvárva. |
+| FastForward Prepare/Apply | `NativeFastForwardPreviewApplyAndPrepareReturnTrackableNativeJobs`: natív profil és követhető job, queue/reservation elkülönítve a completiontől. |
+| Menthető, olvasható admin UI | `NativeAdminUiOffersScopedSettingsPreviewAndOperationHistory`, `NativeRewardAndAppearanceFormsShowAndPersistSavedValues`: 320/390 px, célváltás, mentés/visszatöltés, automatikus/kézi mód, 10-es lapozás, konkrét angol karakterakciók és változatlan felhasználói indok. |
+
+UI-finish: a friss teljes review F1–F4 javítást kért. Az első korrekció F1/F2/F4-et rendezte, F3-ban még maradt három hiányzó fordítás; a második kör az összes beépített natív akciónév HU/EN/DE/ES/RU katalógusbejegyzését és konkrét böngészős ellenőrzését pótolta. **Végső scoped Verdict Pass: `ship` az F1–F4 korrekcióra**, nyitott megállapítás nélkül ebben a körben. Ez nem új teljes felületi vagy biztonsági tanúsítás. Friss dokumenter ellenőrizte az illeszkedést; DESIGN.md és sidecar hash szerint változatlan. A detektor egyszer futott, 32 advisory eredménnyel; korrekció után nem futott újra. Képek: ignorált `.impeccable/review/native-admin-final/`.
+
+Korlátok: a játékos Store/Trade, valódi fizetés, SHARD-jóváírás, recept/szakma és account-transfer teljesítés még nincs bekötve. A mentett szabályok előkészítő konfigurációk. A generic SOAP-nyugta realm általi elfogadás, az offline FastForward queue/foglalás nem befejezett karakterhúzás. Az online Kick/Revive valódi játékhatása nem kapott klienses próbát; típusos parancsa és offline elutasítása ellenőrzött. A saját theme-manifest metaadata menthető/ellenőrizhető, tetszőleges külső sablonkód betöltése nem aktív. Részletes hiányzó natív stat/talent nem helyettesítődik dummy adattal.
