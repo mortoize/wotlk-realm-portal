@@ -1,6 +1,6 @@
 # A Blazor UI megvalósítási jegyzete
 
-Állapot: futtatható, öt nyelvű UI skeleton, szintetikus Functions háttérrel; magyar alapnyelvvel. A munka a meglévő Dalaran világ megvalósítási kiterjesztése; nem új arculat. A gyökérben lévő [DESIGN.md](../DESIGN.md) a megtartott történeti HTML-prototípus design-szerződése. A normatív palettát és a `.impeccable/design.json` tokenjeit nem írtuk át; ez a jegyzet a jelenlegi natív Blazor komponenseket és az eltéréseket rögzíti.
+Állapot: futtatható, öt nyelvű Blazor UI, külön dummy és natív Functions móddal; magyar alapnyelvvel. A Monsteren elérhető natív alapfunkciókat és bizonyítékaikat a dokumentum végi „Natív alapfunkciók” szakasz rögzíti; a korábbi skeleton- és dummy-bővítések leírása történeti marad. A munka a meglévő Dalaran világ megvalósítási kiterjesztése; nem új arculat. A gyökérben lévő [DESIGN.md](../DESIGN.md) a megtartott történeti HTML-prototípus design-szerződése. A normatív palettát és a `.impeccable/design.json` tokenjeit nem írtuk át; ez a jegyzet a Blazor komponenseket és az eltéréseket rögzíti.
 
 ## Megvalósított felület
 
@@ -40,7 +40,7 @@ A sablonváltó a „Megjelenés és mintaadatok” lenyitható blokkban találh
 
 ## Nyelvek és helyi Armory-média
 
-A `Localization/{hu,en,de,es,ru}.json` katalógusok egyenként 551 szövegkulcsot és `code`/`culture`/`name` metaadatot tartalmaznak. A JSON-ok automatikusan felfedezhetők; hiányzó fordítás az angolra, majd a forráskulcsra esik vissza. A nyelvváltás antiforgery-védett `/culture` POST, `rp.language` süti és a dokumentum `lang` attribútuma együtt. A statcímkék, socket-színek, valamint a szintetikus itemadatok és Store-szabályok magyarázatai mind az öt katalógusban szerepelnek; a megjelenítés fordít, az adatmezők azonosítói változatlanok. A WoW class/race/spec/item/profession tulajdonnevek ellenőrzött lokalizált adat híján angolul maradnak; egyes dummy/Functions diagnosztikák forrásszövegre eshetnek vissza. Anyanyelvi német/spanyol/orosz lektorálás még nincs igazolva.
+A `Localization/{hu,en,de,es,ru}.json` katalógusok egyenként 630 szövegkulcsot és `code`/`culture`/`name` metaadatot tartalmaznak. A JSON-ok automatikusan felfedezhetők; hiányzó fordítás az angolra, majd a forráskulcsra esik vissza. A nyelvváltás antiforgery-védett `/culture` POST, `rp.language` süti és a dokumentum `lang` attribútuma együtt. A statcímkék, socket-színek, valamint a szintetikus itemadatok és Store-szabályok magyarázatai mind az öt katalógusban szerepelnek; a megjelenítés fordít, az adatmezők azonosítói változatlanok. A WoW class/race/spec/item/profession tulajdonnevek ellenőrzött lokalizált adat híján angolul maradnak; egyes dummy/Functions diagnosztikák forrásszövegre eshetnek vissza. Anyanyelvi német/spanyol/orosz lektorálás még nincs igazolva.
 
 A `client/viewer.js` lokálisan bundle-ölt `wotlk-viewer-core` renderert használ: `CharacterBuilder` karaktert és felszerelést, `ItemBuilder` önálló weapon/helm/shoulder/shield modellt épít; a testtextúrás armor karakteren jelenik meg. A forgatás, kamera-reset, animációszünet, helmet/cloak kapcsoló és Dance működő vezérlő; csökkentett mozgásnál az animáció alapból áll. A renderer útvonal-/karakterváltáskor felszabadul.
 
@@ -90,6 +90,55 @@ A `tests/ui/armory.spec.mjs` öt nyelv sütis fennmaradását, statcímkéit, so
 
 Minden karakter, termék, ár, aktivitás, stat és rangsor szintetikus; a műveletek a dummy Functions memóriáját változtatják. Nincs valódi WotLK account-hitelesítés, SOAP, SQL, fizetés, teljes natív ItemID-katalógus vagy saját RCL-template betöltés. A helyi ikon- és 3D-megjelenítő ténylegesen működik saját kliensmédiával, de nem élő szerver-inspect vagy teljes médiaprofil-tanúsítás. A publikus Armory nem tartalmaz accountazonosítót, goldot, bankot, inventoryt vagy adminadatot. Az accounttranszfer/merge és a hirdetésfeladás követelmény-előnézet; a natív szerver és adatbázis továbbra sem része ennek a megvalósításnak vagy ellenőrzésnek.
 
-## Functions-bekötés folytatása
+## Functions-bekötés folytatása — korábbi dummy szakasz
 
-A megtartott felületek adatútja egységes HTTP Functions. A publikus Status már a backend realmvetületét rajzolja, loading/error/retry állapottal. A belépés backendhiba esetén külön, fordítható hibát mutat; cookie csak backend által ellenőrzött identitásból készül. Az admin realmpróba és supportmegjegyzés is Functions-választ használ. Új designvilág vagy CSS-módosítás nem készült; a Dalaran rendszer és sidecar megmaradt. Az öt katalógus 551 kulcsot tartalmaz. Ez a bekötés továbbra dummy; a korábbi Armory képi review nem az új hálózati hibakezelés tanúsítása. A célzott állapotok helyi renderképei és teszteredménye a VERIFICATION következő szakaszában szerepel.
+A megtartott felületek adatútja egységes HTTP Functions. A publikus Status már a backend realmvetületét rajzolja, loading/error/retry állapottal. A belépés backendhiba esetén külön, fordítható hibát mutat; cookie csak backend által ellenőrzött identitásból készül. Az admin realmpróba és supportmegjegyzés is Functions-választ használ. Új designvilág vagy CSS-módosítás nem készült; a Dalaran rendszer és sidecar megmaradt. E szakasz ellenőrzésekor az öt katalógus 551 kulcsot tartalmazott. Ez a korábbi bekötés dummy volt; a korábbi Armory képi review nem az új hálózati hibakezelés tanúsítása. A célzott állapotok helyi renderképei és teszteredménye a VERIFICATION megfelelő történeti szakaszában szerepel.
+
+## Natív alapfunkciók — Monster, 2026-12-14
+
+A Monsterre telepített, javítás utáni natív runtime image-ek forrása `9f01cfb2fca8f0f6944dbcc6c07384365a45678f`, image-tagjük `foundations-9f01cfb2fca8`. A Web továbbra csak HTTP Functions API-t hív; az adapter a meglévő WotLK auth-, character- és world-adatbázisból dolgozik. Ez az aktuális natív megvalósítási kör. A fenti dummy képek, mintakarakterszámok és teszteredmények a korábbi körök bizonyítékai; nem a natív szerver adatai. Az adat- és üzemeltetési szerződést a [NATIVE-FOUNDATIONS.md](NATIVE-FOUNDATIONS.md) részletezi.
+
+| Felület / felelős komponens | Natív viselkedés |
+| --- | --- |
+| `Pages/PublicHome.razor`, `Layout/PublicLayout.razor` | A natív nyitóoldal a WotLK accounttal való belépést, engedélyezett regisztrációt, Armoryt és státuszt kínálja. A `.portal[data-mode=native]` és a felső tájékoztatósáv megkülönbözteti a valós adatkapcsolatot a dummy módtól. |
+| `Pages/Status.razor` | Valós realm-lista és szerverelérés; betöltés, Functions-/SQL-hiba és újrapróbálás külön állapot. Az online jelzés realmlist-állapotot és world TCP-elérést követel; nem teljes játékmenet-próba. A parkolt realmek offline maradnak. |
+| `Pages/Login.razor`, `Pages/Register.razor` | A `/login` és `/admin/login` ugyanazt a meglévő játékaccountot és jelszót ellenőrzi, szükség esetén a már beállított TOTP-kóddal. A `/register` tényleges WotLK játékaccountot hoz létre GM-jog nélkül, majd visszavisz a belépéshez. A felület jelzi az accountnév-/jelszóhatárokat, a WotLK jelszó kis-/nagybetű-kezelését és az e-mail-megerősítés hiányát. |
+| `Layout/AppFrame.razor`, `Shared/NativeDashboard.razor` | A játékos első nézete a hitelesített accountot, az aktív realm saját karaktereit és a karakterekhez/Armoryhoz/státuszhoz vezető linkeket mutatja. Üres accountnál megmondja, hogy új karakter a játékban készíthető. Natív módban nincs wallet-chip, Store/Trade-menü, napi claim vagy szolgáltatásindító. |
+| `Pages/Characters.razor`, `Shared/CharacterRow.razor` | A saját lista és részletek a belépett WotLK accounthoz kötöttek. A natív sorok csak karakterlap-linket adnak; Unstuck- és szolgáltatásgomb nélkül. A privát részletek és a közös publikus `CharacterSheet` külön adatvetületből épülnek. |
+| `Shared/NativeAdminOverview.razor`, `Pages/AdminCharacters.razor`, `Admin/CharacterSearch.razor` | Külön admincookie és GM-ellenőrzés; a normál játékos navigációjába nem kerül adminbelépő. A realmre szűkített, legfeljebb 12 találatos autocomplete név/GUID/account szerint keres. A kiválasztott karakter adatai és publikus Armory-linkje olvasható; módosító űrlap és végrehajtógomb nincs. |
+| `Pages/Armory.razor`, `Armory/ArmoryGrid.razor`, `CharacterSheet.razor`, `EquipmentSlot.razor`, `Pages/ItemPage.razor` | A keresés, szűrés, lapozás és rangsor valós szerveradatból készül. A 19 felszereléshely, tárgynév, ItemID és iLvl tárolt karakter-/itemadatot használ; a tooltip és külön itemoldal ugyanazt az adatot jeleníti meg. A publikus vetület nem tartalmaz accountazonosítót, goldot, bankot, inventoryt vagy hitelesítési adatot. |
+| `Shared/NativeUnavailable.razor` | A natívan még nem támogatott útvonal közvetlen megnyitása is kifejezett elérhetetlenséget és az áttekintéshez visszavezető linket mutat. A backend sem fogad el ilyen módosító parancsot; nincs dummy sikernyugta valódi accountra. |
+
+A Store, Trade, SHARD, napi jutalom, FastForward, Unstuck, accounttranszfer/-összevonás, fizetés és adminmódosítás nem része ennek a natív körnek. A dummy mód korábbi mintafolyamatai külön megmaradnak. A natív munkamenet lejáró Functions-tokenből és titkosított HttpOnly Web-cookie-ból áll; a token nem kerül a megjelenített accountadatba vagy böngészős JavaScriptbe. A GM-jog, tiltás és TOTP állapotának változása a következő védett kéréskor érvényesül.
+
+### Megőrzött rendszer, nyelvek és hiányzó adatok
+
+A natív bővítés nem vezet be új vizuális világot, tokent vagy shipping képi assetet. A Dalaran lila/arany palettája, a közös CSS, a komponensgeometria és az Icecrown/Chronicle választás megmarad; a `DESIGN.md` és `.impeccable/design.json` változatlan. A fent rögzített történeti shell-, dashboardarány- és tooltipeltérések ettől nem rendeződtek automatikusan.
+
+A magyar, angol, német, spanyol és orosz katalógus jelenleg **630 kulcsot tartalmaz nyelvenként**. A natív belépés, regisztráció, GM-korlátok, valós adatkapcsolat és hiányzó adatok feliratai mind az öt katalógusban szerepelnek. A sütis nyelvmegőrzés és `html lang` változatlan; az angol WoW-tulajdonnevek továbbra szerveradatok. Ez nem igazol anyanyelvi lektorálást.
+
+A Monsteren hiányzó `character_stats` sorok helyett a statfül „Nincs mentett részletes statadat ehhez a karakterhez” állapotot ad. A talent/spec kiolvasás még nincs bekötve: a felület ezt jelzi, a spec helyén hiányjel maradhat. Nem készül szintetikus stat, talenteloszlás vagy receptszám. Az iLvl a felszerelt `item_template` értékek átlaga Shirt és Tabard nélkül; nem GearScore, újraszámolt core-stat vagy élő inspect. Az opcionális achievementpont-adat a meglévő helyi `Achievement.dbc` alapján oldható fel.
+
+A 3D és az ikonút továbbra opcionális helyi médiát igényel. **A Monsteren nincs csatolt kliensmédiacsomag**: a natív karakterlap kifejezett „Helyi médiacsomag szükséges” állapotot, tiltott rendervezérlőket és saját SVG kategóriaikonokat mutat, miközben a valódi felszerelés- és itemadat böngészhető marad. A korábbi helyi M2/BLP renderpróba nem bizonyít Monsteren elérhető 3D-t. Kliensfájl nem került a repositoryba vagy image-be.
+
+### Natív ellenőrzési bizonyíték és határai
+
+A helyi `artifacts/native-integration-reviewed.log` a javítás utáni runtime-on **10/10 sikeres natív integrációs tesztet, 0 hibát és 0 kihagyást** rögzít. A kör valós realmstátuszt, regisztrációt, a létrehozott account tényleges játék-authserver SRP6 hitelesítését, privát játékosadatot, GM-realmhatárt és jogvisszavonást, tiltás/TOTP változását, tárolt Armory-/felszerelésadatot, HTTPS belépő/regisztráló UI-t, olvasási adminnézetet és lokalizált mobilnézeteket ellenőriz. Az authserver-próba kölcsönös bizonyítékot és realmlistát igazol; **nem lép be a játékvilágba**.
+
+A javított `tests/native/foundations.spec.mjs` a játékoskép készítése előtt külön megköveteli a kész shellt és az üres karakterlista teljes tájékoztatását. Az Armory Irány mezője az opciókhoz illeszkedő kisbetűs `false`/`true` értéket használ; a teszt a Karakterek → Ranglista → Karakterek váltáskor a `false` → `true` → `false` értéksort ellenőrzi. Az új képeken a karakterlista növekvő iránya látszik, „Növekvő” felirattal.
+
+A `artifacts/native-unit-final.log` **9/9 sikeres natív egységtesztet, 0 hibát és 0 kihagyást** rögzít. A korábbi `3625d4a` forrás sikeres CI-futása 9 natív egységtesztet és a megőrzött dummy kör 28 UI/API tesztjét igazolja. A javított `9f01cfb` forrás [49316090765 CI-futása](https://github.com/mortoize/wotlk-realm-portal/actions/runs/49316090765) e dokumentáció ellenőrzésekor még folyamatban van, lezárt eredmény nélkül; a korábbi siker nem igazolja ezt a futást. A korábbi 23/23 és 28/28 helyi eredmények saját történeti szakaszukhoz tartoznak; nem adódnak hozzá a mostani natív tesztszámhoz. A részletes nyugtát a [VERIFICATION.md](VERIFICATION.md) tartja nyilván.
+
+A `.impeccable/review/native/` könyvtárban megnyitott helyi képek a következő konkrét állapotokat mutatják:
+
+| Kép | Megfigyelt állapot |
+| --- | --- |
+| `native-register-desktop.png`, `native-register-mobile-ru.png` | Magyar asztali és orosz 320 px regisztráció; közös játékaccount, GM-jog hiánya, jelszóhatárok és az e-mail-megerősítés hiánya olvasható. |
+| `native-login-success.png`, `native-login-error-ru.png` | Sikeres regisztráció utáni magyar visszajelzés és orosz hitelesítési hiba; account/jelszó/TOTP mezők. A sikerüzenet a regisztrációt igazolja, nem önmagában a belépést. |
+| `native-player.png` | Belépés utáni, teljesen betöltött Dalaran játékos-áttekintés: hitelesített WotLK account, realm- és nyelvválasztó, saját karakterek/Armory/státusz linkek, valamint az üres lista tájékoztatása arról, hogy új karakter a játékban készíthető. A nem bekötött SHARD-, Store-, Trade- és karaktermódosító szolgáltatások korlátja is olvasható; nincs admin- vagy commerce-menü. |
+| `native-status.png` | Lady Vajs'ir elérhető, a két parkolt realm offline; natív adatforrás és a státuszpróba határa megnevezve. |
+| `native-admin-search.png` | Pontosan kiválasztott valós karakter, GM-olvasási nézet, realm/account/GUID és publikus Armory-link; végrehajtó művelet nélkül. |
+| `native-armory.png`, `native-armory-mobile.png` | Frissített valós publikus karakterlista, „Növekvő” rendezési irány és lapozás asztalon, illetve 390 px-en; mobilon helyileg görgethető széles tábla, a felirat a görgetési régión kívül marad. A képen szereplő 353 karakter az adott rögzítés állapota. |
+| `native-character.png` | Valódi felszerelt tárgyak a paper-doll körül, iLvl, mentettadat-jelzés, hiányzó helyi média és hiányzó részletes statadat. |
+
+A natív lokalizációs teszt mind az öt regisztráló nézetet 320 px-en, az Armoryt 390 px-en is ellenőrzi dokumentumszintű vízszintes túlfutásra. A képek és a tesztek a felsorolt állapotokra adnak bizonyítékot; nem teljes útvonal-/eszközlefedettség, WCAG-, képernyőolvasó-, biztonsági vagy teljes médiaprofil-tanúsítás. A külön finish-review eredményét ez a jegyzet nem előlegezi meg. A képek helyi, ignorált ellenőrzési anyagok, nem shipping assetek.
