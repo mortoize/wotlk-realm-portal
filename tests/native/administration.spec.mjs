@@ -119,6 +119,6 @@ test('NativeAdminJournalSurvivesFunctionsRestart',async({page})=>{
  await login(page);await page.goto('/admin/characters');await expect(page.locator('.portal[data-ready=true]')).toBeVisible();
  const before=bootstrap(access()).admin;expect(control({action:'restart-functions'}).restarted).toBe(true);
  await expect.poll(()=>{try{return call('GET','/runtime').status;}catch{return 0;}},{timeout:60000}).toBe(200);
- await page.getByRole('combobox',{name:/Karakter keresése/}).fill(character.name+'x');await expect(page.getByRole('alert')).toHaveText('A karakterkeresés nem érhető el. Próbáld újra.');await expect(page.locator('.error-boundary')).toHaveCount(0);
+ await page.getByRole('combobox',{name:/Karakter keresése/}).fill(character.name+'x');await expect(page.getByRole('alert')).toHaveText('A munkamenet lejárt. Jelentkezz be újra.');await expect(page.locator('.error-boundary')).toHaveCount(0);await page.getByRole('button',{name:'Belépés',exact:true}).click();await expect(page).toHaveURL(/\/admin\/login/);await expect(page.locator('[name=password]')).toBeVisible();
  const after=bootstrap(access()).admin;expect(after.settings).toEqual(before.settings);expect(after.operations).toEqual(before.operations);expect(after.audit).toEqual(before.audit);
 });

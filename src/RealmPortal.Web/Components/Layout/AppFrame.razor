@@ -4,7 +4,7 @@
 @inject NavigationManager Nav
 <div class="portal" data-template="@Session.Theme" data-mode="@(Session.IsNative?"native":"dummy")" data-ready="@(RendererInfo.IsInteractive?"true":"false")">
  @if(!Session.IsNative){<div class="draft">@L["Bemutató mód · mintaadatok"]</div>}
- @if(!RendererInfo.IsInteractive||Session.Data is null){<div class="loading"><h1>@L["Felület betöltése"]</h1><p>@L.Text(Session.Message)</p><button @onclick="Session.RefreshAsync" disabled="@Session.Busy">@L["Újrapróbálás"]</button></div>}
+ @if(!RendererInfo.IsInteractive||Session.Data is null){<div class="loading">@if(Session.AuthenticationRequired){<h1>@L["Jelentkezz be újra"]</h1><p role="alert">@L.Text(Session.Message)</p><button class="primary" @onclick="LoginAgain">@L["Belépés"]</button>}else{<h1>@L["Felület betöltése"]</h1><p>@L.Text(Session.Message)</p><button @onclick="Session.RefreshAsync" disabled="@Session.Busy">@L["Újrapróbálás"]</button>}</div>}
  else {
  <div class="shell"><aside class="sidebar"><div class="brand">@(Session.IsNative?Session.Data.Runtime?.PortalTitle??Runtime.Title:"Lady Vajs’ir")<span>@(Admin?L["Adminisztráció"]:"")</span></div><button class="navigation-toggle" aria-controls="portal-navigation" aria-expanded="@(menuOpen?"true":"false")" @onclick="()=>menuOpen=!menuOpen">@L["Menü"]</button><nav id="portal-navigation" class="@(menuOpen?"is-open":"")" aria-label="@(Admin?L["Admin navigáció"]:L["Játékos navigáció"])">
  @foreach(var entry in Entries){<NavLink href="@entry.Path" Match="NavLinkMatch.All" @onclick="()=>menuOpen=false">@L[entry.Name]</NavLink>}
@@ -22,6 +22,7 @@
  }
 </div>
 @code {
+ private void LoginAgain()=>Nav.NavigateTo(Admin?"/admin/login":"/login",forceLoad:true);
  private bool menuOpen;
  [Parameter] public bool Admin {get;set;}
  [Parameter] public RenderFragment? ChildContent {get;set;}

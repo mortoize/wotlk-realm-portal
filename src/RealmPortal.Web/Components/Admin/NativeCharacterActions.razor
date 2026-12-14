@@ -22,7 +22,7 @@
   <section class="preview" aria-label="@L["Megerősítés"]">
    <h2>@L["Megerősítés"] · @L.Text(quote.Name)</h2>
    <p><strong>@quote.Target</strong> · @Session.Data?.Realms.FirstOrDefault(r=>r.Id==quote.RealmId)?.Name</p>
-   <ul>@foreach(var line in quote.Details){<li>@L.Text(line)</li>}</ul>
+   <ul>@foreach(var line in quote.Details){<li>@Detail(line)</li>}</ul>
    <p>@L["Indok"]: @quote.Request.AdminAction?.Reason</p>
    <p class="small">@L["Az előnézet 5 percig érvényes. A megváltozott karaktert újra ellenőrizni kell."]</p>
    <div class="actions"><button class="primary" @onclick="Confirm" disabled="@Session.Busy">@L["Művelet végrehajtása"]</button><button @onclick="Clear">@L["Mégse"]</button></div>
@@ -40,6 +40,7 @@
  protected override void OnParametersSet(){var key=Character?.RealmId+":"+Character?.Id+":"+Character?.Revision;if(key!=target){target=key;level=Character?.Level??80;account=Character?.AccountId??"";Clear();}}
  private void Clear(){quote=null;Session.ClearQuote();}
  private void AccountChanged(string value){account=value;Clear();}
+ private string Detail(string value){foreach(var suffix in new[]{" felszerelési hely"," talentbeállítás"})if(value.EndsWith(suffix,StringComparison.Ordinal)&&int.TryParse(value[..^suffix.Length],out var count))return L.Format("{0}"+suffix,count);return L.Text(value);}
  private Task PreviewFastForward(FastForwardOptions options)=>Preview(options);
  private async Task Preview(FastForwardOptions? options)
  {
