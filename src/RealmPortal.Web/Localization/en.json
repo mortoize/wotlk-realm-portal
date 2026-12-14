@@ -712,6 +712,8 @@
     "Jelenleg a karaktereidet és az Armoryt böngészheted.": "You can browse your characters and the Armory.",
     "A karakterkeresés nem érhető el. Próbáld újra.": "Character search is unavailable. Try again.",
     "Menü": "Menu",
-    "Elfogadva a realmen": "Accepted by the realm"
+    "Elfogadva a realmen": "Accepted by the realm",
+    "Expertise Rating": "Expertise Rating",
+    "Spell Penetration": "Spell Penetration"
   }
 }

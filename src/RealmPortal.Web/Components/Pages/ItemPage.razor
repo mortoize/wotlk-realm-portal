@@ -7,4 +7,21 @@
 <a href="/armory">← @L["Vissza az Armoryhoz"]</a>
 @if(loading){<p role="status">@L["Item betöltése…"]</p>}else if(error){<p role="alert">@L["Az itemadat nem érhető el."]</p><button @onclick="Load">@L["Újrapróbálás"]</button>}else if(item is null){<h1>@L["Az item nem található"]</h1>}
 else{<h1 class="rarity-@item.Quality">@item.Name</h1><div class="item-detail"><div><ItemTooltip Item="item"/>@if(item.Synthetic){<dl><div><dt>ItemID · @L[item.Synthetic?"minta":"szerveradat"]</dt><dd>@item.ItemId</dd></div><div><dt>@L["Megjelenési referencia"]</dt><dd>@(item.AppearanceItemId==0?L["Nincs modellreferencia"]:"ItemID "+item.AppearanceItemId)</dd></div><div><dt>@L["Forrás"]</dt><dd>@item.Source</dd></div></dl><p class="note">@L[item.Description]</p>}</div><ModelPreview Item="item"/></div>}
-@code{[Parameter]public string Id{get;set;}="";private ItemInfo? item;private bool loading=true,error;protected override Task OnParametersSetAsync()=>Load();private async Task Load(){loading=true;error=false;try{await Runtime.LoadAsync();item=await Backend.GetItemAsync(Id);}catch(Exception e)when(e is HttpRequestException or TaskCanceledException or RealmPortal.Contracts.DemoException){error=true;}finally{loading=false;}}}
+@implements IAsyncDisposable
+@code {
+ [Parameter] public string Id{get;set;}="";
+ private string? loadedId;
+ private ItemInfo? item;
+ private bool loading=true,error;
+ private CancellationTokenSource? load;
+ protected override Task OnParametersSetAsync(){if(loadedId==Id)return Task.CompletedTask;loadedId=Id;return Load();}
+ private async Task Load()
+ {
+  var requested=Id;load?.Cancel();load?.Dispose();load=new();var token=load.Token;loading=true;error=false;
+  try{await Runtime.LoadAsync();var result=await Backend.GetItemAsync(requested,token);if(!token.IsCancellationRequested)item=result;}
+  catch(OperationCanceledException)when(token.IsCancellationRequested){}
+  catch(Exception e)when(e is HttpRequestException or TaskCanceledException or DemoException){if(!token.IsCancellationRequested)error=true;}
+  finally{if(!token.IsCancellationRequested)loading=false;}
+ }
+ public ValueTask DisposeAsync(){load?.Cancel();load?.Dispose();return ValueTask.CompletedTask;}
+}

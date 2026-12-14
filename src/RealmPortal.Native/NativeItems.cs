@@ -7,7 +7,7 @@ public sealed partial class NativeBackend
 {
     private static readonly string[] SlotNames=["Head","Neck","Shoulder","Shirt","Chest","Waist","Legs","Feet","Wrist","Hands","Finger 1","Finger 2","Trinket 1","Trinket 2","Back","Main Hand","Off Hand","Ranged","Tabard"];
     private static readonly int[] SheetOrder=[0,1,2,14,4,3,18,8,9,5,6,7,10,11,12,13,15,16,17];
-    private static readonly Dictionary<int,string> StatNames=new(){{0,"Mana"},{1,"Health"},{3,"Agility"},{4,"Strength"},{5,"Intellect"},{6,"Spirit"},{7,"Stamina"},{12,"Defense Rating"},{13,"Dodge Rating"},{14,"Parry Rating"},{15,"Block Rating"},{31,"Hit Rating"},{32,"Critical Strike Rating"},{35,"Resilience"},{36,"Haste Rating"},{38,"Attack Power"},{39,"Ranged Attack Power"},{43,"Mana Regeneration"},{44,"Armor Penetration Rating"},{45,"Spell Power"},{46,"Health Regeneration"},{48,"Block Value"}};
+    private static readonly Dictionary<int,string> StatNames=new(){{0,"Mana"},{1,"Health"},{3,"Agility"},{4,"Strength"},{5,"Intellect"},{6,"Spirit"},{7,"Stamina"},{12,"Defense Rating"},{13,"Dodge Rating"},{14,"Parry Rating"},{15,"Block Rating"},{31,"Hit Rating"},{32,"Critical Strike Rating"},{35,"Resilience"},{36,"Haste Rating"},{37,"Expertise Rating"},{38,"Attack Power"},{39,"Ranged Attack Power"},{43,"Mana Regeneration"},{44,"Armor Penetration Rating"},{45,"Spell Power"},{46,"Health Regeneration"},{47,"Spell Penetration"},{48,"Block Value"}};
     private static ItemInfo ReadItem(MySqlDataReader row,NativeRealm realm)
     {
         var id=row.GetInt32("entry");var inventory=row.GetInt32("InventoryType");var slot=inventory switch{1=>0,2=>1,3=>2,4=>3,5 or 20=>4,6=>5,7=>6,8=>7,9=>8,10=>9,11=>10,12=>12,16=>14,13 or 17 or 21=>15,14 or 22 or 23=>16,15 or 25 or 26 or 28=>17,19=>18,_=>-1};

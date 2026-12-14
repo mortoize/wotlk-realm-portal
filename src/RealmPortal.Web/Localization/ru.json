@@ -712,6 +712,8 @@
     "Jelenleg a karaktereidet és az Armoryt böngészheted.": "Вы можете просматривать своих персонажей и Armory.",
     "A karakterkeresés nem érhető el. Próbáld újra.": "Поиск персонажей недоступен. Повторите попытку.",
     "Menü": "Меню",
-    "Elfogadva a realmen": "Принято реалмом"
+    "Elfogadva a realmen": "Принято реалмом",
+    "Expertise Rating": "Рейтинг мастерства",
+    "Spell Penetration": "Проникающая способность заклинаний"
   }
 }
