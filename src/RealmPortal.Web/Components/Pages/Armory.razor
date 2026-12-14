@@ -7,7 +7,7 @@
 <PageTitle>Armory · RealmPortal</PageTitle>
 <PageHeading Title="Armory" Description="@L[Runtime.IsNative?"Karakterek, felszerelések és ranglisták a WotLK szerverről.":"Minden karakter, felszerelés és ranglista a dummy realmekről."]"/>
 <p class="notice">@L[Runtime.IsNative?"Publikus karakteradatok. Account, gold, bank és inventory nem látható.":"Publikus mintaadatok. Account, gold, bank és inventory nem kerül a projekcióba."]</p>
-<div class="page-tabs" role="group" aria-label="@L["Armory nézet"]"><button aria-pressed="@(!ranking)" @onclick="()=>View(false)">@L["Karakterek"]</button><button aria-pressed="@ranking" @onclick="()=>View(true)">@L["Ranglista"]</button></div>
+<div class="page-tabs" role="group" aria-label="@L["Armory nézet"]"><button aria-pressed="@(!ranking?"true":"false")" @onclick="()=>View(false)">@L["Karakterek"]</button><button aria-pressed="@(ranking?"true":"false")" @onclick="()=>View(true)">@L["Ranglista"]</button></div>
 <div class="armory-filters"><label>@L["Karakter vagy guild keresése"]<input type="search" value="@query.Search" @oninput="Search" maxlength="80" placeholder="@L["Név, guild, race vagy class"]"/></label>
 <label>@L["Realm"]<select value="@query.Realm" @onchange='e=>Filter(query with{Realm=e.Value?.ToString()??"all"})'><option value="all">@L["Minden realm"]</option>@foreach(var realm in Runtime.Runtime?.Realms??[]){<option value="@realm.Id">@realm.Name</option>}</select></label>
 <label>@L["Kaszt"]<select value="@query.Class" @onchange='e=>Filter(query with{Class=e.Value?.ToString()??"all"})'><option value="all">@L["Minden class"]</option>@foreach(var c in CatalogRules.Classes){<option value="@c.Key">@c.Value</option>}</select></label>

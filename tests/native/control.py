@@ -54,6 +54,9 @@ elif action=='cleanup':
 elif action=='character':
  r=rows('SELECT guid,name,race,`class`,level FROM acore_characters_0.characters WHERE deleteDate IS NULL AND name<>\'\' ORDER BY name,guid LIMIT 1;')[0]
  r['itemCount']=int(rows('SELECT COUNT(*) n FROM acore_characters_0.character_inventory WHERE guid='+r['guid']+' AND bag=0 AND slot<19;')[0]['n'])
+ r['equipment']=[{'slot':int(i['slot']),'itemId':int(i['itemEntry'])} for i in rows('SELECT ci.slot,ii.itemEntry FROM acore_characters_0.character_inventory ci JOIN acore_characters_0.item_instance ii ON ii.guid=ci.item WHERE ci.guid='+r['guid']+' AND ci.bag=0 AND ci.slot<19 ORDER BY ci.slot;')]
+ r['averageItemLevel']=int(rows('SELECT COALESCE(FLOOR(AVG(it.ItemLevel)),0) ilvl FROM acore_characters_0.character_inventory ci JOIN acore_characters_0.item_instance ii ON ii.guid=ci.item JOIN acore_world_0.item_template it ON it.entry=ii.itemEntry WHERE ci.guid='+r['guid']+' AND ci.bag=0 AND ci.slot<19 AND ci.slot NOT IN (3,18);')[0]['ilvl'])
+
  print(json.dumps(r))
 else:
  name=data['name'];assert re.fullmatch(r'RP[0-9A-F]{12}',name)
