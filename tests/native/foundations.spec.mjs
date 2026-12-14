@@ -48,7 +48,7 @@ test('NativeLoginRequiresCredentialsAndKeepsPlayerDataPrivate',async({request})=
  expect((await api.get('/bootstrap',{headers:{...headers(),'X-Demo-Account':'9001','X-Demo-Role':'admin'}})).status()).toBe(401);
  const snapshot=await(await api.get('/bootstrap',{headers:headers(access)})).json();expect(snapshot.account).toMatchObject({name,isAdmin:false});expect(snapshot.characters).toEqual([]);expect(snapshot).not.toHaveProperty('admin');expect(snapshot.account).not.toHaveProperty('sessionToken');
  expect((await api.get('/characters?q=aa',{headers:headers(access)})).status()).toBe(403);
- expect((await api.post('/commands',{headers:headers(access),data:{requestId:crypto.randomUUID(),operation:'TopUp',amount:'100'}})).status()).toBe(501);
+ expect((await api.post('/commands',{headers:headers(access),data:{requestId:crypto.randomUUID(),operation:'TopUp',amount:'100'}})).status()).toBe(403);
  expect((await api.post('/auth/logout',{headers:headers(access)})).status()).toBe(200);expect((await api.get('/auth/session',{headers:headers(access)})).status()).toBe(401);
 });
 
@@ -67,10 +67,10 @@ test('NativeBanAndTotpChangesInvalidateSessions',async({request})=>{
  control({action:'totp',name,value:'empty'});expect((await login(request,{code:totp()})).status()).toBe(401);
 });
 
-test('NativeArmoryPagesAndEquipmentMatchStoredCharacters',async({request})=>{
+test('NativeArmoryPagesExcludeBotsAndMatchStoredEquipment',async({request})=>{
  const fixture=control({action:'character'});
  const get=async(path)=>{const response=await api.get(path,{headers:headers()});expect(response.status()).toBe(200);return response.json();};
- const first=await get('/armory?realm=1&page=1&pageSize=10'),second=await get('/armory?realm=1&page=2&pageSize=10');expect(first.total).toBeGreaterThan(10);expect(first.rows).toHaveLength(10);expect(second.rows).toHaveLength(10);expect(new Set([...first.rows,...second.rows].map(r=>r.id)).size).toBe(20);
+ const facts=control({action:'publicfacts'});expect((await api.get('/armory/1/'+facts.bot.guid,{headers:headers()})).status()).toBe(404);const botSearch=await get('/armory?realm=1&search='+encodeURIComponent(facts.bot.name));expect(botSearch.rows).toEqual([]);const first=await get('/armory?realm=1&page=1&pageSize=10'),second=await get('/armory?realm=1&page=2&pageSize=10');expect(first.total).toBe(facts.humans.length);expect(first.rows.map(r=>r.id)).toEqual(facts.humans.slice(0,10).map(r=>r.guid));expect(second.page).toBe(Math.min(2,first.pages));
  const filtered=await get('/armory?realm=1&search='+encodeURIComponent(fixture.name));expect(filtered.rows.some(r=>r.id===fixture.guid)).toBe(true);
  const detail=await get('/armory/1/'+fixture.guid);expect(detail).toMatchObject({synthetic:false,hero:{id:fixture.guid,name:fixture.name,level:Number(fixture.level)}});expect(detail.equipment).toHaveLength(19);expect(detail.equipment.filter(s=>s.item)).toHaveLength(fixture.itemCount);expect(detail.talents).toEqual([]);expect(detail.hero.averageItemLevel).toBe(fixture.averageItemLevel);
  expect(detail.equipment.filter(s=>s.item).map(s=>({slot:s.slot,itemId:s.item.itemId})).sort((a,b)=>a.slot-b.slot)).toEqual(fixture.equipment);
@@ -93,12 +93,12 @@ test('NativeHttpsUiRegistersLogsInAndHidesUnconnectedActions',async({page,contex
  expect((await page.request.post('/auth/login',{form:{account:name,password,area:'player'}})).status()).toBe(400);
 });
 
-test('NativeGmUiSearchUsesTheActualReadOnlyCharacter',async({page})=>{
+test('NativeGmUiSearchShowsActionsAndRendersActualCharacter',async({page})=>{
  await page.setViewportSize({width:1440,height:1000});
  control({action:'gm',name,realm:1});const fixture=control({action:'character'});
  await page.goto('/admin/login');await page.locator('[name=account]').fill(name);await page.locator('[name=password]').fill(password);await page.locator('form[action="/auth/login"] button').click();await expect(page.locator('.portal[data-ready=true]')).toBeVisible();await page.goto('/admin/characters');await expect(page.locator('.portal[data-ready=true]')).toBeVisible();
- const search=page.getByRole('combobox',{name:/Karakter keresése/});await search.fill(fixture.name);await page.getByRole('option').filter({hasText:fixture.name}).click();await expect(page.getByRole('link',{name:'Publikus Armory-karakterlap'})).toHaveAttribute('href','/armory/1/'+fixture.guid);await expect(page.getByRole('button',{name:'Művelet ellenőrzése'})).toHaveCount(0);await page.screenshot({path:'artifacts/native-admin-search.png',fullPage:true});
- await page.getByRole('link',{name:'Publikus Armory-karakterlap'}).click();await expect(page.locator('.paper-doll')).toBeVisible();await expect(page.locator('.model-preview')).toHaveAttribute('data-model-state','missing');const stats=page.getByRole('button',{name:'Statisztikák',exact:true});await expect(stats).toHaveAttribute('aria-pressed','true');const talents=page.getByRole('button',{name:'Talentek és specializációk',exact:true});await talents.click();await expect(talents).toHaveAttribute('aria-pressed','true');await expect(stats).toHaveAttribute('aria-pressed','false');await stats.click();await page.mouse.move(0,0);await page.screenshot({path:'artifacts/native-character.png',fullPage:true});
+ const search=page.getByRole('combobox',{name:/Karakter keresése/});await search.fill(fixture.name);await page.getByRole('option').filter({hasText:fixture.name}).click();await expect(page.getByRole('link',{name:'Publikus Armory-karakterlap'})).toHaveAttribute('href','/armory/1/'+fixture.guid);await expect(page.getByRole('button',{name:'Művelet ellenőrzése'})).toBeDisabled();await page.screenshot({path:'artifacts/native-admin-search.png',fullPage:true});
+ await page.getByRole('link',{name:'Publikus Armory-karakterlap'}).click();await expect(page.locator('.paper-doll')).toBeVisible();await expect(page.locator('.model-preview')).toHaveAttribute('data-model-state','ready',{timeout:45000});const stats=page.getByRole('button',{name:'Statisztikák',exact:true});await expect(stats).toHaveAttribute('aria-pressed','true');const talents=page.getByRole('button',{name:'Talentek és specializációk',exact:true});await talents.click();await expect(talents).toHaveAttribute('aria-pressed','true');await expect(stats).toHaveAttribute('aria-pressed','false');await stats.click();await page.mouse.move(0,0);await page.screenshot({path:'artifacts/native-character.png',fullPage:true});
  control({action:'gm',name,realm:1,enabled:false});await page.reload();await expect(page).toHaveURL(/\/armory\//);await page.goto('/admin/characters');await expect(page).toHaveURL(/\/admin\/login/);
 });
 

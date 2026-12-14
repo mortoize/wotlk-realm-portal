@@ -1,0 +1,111 @@
+import {test,expect} from '@playwright/test';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {randomBytes} from 'node:crypto';
+const bridge=fileURLToPath(new URL('./control.py',import.meta.url)).replaceAll('\\','/').replace(/^([A-Za-z]):/,(_,d)=>'/mnt/'+d.toLowerCase());
+const control=data=>JSON.parse(execFileSync('wsl.exe',['-e','python3',bridge],{input:JSON.stringify(data),encoding:'utf8',timeout:90000,windowsHide:true}));
+const name='RP'+randomBytes(6).toString('hex').toUpperCase(),password='P!'+randomBytes(6).toString('hex');
+const call=(method,path,data,token)=>control({action:'api',method,path,data,headers:{'X-Portal-Service-Key':'operator-internal-key',...(token?{Authorization:'Bearer '+token}:{})}});
+const access=()=>{const r=call('POST','/auth/login',{account:name,password,area:'admin',code:''});expect(r.status).toBe(200);return r.body.sessionToken;};
+const bootstrap=token=>{const r=call('GET','/bootstrap',undefined,token);expect(r.status).toBe(200);return r.body;};
+const command=(token,data)=>call('POST','/commands',{requestId:crypto.randomUUID(),realmId:'1',...data},token);
+let character,original;
+async function login(page){await page.goto('/admin/login');await page.locator('[name=account]').fill(name);await page.locator('[name=password]').fill(password);await page.locator('form[action="/auth/login"] button').click();await expect(page.locator('.portal[data-ready=true]')).toBeVisible();}
+function quote(token,action,extra={}){return call('POST','/quotes',{kind:'admin-character',realmId:'1',characterId:character.guid,adminAction:{action,level:80,reason:'Portal admin regression fixture',...extra.actionOptions},...extra.request},token);}
+
+test.beforeAll(()=>{
+ expect(call('POST','/auth/register',{account:name,password,confirmPassword:password}).status).toBe(201);control({action:'track',name});control({action:'gm',name,realm:-1});
+ original=bootstrap(access()).admin.settings;character=control({action:'clone',name});
+});
+test.afterAll(()=>{
+ control({action:'gm',name,realm:-1});const token=access(),settings=bootstrap(token).admin.settings;
+ expect(command(token,{operation:'SaveSettings',settings:{...original,revision:settings.revision},reason:'Restore configuration after regression tests'}).status).toBe(200);
+ expect(control({action:'cleanup'}).remaining).toBe(0);
+});
+test.beforeEach(()=>control({action:'gm',name,realm:-1}));
+
+test('NativeAdminSettingsPersistWithRevisionConflictsAndPrivateCredentials',()=>{
+ const token=access(),settings=bootstrap(token).admin.settings;
+ expect(settings.realms.find(r=>r.id==='1')).toMatchObject({username:'PORTALSOAP',hasCredentials:true});
+ expect(JSON.stringify(settings)).not.toMatch(/SoapPassword|secretsKey|connectionString|"password"/i);
+ const changed={...settings,prices:{...settings.prices,ff:'12345678901234567890'},automaticRewards:true};
+ expect(command(token,{operation:'SaveSettings',settings:changed,reason:'Portal test pricing'}).status).toBe(200);
+ const saved=bootstrap(token).admin.settings;expect(saved.prices.ff).toBe('12345678901234567890');expect(saved.automaticRewards).toBe(true);expect(saved.revision).toBe(settings.revision+1);
+ expect(command(token,{operation:'SaveSettings',settings:changed}).status).toBe(409);
+ for(const bad of [{...saved,prices:{...saved.prices,ff:'-1'}},{...saved,providers:saved.providers.map(p=>p.id==='paypal'?{...p,enabled:true}:p)},{...saved,realms:saved.realms.map(r=>({...r,soapHost:'169.254.169.254'}))}])expect(command(token,{operation:'SaveSettings',settings:bad}).status).toBe(400);
+ expect(bootstrap(token).admin.settings).toEqual(saved);
+});
+
+test('NativeRealmGmCannotEditGlobalSettingsOrActOutsideItsRealm',()=>{
+ control({action:'gm',name,realm:1});const token=access(),snapshot=bootstrap(token);expect(snapshot.admin.canManageSettings).toBe(false);expect(snapshot.admin.settings.realms.map(r=>r.id)).toEqual(['1']);
+ expect(command(token,{operation:'SaveSettings',settings:snapshot.admin.settings}).status).toBe(403);
+ expect(call('POST','/quotes',{kind:'admin-character',realmId:'2',characterId:character.guid,adminAction:{action:'rename',reason:'Cross-realm rejection'}},token).status).toBe(403);
+ control({action:'gm',name,realm:1,enabled:false});expect(command(token,{operation:'CharacterAction'}).status).toBe(401);
+});
+
+test('NativeSoapProbeUsesSavedRealmConnection',()=>{
+ const token=access(),settings=bootstrap(token).admin.settings;
+ const result=call('POST','/realms/check',{realms:settings.realms.filter(r=>r.id==='1')},token);expect(result.status).toBe(200);expect(result.body).toMatchObject({nativeConnections:true,realms:[{id:'1',online:true}]});
+});
+
+test('NativeCharacterFlagsUseFrozenPreviewAndIdempotentReceipts',()=>{
+ const token=access();expect(quote(token,'rename',{actionOptions:{reason:''}}).status).toBe(400);
+ const preview=quote(token,'rename');expect(preview.status).toBe(200);expect(preview.body.target).toBe(character.name);
+ const request={requestId:crypto.randomUUID(),operation:'CharacterAction',quoteId:preview.body.id,realmId:'1',value:'kick',characterId:'4',reason:'Forged target must be ignored'};
+ const result=call('POST','/commands',request,token);expect(result.status).toBe(200);
+ const facts=control({action:'charfacts',name,guid:character.guid});expect(Number(facts.at_login)&1).toBe(1);
+ expect(call('POST','/commands',request,token).status).toBe(200);expect(call('POST','/commands',{...request,value:'level'},token).status).toBe(409);
+ const operations=bootstrap(token).admin.operations.filter(o=>o.requestId.endsWith(':'+request.requestId));expect(operations).toHaveLength(1);expect(operations[0]).toMatchObject({characterId:character.guid,status:'succeeded',reason:'Portal admin regression fixture'});
+});
+
+test('NativeLevelAndUnstuckChangeOnlyTheSelectedDisposableCharacter',()=>{
+ const token=access();const level=quote(token,'level',{actionOptions:{level:60}});expect(level.status).toBe(200);
+ expect(command(token,{operation:'CharacterAction',quoteId:level.body.id}).status).toBe(200);expect(control({action:'charfacts',name,guid:character.guid}).level).toBe('60');
+ const unstuck=quote(token,'unstuck');expect(unstuck.status).toBe(200);const result=command(token,{operation:'CharacterAction',quoteId:unstuck.body.id});expect(result.status).toBe(200);
+ const facts=control({action:'charfacts',name,guid:character.guid}),home=facts.homebind[0];expect(facts.map).toBe(home.mapId);for(const [a,b] of [['position_x','posX'],['position_y','posY'],['position_z','posZ']])expect(Number(facts[a])).toBeCloseTo(Number(home[b]),2);
+});
+
+test('NativeFastForwardPreviewApplyAndPrepareReturnTrackableNativeJobs',()=>{
+ const token=access(),profile={mode:'apply',classKey:'death-knight',level:70,gear:'normal',spec:'Frost'};
+ const preview=quote(token,'ff',{request:{fastForward:profile}});expect(preview.status).toBe(200);expect(preview.body.details.some(s=>s.includes('Frost'))).toBe(true);
+ const result=command(token,{operation:'CharacterAction',quoteId:preview.body.id});expect(result.status).toBe(200);
+ let operation=result.body.snapshot.admin.operations[0];expect(operation.nativeJobId).toMatch(/^portal-[A-F0-9]{40}$/);expect(['queued','applying','relocating','completed']).toContain(operation.status);
+ const check=command(token,{operation:'ResolveOrder',value:operation.requestId});expect(check.status).toBe(200);expect(check.body.snapshot.admin.operations.find(o=>o.requestId===operation.requestId).status).not.toBe('unknown');
+ const reservation=quote(token,'ff',{actionOptions:{targetAccount:name},request:{characterId:null,fastForward:{...profile,mode:'prepare',classKey:'priest',spec:'Holy',level:80,gear:'pre-raid'}}});expect(reservation.status).toBe(200);
+ const reserved=command(token,{operation:'CharacterAction',quoteId:reservation.body.id});expect(reserved.status).toBe(200);expect(reserved.body.snapshot.admin.operations[0].status).toBe('reserved');
+});
+
+test('NativeArmoryBotClassificationCoversListRankSearchAndDirectDetail',()=>{
+ const token=access();control({action:'bot',name});
+ try{
+  for(const path of ['/armory?realm=1&search='+character.name,'/armory?realm=1&sort=ilvl&descending=true&search='+character.name]){const r=call('GET',path);expect(r.status).toBe(200);expect(r.body.total).toBe(0);expect(r.body.rows).toEqual([]);}
+  expect(call('GET','/armory/1/'+character.guid).status).toBe(404);
+  const found=call('GET','/characters?realm=1&q='+character.guid,undefined,token);expect(found.body.find(c=>c.id===character.guid).isBot).toBe(true);
+ }finally{control({action:'bot',name,enabled:false});}
+ expect(call('GET','/armory/1/'+character.guid).status).toBe(200);
+});
+
+test('NativeAdminUiOffersScopedSettingsPreviewAndOperationHistory',async({page})=>{
+ await page.setViewportSize({width:1440,height:1000});await login(page);await page.goto('/admin/characters');await expect(page.locator('.portal[data-ready=true]')).toBeVisible();
+ const search=page.getByRole('combobox',{name:/Karakter keresése/});await search.fill(character.name);await page.getByRole('option').filter({hasText:character.name}).click();
+ await page.getByLabel('Adminisztrátori indok').fill('UI preview only; no native change');await page.getByRole('button',{name:'Művelet ellenőrzése',exact:true}).click();await expect(page.getByRole('button',{name:'Művelet végrehajtása',exact:true})).toBeVisible();
+ await page.screenshot({path:'artifacts/admin-character-preview.png',fullPage:true});
+ for(const width of [320,390]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);}
+ await page.screenshot({path:'artifacts/admin-character-preview-mobile.png',fullPage:true});await page.setViewportSize({width:1440,height:1000});
+ for(const route of ['services','pricing','commerce','payments','realms','rewards','appearance','accounts','operations']){await page.goto('/admin/'+route);await expect(page.locator('.portal[data-ready=true]')).toBeVisible();await expect(page.getByRole('heading',{level:1})).toBeVisible();await expect(page.locator('.error-boundary')).toHaveCount(0);await page.screenshot({path:'artifacts/admin-'+route+'.png',fullPage:true});}
+});
+
+test('NativePublicUiShowsPortalIdentityRealMediaAndNoImplementationBanners',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));const missing=[];page.on('response',r=>{if(r.url().includes('/media/client/')&&r.status()>=400)missing.push(r.url());});
+ await page.setViewportSize({width:1440,height:1000});await page.goto('/');await expect(page.getByRole('heading',{level:1})).toHaveText("Mortoize's WotLK teszt szervere");
+ for(const route of ['/','/status','/armory','/armory/1/4']){await page.goto(route);await expect(page.locator('.portal[data-ready=true]')).toBeVisible();await expect(page.locator('.portal')).not.toContainText(/RealmPortal\.Function|SOAP|SQL|HELYI médiacsomag|natív projekció/);}
+ await expect(page.locator('.model-preview')).toHaveAttribute('data-model-state','ready',{timeout:45000});await expect.poll(()=>page.locator('img[data-media-icon=true]').count(),{timeout:30000}).toBeGreaterThan(10);
+ await page.mouse.move(0,0);await page.screenshot({path:'artifacts/admin-armory-real-media.png',fullPage:true});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:'artifacts/admin-armory-real-media-mobile.png',fullPage:true});
+ expect(errors).toEqual([]);expect(missing).toEqual([]);
+});
+
+test('NativeAdminJournalSurvivesFunctionsRestart',async()=>{
+ const before=bootstrap(access()).admin;expect(control({action:'restart-functions'}).restarted).toBe(true);
+ await expect.poll(()=>{try{return call('GET','/runtime').status;}catch{return 0;}},{timeout:60000}).toBe(200);
+ const after=bootstrap(access()).admin;expect(after.settings).toEqual(before.settings);expect(after.operations).toEqual(before.operations);expect(after.audit).toEqual(before.audit);
+});

@@ -28,7 +28,7 @@ var protection = builder.Services.AddDataProtection().SetApplicationName("RealmP
 if (builder.Configuration["Backend:Mode"] != "Http") throw new InvalidOperationException("The Web requires the HTTP Functions backend. In-process dummy mode is not supported.");
 var backendUrl = new Uri((builder.Configuration["Backend:BaseUrl"] ?? "http://localhost:17811/api/").TrimEnd('/') + "/", UriKind.Absolute);
 if (backendUrl.Scheme is not ("http" or "https")) throw new InvalidOperationException("Backend:BaseUrl must be HTTP(S).");
-builder.Services.AddHttpClient<IPortalBackend, HttpPortalBackend>(client => { client.BaseAddress = backendUrl; client.Timeout = TimeSpan.FromSeconds(12); });
+builder.Services.AddHttpClient<IPortalBackend, HttpPortalBackend>(client => { client.BaseAddress = backendUrl; client.Timeout = TimeSpan.FromSeconds(60); });
 builder.Services.AddSingleton<LocalMedia>();
 builder.Services.AddSingleton<TranslationCatalog>();
 builder.Services.AddScoped<UiText>();

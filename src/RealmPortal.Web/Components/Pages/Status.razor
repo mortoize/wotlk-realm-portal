@@ -2,18 +2,18 @@
 @attribute [AllowAnonymous]
 @layout PublicLayout
 @inject PortalRuntimeState Runtime
-<PageTitle>@L["Szerverstátusz · RealmPortal"]</PageTitle>
-<h1>@L["Szerverstátusz"]</h1><p class="note">@L[Runtime.IsNative?"Realm-lista és szerverelérés; a jelzés nem teljes játékmenet-teszt.":"A jelzések szimuláltak. Nem történik SOAP- vagy SQL-kapcsolatpróba."]</p>
+<PageTitle>@L["Szerverstátusz"] · @Runtime.Title</PageTitle>
+<h1>@L["Szerverstátusz"]</h1><p class="note">@L[Runtime.IsNative?"A realmjeink aktuális állapota.":"A jelzések szimuláltak. Nem történik SOAP- vagy SQL-kapcsolatpróba."]</p>
 @inject IPortalBackend Backend
 @inject ILogger<Status> Logger
 @implements IDisposable
 @if(loading){<p role="status">@L["Betöltés…"]</p>}
-else if(error){<p role="alert">@L[Runtime.IsNative?"A Functions vagy a WotLK adatbázis nem érhető el. Próbáld újra később.":"A dummy Functions nem érhető el. Próbáld újra később."]</p>}
+else if(error){<p role="alert">@L[Runtime.IsNative?"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.":"A dummy Functions nem érhető el. Próbáld újra később."]</p>}
 else if(status is not null)
 {
-    <p class="notice">@L[Runtime.IsNative?"Web → Functions → WotLK":"Web → HTTP Functions → dummy"] · @status.Service</p>
-    <div class="table-wrap"><table><thead><tr><th>@L["Realm"]</th><th>@L[Runtime.IsNative?"Állapot":"Mintaállapot"]</th><th>@L["Adatforrás"]</th></tr></thead><tbody>
-    @foreach(var realm in status.Realms){<tr><td>@realm.Name</td><td>@L[Runtime.IsNative?(realm.Online?"Elérhető":"Offline"):(realm.Online?"Elérhető · minta":"Nem elérhető · minta")]</td><td>@status.Service · @status.Mode</td></tr>}
+    @if(!Runtime.IsNative){<p class="notice">@L["Bemutató mód · mintaadatok"]</p>}
+    <div class="table-wrap"><table><thead><tr><th>@L["Realm"]</th><th>@L[Runtime.IsNative?"Állapot":"Mintaállapot"]</th></tr></thead><tbody>
+    @foreach(var realm in status.Realms){<tr><td>@realm.Name</td><td>@L[Runtime.IsNative?(realm.Online?"Elérhető":"Offline"):(realm.Online?"Elérhető · minta":"Nem elérhető · minta")]</td></tr>}
     </tbody></table></div>
 }
 <button @onclick="Load" disabled="@loading">@L["Újrapróbálás"]</button>

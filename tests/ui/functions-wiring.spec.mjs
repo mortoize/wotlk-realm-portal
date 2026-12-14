@@ -5,12 +5,12 @@ import {createServer} from 'node:net';
 
 test('public status and admin previews use the Functions backend',async({page,request})=>{
  const ready=await request.get('/health/ready');expect(ready.status()).toBe(200);expect(await ready.json()).toMatchObject({backend:'RealmPortal.Functions',mode:'dummy',nativeConnections:false});
- await page.goto('/status');await expect(page.locator('tbody tr')).toHaveCount(2);await expect(page.locator('tbody')).toContainText('RealmPortal.Functions');
+ await page.goto('/status');await expect(page.locator('tbody tr')).toHaveCount(2);await expect(page.locator('tbody')).toContainText('Lady Vajs’ir');await expect(page.locator('tbody')).not.toContainText('RealmPortal.Functions');
  await page.getByRole('button',{name:'Újrapróbálás'}).click();await expect(page.locator('tbody tr')).toHaveCount(2);
  await page.goto('/admin/login');await page.locator('input[name=code]').fill('123456');await page.getByRole('button',{name:'Belépés a mintafelületre'}).click();await expect(page.locator('.portal[data-ready=true]')).toBeVisible();
  await page.goto('/admin/realms');await expect(page.getByRole('heading',{name:'Realmek',exact:true,level:1})).toBeVisible();
  await page.getByRole('button',{name:'Dummy kapcsolatpróba'}).click();await expect(page.locator('.notice')).toContainText('A Functions ellenőrizte a realm-minta formátumát.');
- await page.goto('/admin/accounts');await page.locator('textarea').fill('Browser → Functions support proof');await page.getByRole('button',{name:'Dummy megjegyzés mentése'}).click();
+ await page.goto('/admin/accounts');await page.locator('textarea').fill('Browser → Functions support proof');await page.getByRole('button',{name:'Megjegyzés mentése'}).click();
  await expect(page.getByRole('status')).toContainText('a Functions naplójába került');
  await page.goto('/admin/operations');await expect(page.locator('main')).toContainText('Browser → Functions support proof');
  await page.screenshot({path:'artifacts/functions-wiring-admin.png',fullPage:true});

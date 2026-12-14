@@ -19,9 +19,9 @@
  <button class="primary" type="submit">@L["WotLK account létrehozása"]</button>
  </form>
 }
-else{<p role="alert">@L[Runtime.Error?"A Functions vagy a WotLK adatbázis nem érhető el. Próbáld újra később.":"A regisztráció ebben a módban nem érhető el."]</p>}
+else{<p role="alert">@L[Runtime.Error?"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.":"A regisztráció ebben a módban nem érhető el."]</p>}
 <p><a href="/login">@L["Vissza a belépéshez"]</a></p></section>
 @code {
  protected override Task OnInitializedAsync()=>Runtime.LoadAsync();
- private string ErrorText=>Nav.Uri.Contains("error=exists")?"Ez az accountnév már foglalt.":Nav.Uri.Contains("error=backend")?"A Functions vagy a WotLK adatbázis nem érhető el. Próbáld újra később.":Nav.Uri.Contains("error=disabled")?"A regisztráció ebben a módban nem érhető el.":"Ellenőrizd az accountnevet, a jelszó hosszát és egyezését, valamint az e-mail-címet.";
+ private string ErrorText=>Nav.Uri.Contains("error=exists")?"Ez az accountnév már foglalt.":Nav.Uri.Contains("error=backend")?"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.":Nav.Uri.Contains("error=disabled")?"A regisztráció ebben a módban nem érhető el.":"Ellenőrizd az accountnevet, a jelszó hosszát és egyezését, valamint az e-mail-címet.";
 }

@@ -2,8 +2,8 @@
 @attribute [AllowAnonymous]
 @layout PublicLayout
 @inject PortalRuntimeState Runtime
-<PageTitle>Lady Vajs’ir · Realm Portal</PageTitle>
-@if(Runtime.IsNative){<h1>@Runtime.Title</h1><p class="note">@L["WotLK accountod és karaktereid egy helyen."]</p><div class="actions"><a href="/login">@L["Belépés WotLK accounttal"]</a>@if(Runtime.Runtime?.RegistrationEnabled==true){<a href="/register">@L["Regisztráció"]</a>}<a href="/armory">Armory</a><a href="/status">@L["Szerverstátusz"]</a></div><p class="note">@L["A SHARD, Store, Trade és karaktermódosító szolgáltatások még nincsenek natívan bekötve."]</p>}else{<h1>@L["Saját szerver. Saját kaland."]</h1><p class="note">@L["Karaktereid, szolgáltatásaid és a családi WotLK világ egy helyen. Ez a futtatható skeleton még kizárólag mintaadatokkal működik."]</p>
+<PageTitle>@Runtime.Title</PageTitle>
+@if(Runtime.IsNative){<h1>@Runtime.Title</h1><p class="note">@L["WotLK accountod és karaktereid egy helyen."]</p><div class="actions"><a href="/login">@L["Belépés WotLK accounttal"]</a>@if(Runtime.Runtime?.RegistrationEnabled==true){<a href="/register">@L["Regisztráció"]</a>}<a href="/armory">Armory</a><a href="/status">@L["Szerverstátusz"]</a></div>}else{<h1>@L["Saját szerver. Saját kaland."]</h1><p class="note">@L["Karaktereid, szolgáltatásaid és a családi WotLK világ egy helyen. Ez a futtatható skeleton még kizárólag mintaadatokkal működik."]</p>
 <div class="actions"><a href="/login">@L["Belépés WotLK accounttal"]</a><a href="/armory">@L["Armory böngészése"]</a><a href="/status">@L["Szerverstátusz"]</a></div>
 <section><h2>@L["A portálban"]</h2><ul><li>@L["Napi 1 SHARD igazolt emberi világba lépésért, automatikusan vagy claimmel."]</li><li>@L["Karakter LVLUP, receptek, szakmák és ingyenes Unstuck."]</li><li>@L["Pre-ICC Store, Epic/gold/teljes karakter Trade."]</li><li>@L["Saját Docker stack, Azure-előfizetés nélkül."]</li></ul></section>
 <section><h2>@L["Skeleton hírek"]</h2><p>@L["A Dalaran felület első futtatható változata. Valódi AzerothCore kapcsolat és payment integráció még nincs bekötve."]</p></section>

@@ -22,7 +22,7 @@ else
  <label>@L["Minta ellenőrzőkód"]<input name="code" inputmode="numeric" autocomplete="off" placeholder="123456" required/></label><p>@L["Mintakód: 123456. Ez nem SRP6 vagy valódi MFA."]</p>
 }
 @if(Nav.Uri.Contains("error=1")){<p class="error" role="alert">@L[Runtime.IsNative?"Érvénytelen account, jelszó vagy ellenőrzőkód.":"Érvénytelen mintakód vagy account."]</p>}
-@if(Nav.Uri.Contains("error=backend")){<p class="error" role="alert">@L[Runtime.IsNative?"A Functions vagy a WotLK adatbázis nem érhető el. Próbáld újra később.":"A dummy Functions nem érhető el. Próbáld újra később."]</p>}
+@if(Nav.Uri.Contains("error=backend")){<p class="error" role="alert">@L[Runtime.IsNative?"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.":"A dummy Functions nem érhető el. Próbáld újra később."]</p>}
 <button type="submit" class="primary">@L[Runtime.IsNative?"Belépés":"Belépés a mintafelületre"]</button></form>
 @if(!Admin&&Runtime.Runtime?.RegistrationEnabled==true){<p><a href="/register">@L["Új WotLK account létrehozása"]</a></p>}
 @if(Admin){<p class="note">@L["Külön adminjog, admincookie és adminmunkamenet; normál játékosfiókkal a védett adminoldalak nem érhetők el."]</p>}

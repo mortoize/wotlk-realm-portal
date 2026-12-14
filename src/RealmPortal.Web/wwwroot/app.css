@@ -170,3 +170,35 @@ html,body{margin:0;min-height:100%;background:#f5f2f8}body{font-family:'Segoe UI
 .portal h1:focus{outline:none}
 
 .portal .store-item-name{display:flex;align-items:center;gap:12px}.portal .store-item-name img{flex:none}
+
+/* Native administration extends the existing Dalaran layout. */
+.portal .settings-form{margin:0;padding:0;border:0;min-width:0}
+.portal .settings-form:disabled{opacity:.75}
+.portal .settings-form .fields{max-width:760px}
+.portal .character-target{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:20px 0;border-block:1px solid var(--rp-line)}
+.portal .character-target dd{margin:6px 0 0;overflow-wrap:anywhere}
+.portal .compact-field{max-width:220px;margin:18px 0}
+.portal .native-character-actions>.note{margin-top:16px}
+.portal .admin-operations{min-width:720px}
+.portal .admin-operations td{vertical-align:top;max-width:34ch}
+.portal .admin-operations small{display:block;color:var(--rp-muted);margin-top:6px}
+.portal .admin-operations button,.portal .admin-operations details{margin-top:12px}
+.portal .action-link{display:inline-flex;align-items:center;min-height:44px;background:var(--rp-accent);color:var(--rp-on-accent);padding:10px 16px;border-radius:7px;text-decoration:none}
+.portal .public-header{flex-wrap:wrap;gap:18px 28px}
+.portal .public-header .brand{max-width:420px;flex:1 1 270px}
+.portal .public-header .language-picker{margin-left:auto}
+.portal .shell{grid-template-columns:232px minmax(0,1fr)}
+.portal .sidebar .brand{font-size:22px;overflow-wrap:break-word}
+.portal .topbar>label{width:auto;min-width:160px;max-width:300px;flex:1 1 160px}
+.portal .topbar .language-picker label{width:auto}
+.portal .topbar form{margin:0}
+.portal .model-preview{align-self:start;padding:16px}
+.portal .paper-doll .model-canvas{height:470px}
+.portal .viewer-options{column-gap:18px}
+.portal .viewer-controls button{min-width:44px}
+.portal .equipment-tooltip .item-tooltip{box-shadow:none}
+.portal a:focus-visible,.portal summary:focus-visible{outline:3px solid var(--rp-gold);outline-offset:3px}
+.portal ::selection{background:var(--rp-accent);color:var(--rp-on-accent)}
+.portal :is(input,textarea){caret-color:var(--rp-accent)}
+@media(max-width:1100px){.portal .shell{grid-template-columns:210px minmax(0,1fr)}.portal .topbar .account{margin-left:0}.portal .paper-doll .model-canvas{height:410px}}
+@media(max-width:760px){.portal .shell{grid-template-columns:1fr}.portal .sidebar{gap:16px}.portal .sidebar nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.portal .sidebar .brand{max-width:380px}.portal .public-header{display:flex;padding:20px 16px}.portal .public-header .brand{flex-basis:100%}.portal .public-header nav{margin-top:0;gap:4px}.portal .public-header .language-picker{margin:0;flex-basis:100%}.portal .character-target{grid-template-columns:1fr;gap:14px}.portal .paper-doll .model-canvas{height:390px}.portal .topbar>label{max-width:none}.portal .topbar .language-picker{flex:1 1 100%}.portal .topbar .language-picker label{flex:1}.portal .topbar>form{margin-left:auto}.portal .character-heading{gap:12px}.portal .character-rating strong{font-size:27px}}

@@ -17,7 +17,7 @@ import common
 payload = base64.b64encode(sys.stdin.buffer.read()).decode()
 probe = base64.b64encode((Path(__file__).parent / 'srp_probe.py').read_bytes()).decode()
 remote = r'''
-import base64,json,re,subprocess,urllib.request,urllib.error
+import base64,json,re,subprocess,urllib.request,urllib.error,xml.etree.ElementTree as ET
 from pathlib import Path
 data=json.loads(base64.b64decode('PAYLOAD'))
 stage=Path('/root/wotlk/local/deployments/realmportal-foundations-20261214')
@@ -30,6 +30,13 @@ def rows(query):
  if r.returncode:raise RuntimeError('Operator SQL failed; inspect private server diagnostics')
  lines=r.stdout.splitlines()
  return [dict(zip(lines[0].split('\t'),line.split('\t'))) for line in lines[1:]] if lines else []
+def soap(command):
+ cfg=json.loads(Path('/root/wotlk/local/secrets/portal-functions.json').read_text())['Native']['Realms'][0]
+ envelope=ET.Element('{http://schemas.xmlsoap.org/soap/envelope/}Envelope');body=ET.SubElement(envelope,'{http://schemas.xmlsoap.org/soap/envelope/}Body');method=ET.SubElement(body,'{urn:AC}executeCommand');ET.SubElement(method,'command').text=command
+ req=urllib.request.Request('http://172.20.6.3:7878',data=ET.tostring(envelope),headers={'Content-Type':'text/xml','SOAPAction':'urn:AC#executeCommand','Authorization':'Basic '+base64.b64encode((cfg['SoapUsername']+':'+cfg['SoapPassword']).encode()).decode()})
+ with urllib.request.urlopen(req,timeout=45) as response:
+  xml=ET.fromstring(response.read());return next(e.text for e in xml.iter() if e.tag.split('}')[-1]=='result')
+
 action=data['action']
 if action=='api':
  path=data['path'];assert path.startswith('/') and not path.startswith('//') and '..' not in path
@@ -40,19 +47,33 @@ if action=='api':
  body=json.dumps(data['data']).encode() if 'data' in data else None
  request=urllib.request.Request('http://172.20.6.20:8080/api/v1'+path,data=body,headers=headers,method=data['method'])
  try:
-  with urllib.request.urlopen(request,timeout=25) as response:result={'status':response.status,'body':json.load(response)}
+  with urllib.request.urlopen(request,timeout=55) as response:result={'status':response.status,'body':json.load(response)}
  except urllib.error.HTTPError as error:result={'status':error.code,'body':json.load(error)}
  print(json.dumps(result))
 elif action=='cleanup':
  removed=[]
  for name,account_id in list(owned.items()):
   assert re.fullmatch(r'RP[0-9A-F]{12}',name) and str(account_id) not in baseline['account_identity_sha256']
+  journal=Path('/data/wotlk/portal/state/state.json')
+  if journal.exists():
+   for receipt in json.loads(journal.read_text()).get('receipts',{}).values():
+    if receipt['actorId']==str(account_id) and receipt.get('nativeJobId'):
+     job=receipt['nativeJobId'];assert re.fullmatch(r'portal-[A-F0-9]{40}',job);soap('ff cancel --request-id '+job+' --format json')
+  for char in rows('SELECT name FROM acore_characters_0.characters WHERE account='+str(account_id)+';'):
+   assert re.fullmatch(r'Rpt[a-z]{9}',char['name']);soap('character erase '+char['name'])
+  rows('DELETE FROM acore_playerbots_0.playerbots_account_type WHERE account_id='+str(account_id)+';')
   assert all(rows('SELECT COUNT(*) n FROM acore_characters_'+str(n)+'.characters WHERE account='+str(account_id)+';')[0]['n']=='0' for n in range(3))
   rows('START TRANSACTION; DELETE FROM acore_auth.account_access WHERE id='+str(account_id)+'; DELETE FROM acore_auth.account_banned WHERE id='+str(account_id)+'; DELETE FROM acore_auth.realmcharacters WHERE acctid='+str(account_id)+"; DELETE FROM acore_auth.account WHERE id="+str(account_id)+" AND username='"+name+"'; COMMIT;")
   removed.append(name);del owned[name]
  registry.write_text(json.dumps(owned));print(json.dumps({'removed':len(removed),'remaining':len(owned)}))
+elif action=='publicfacts':
+ human=rows("SELECT guid,name FROM acore_characters_0.characters c WHERE deleteDate IS NULL AND name<>'' AND account<>37 AND NOT EXISTS(SELECT 1 FROM acore_playerbots_0.playerbots_account_type b WHERE b.account_id=c.account AND b.account_type IN(1,2)) ORDER BY name,guid;")
+ bot=rows("SELECT guid,name FROM acore_characters_0.characters c WHERE deleteDate IS NULL AND EXISTS(SELECT 1 FROM acore_playerbots_0.playerbots_account_type b WHERE b.account_id=c.account AND b.account_type IN(1,2)) ORDER BY guid LIMIT 1;")[0]
+ print(json.dumps({'humans':human,'bot':bot}))
+elif action=='restart-functions':
+ subprocess.run(['docker','restart','wotlk-portal-functions'],capture_output=True,check=True,timeout=45);print(json.dumps({'restarted':True}))
 elif action=='character':
- r=rows('SELECT guid,name,race,`class`,level FROM acore_characters_0.characters WHERE deleteDate IS NULL AND name<>\'\' ORDER BY name,guid LIMIT 1;')[0]
+ r=rows('SELECT guid,name,race,`class`,level FROM acore_characters_0.characters c WHERE deleteDate IS NULL AND name<>\'\' AND account<>37 AND NOT EXISTS(SELECT 1 FROM acore_playerbots_0.playerbots_account_type b WHERE b.account_id=c.account AND b.account_type IN(1,2)) ORDER BY name,guid LIMIT 1;')[0]
  r['itemCount']=int(rows('SELECT COUNT(*) n FROM acore_characters_0.character_inventory WHERE guid='+r['guid']+' AND bag=0 AND slot<19;')[0]['n'])
  r['equipment']=[{'slot':int(i['slot']),'itemId':int(i['itemEntry'])} for i in rows('SELECT ci.slot,ii.itemEntry FROM acore_characters_0.character_inventory ci JOIN acore_characters_0.item_instance ii ON ii.guid=ci.item WHERE ci.guid='+r['guid']+' AND ci.bag=0 AND ci.slot<19 ORDER BY ci.slot;')]
  r['averageItemLevel']=int(rows('SELECT COALESCE(FLOOR(AVG(it.ItemLevel)),0) ilvl FROM acore_characters_0.character_inventory ci JOIN acore_characters_0.item_instance ii ON ii.guid=ci.item JOIN acore_world_0.item_template it ON it.entry=ii.itemEntry WHERE ci.guid='+r['guid']+' AND ci.bag=0 AND ci.slot<19 AND ci.slot NOT IN (3,18);')[0]['ilvl'])
@@ -77,6 +98,17 @@ else:
   value='NULL' if data['value']=='none' else "UNHEX('"+('3132333435363738393031323334353637383930' if data['value']=='rfc' else '')+"')"
   assert data['value'] in ('none','rfc','empty')
   rows('UPDATE acore_auth.account SET totp_secret='+value+' WHERE id='+str(account_id)+';')
+ elif action=='clone':
+  import secrets,string
+  char_name='Rpt'+''.join(secrets.choice(string.ascii_lowercase) for _ in range(9))
+  soap('pdump copy Mortoize '+name+' '+char_name)
+  char=rows("SELECT guid,name,level,at_login FROM acore_characters_0.characters WHERE account="+str(account_id)+" AND name='"+char_name+"';");assert len(char)==1;print(json.dumps(char[0]));raise SystemExit(0)
+ elif action=='charfacts':
+  guid=int(data['guid']);char=rows('SELECT guid,name,account,level,at_login,map,position_x,position_y,position_z FROM acore_characters_0.characters WHERE guid='+str(guid)+';');assert len(char)==1 and int(char[0]['account'])==account_id
+  char[0]['homebind']=rows('SELECT mapId,posX,posY,posZ FROM acore_characters_0.character_homebind WHERE guid='+str(guid)+';');print(json.dumps(char[0]));raise SystemExit(0)
+ elif action=='bot':
+  rows('DELETE FROM acore_playerbots_0.playerbots_account_type WHERE account_id='+str(account_id)+';')
+  if data.get('enabled',True):rows('INSERT INTO acore_playerbots_0.playerbots_account_type(account_id,account_type) VALUES('+str(account_id)+',1);')
  elif action=='gameproof':
   exec(base64.b64decode('PROBE_SOURCE'),globals())
   print(json.dumps(game_auth_probe(name,data['password'])));raise SystemExit(0)

@@ -20,6 +20,10 @@ services:
         read_only: true
         bind: {create_host_path: false}
       - /data/wotlk/env/dist/data-v20.0/dbc:/data/dbc:ro
+      - type: bind
+        source: /data/wotlk/portal/state
+        target: /data/portal
+        bind: {create_host_path: false}
     networks:
       wotlk:
         ipv4_address: 172.20.6.20

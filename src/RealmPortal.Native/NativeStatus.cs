@@ -9,11 +9,12 @@ public sealed partial class NativeBackend
     private async Task<RealmInfo[]> RealmNames(CancellationToken token)
     {
         await using var connection=await Open(token);await using var command=new MySqlCommand($"SELECT id,name,flag FROM {auth}.realmlist WHERE id IN ("+string.Join(',',options.Realms.Select(r=>r.Id))+") ORDER BY id",connection);
-        await using var reader=await command.ExecuteReaderAsync(token);var realms=new List<RealmInfo>();
-        while(await reader.ReadAsync(token)){var id=reader.GetInt32("id");realms.Add(new(id.ToString(CultureInfo.InvariantCulture),reader.GetString("name"),options.Realms.First(r=>r.Id==id).Enabled&&(reader.GetInt32("flag")&2)==0));}
+        await using var reader=await command.ExecuteReaderAsync(token);var realms=new List<RealmInfo>();var settings=(await portalState.Read(token)).Settings;
+        while(await reader.ReadAsync(token)){var id=reader.GetInt32("id");var setting=settings.Realms.FirstOrDefault(r=>r.Id==id.ToString(CultureInfo.InvariantCulture));realms.Add(new(id.ToString(CultureInfo.InvariantCulture),string.IsNullOrWhiteSpace(setting?.Name)?reader.GetString("name"):setting.Name,(setting?.Enabled??options.Realms.First(r=>r.Id==id).Enabled)&&(reader.GetInt32("flag")&2)==0));}
         return realms.ToArray();
     }
-    public async Task<PortalRuntime> GetRuntimeAsync(CancellationToken token=default)=>new("native",true,options.RegistrationEnabled,await RealmNames(token),dbc.HasAchievements);
+    public async Task<PortalRuntime> GetRuntimeAsync(CancellationToken token=default)
+    {var settings=(await portalState.Read(token)).Settings;return new("native",true,options.RegistrationEnabled&&settings.RegistrationEnabled,await RealmNames(token),dbc.HasAchievements,settings.PortalTitle,options.EnableAdminActions,settings.Theme);}
     public async Task<PortalStatus> GetStatusAsync(CancellationToken token=default)
     {
         var realms=await RealmNames(token);
@@ -39,12 +40,12 @@ public sealed partial class NativeBackend
         {
             var allowed=await AdminRealms(actor,token);realms=realms.Where(r=>allowed.Any(a=>a.Id.ToString(CultureInfo.InvariantCulture)==r.Id)).ToArray();var count=0;
             foreach(var realm in allowed){await using var connection=await Open(token);await using var command=new MySqlCommand($"SELECT COUNT(*) FROM {C(realm)}.characters WHERE deleteDate IS NULL AND name<>''",connection);count+=Convert.ToInt32(await command.ExecuteScalarAsync(token),CultureInfo.InvariantCulture);}
-            admin=new(new(realms.Select(r=>new RealmSettings(r.Id,r.Name,"",7878,r.Online)).ToArray(),new(),new(),[],false,"day","0",24,"dalaran",""),[],[],[],count);
+            var state=await portalState.Read(token);var global=await GlobalAdmin(actor,token);
+            var settings=state.Settings with{Realms=state.Settings.Realms.Where(r=>allowed.Any(a=>a.Id.ToString(CultureInfo.InvariantCulture)==r.Id)).Select(r=>r with{Name=runtime.Realms.FirstOrDefault(a=>a.Id==r.Id)?.Name??r.Name,HasCredentials=state.Secrets.ContainsKey(r.Id)||options.Realms.First(a=>a.Id.ToString(CultureInfo.InvariantCulture)==r.Id).SoapPassword.Length>0}).ToArray()};
+            var audit=state.Audit.Where(a=>a.RealmId=="global"?global:allowed.Any(r=>r.Id.ToString(CultureInfo.InvariantCulture)==a.RealmId)).TakeLast(100).Reverse().Select(a=>a.Line).ToArray();
+            var operations=state.Receipts.Where(p=>p.Value.RealmId!="global"&&allowed.Any(r=>r.Id.ToString(CultureInfo.InvariantCulture)==p.Value.RealmId)).OrderByDescending(p=>p.Value.At).Take(100).Select(p=>new AdminOperationInfo(p.Key,p.Value.RealmId,p.Value.CharacterId,p.Value.Action,p.Value.Reason,p.Value.Status,p.Value.Message,p.Value.At,p.Value.NativeJobId)).ToArray();
+            admin=new(settings,[],[],audit,count,global,operations);
         }
-        return new(actor with{SessionToken=null},realms,own.ToArray(),[],[],new("0","0","0"),new("unavailable",false,false,false,DateTimeOffset.MinValue),[],[],"azerothcore-native-v1",admin,"dalaran",runtime);
+        return new(actor with{SessionToken=null},realms,own.ToArray(),[],[],new("0","0","0"),new("unavailable",false,false,false,DateTimeOffset.MinValue),[],[],"azerothcore-native-v1",admin,(await portalState.Read(token)).Settings.Theme,runtime);
     }
-    private static DemoException NotConnected()=>new("Ez a művelet még nincs natívan bekötve. Játékadat nem változott.",501);
-    public Task<QuoteInfo> CreateQuoteAsync(PortalActor actor,QuoteRequest request,CancellationToken token=default)=>throw NotConnected();
-    public Task<CommandResult> ExecuteAsync(PortalActor actor,CommandRequest request,CancellationToken token=default)=>throw NotConnected();
-    public Task<RealmProbeResult> ProbeRealmsAsync(PortalActor actor,RealmProbeRequest request,CancellationToken token=default)=>throw NotConnected();
 }

@@ -20,6 +20,6 @@ A helper teljes parancsalapja: `docker compose --project-name wotlk --env-file .
 
 Tilos általános `docker.sh up`, teljes stack-up/down, importerfuttatás vagy natív service-restart e bővítés mellékhatásaként. A telepítés után mindkét új konténer `com.docker.compose.project=wotlk` címkéjét, IP-jét, readinessét és az eredeti konténerek/hálózat/configok azonosságát ellenőrizni kell. A külön `portal.sh` tölti be az overlayt, a korábbi natív helper és indítási sorrend megőrzésével.
 
-A nyitott regisztráció valódi játékaccountot készít. A teszt ideiglenes accountjai külön azonosítottak, meglévő account/karakter nem módosítható. Natív Store/Trade/SHARD/karaktermódosítás ebben a körben még nincs engedélyezve.
+A nyitott regisztráció valódi játékaccountot készít. A teszt ideiglenes accountjai külön azonosítottak, meglévő account/karakter nem módosítható. A felhasználó által kért admin-karaktermódosítások típusos, előnézett és naplózott SOAP-útvonalon futnak. Natív Store/Trade/SHARD vásárlás továbbra sem aktív. Az admin beállításai a Functions privát, írható `/data/portal` kötetén maradnak meg; a titkokhoz külön `Native.SecretsKey` szükséges. Részletek: [natív admin](../../docs/NATIVE-ADMINISTRATION.md).
 
 A portal domain certbot deploy hookja a `renew-portal-certificate.sh`; csak a saját `wotlk.ovinet.hu` certificate lineage megújítása után teszteli és tölti újra az nginxet. Más tanúsítványhoz nem nyúl. A két `.sh` helper Gitben is futtatható.

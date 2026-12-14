@@ -1,0 +1,19 @@
+@inherits PortalPage
+@if(Session.Data?.Admin?.Operations is not {Length:>0} operations){<p class="empty">@L["Még nincs rögzített karakterművelet."]</p>}
+else
+{
+ <div class="table-wrap"><table class="admin-operations"><thead><tr><th>@L["Művelet / cél"]</th><th>@L["Állapot"]</th><th>@L["Indok"]</th><th>@L["Eredmény"]</th></tr></thead><tbody>
+ @foreach(var operation in operations)
+ {
+  <tr><td><strong>@L.Text(operation.Action)</strong><small>@Session.Data.Realms.FirstOrDefault(r=>r.Id==operation.RealmId)?.Name · GUID @(operation.CharacterId??"—")</small><small>@operation.At.ToString("MM.dd HH:mm 'UTC'")</small></td>
+   <td><span class="tag">@L[State(operation.Status)]</span></td><td>@operation.Reason</td><td><p>@L.Text(operation.Message)</p>
+    @if(operation.NativeJobId is not null){<button @onclick="()=>Check(operation.RequestId)" disabled="@Session.Busy">@L["Állapot lekérdezése"]</button>}
+    <details><summary>@L["Műveletazonosító"]</summary><code>@operation.RequestId</code></details>
+   </td></tr>
+ }
+ </tbody></table></div>
+}
+@code {
+ private Task<bool> Check(string key)=>Session.CommandAsync(DemoOperation.ResolveOrder,value:key);
+ private static string State(string value)=>value switch{"succeeded" or "completed"=>"Teljesült","failed"=>"Sikertelen","cancelled"=>"Megszakítva","expired"=>"Lejárt","reserved"=>"Új karakterre vár","queued"=>"Várakozik","applying" or "relocating"=>"Feldolgozás alatt",_=>"Ellenőrzést igényel"};
+}

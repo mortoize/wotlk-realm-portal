@@ -32,7 +32,7 @@ public sealed partial class NativeBackend
     public async Task<ArmoryCharacter?> GetArmoryCharacterAsync(string realmId,string id,CancellationToken token=default)
     {
         if(Realm(realmId) is not {} realm||!uint.TryParse(id,NumberStyles.None,CultureInfo.InvariantCulture,out var guid))return null;
-        var character=(await Characters(realm," AND c.guid=@guid","c.guid",1,p=>p.AddWithValue("@guid",guid),token)).FirstOrDefault();if(character is null)return null;
+        var character=(await Characters(realm," AND c.guid=@guid"+PublicCharacters(realm),"c.guid",1,p=>p.AddWithValue("@guid",guid),token)).FirstOrDefault();if(character is null)return null;
         var equipped=new Dictionary<int,int>();
         await using(var connection=await Open(token))
         {

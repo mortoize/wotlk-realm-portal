@@ -8,23 +8,23 @@ public sealed record DemoLoginRequest(string Account, string Code, string Area, 
 /// <summary>Identity verified by Functions; the Web owns the resulting session cookie.</summary>
 public sealed record DemoLoginResponse(PortalActor Account, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SessionToken = null);
 /// <summary>Capabilities and public realm identities for the selected backend mode.</summary>
-public sealed record PortalRuntime(string Mode, bool NativeConnections, bool RegistrationEnabled, RealmInfo[] Realms, bool AchievementsAvailable = true);
+public sealed record PortalRuntime(string Mode, bool NativeConnections, bool RegistrationEnabled, RealmInfo[] Realms, bool AchievementsAvailable = true, [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PortalTitle = null, bool AdministrationEnabled = false, string Theme = "dalaran");
 /// <summary>Creates a native WotLK account; no roles or account identifier can be supplied.</summary>
 public sealed record RegistrationRequest(string Account, string Password, string ConfirmPassword, string? Email = null, string? ClientAddress = null);
 /// <summary>Registration acknowledgement without credentials or automatic login.</summary>
 public sealed record RegistrationResult(string Account, string Message);
 /// <summary>Public service status without realm hosts, credentials or account data.</summary>
 public sealed record PortalStatus(string Service, string Mode, bool NativeConnections, RealmInfo[] Realms, DateTimeOffset CheckedAt);
-/// <summary>Proposed synthetic realm configuration, checked without saving or making connections.</summary>
+/// <summary>Admin realm targets; a probe never saves configuration.</summary>
 public sealed record RealmProbeRequest(RealmSettings[] Realms);
-/// <summary>Dummy probe result; this is never evidence of a SOAP or SQL connection.</summary>
+/// <summary>Probe result identifies whether a native connection was attempted.</summary>
 public sealed record RealmProbeResult(string Message, bool NativeConnections, RealmInfo[] Realms);
 /// <summary>Public realm identity and availability for the selected backend mode.</summary>
 public sealed record RealmInfo(string Id, string Name, bool Online = true);
 /// <summary>A profession's demo learning state.</summary>
 public sealed record ProfessionInfo(string Key, string Name, int Rank, int KnownRecipes, bool Secondary = false);
 /// <summary>Private character projection scoped to its owner or an administrator.</summary>
-public sealed record CharacterInfo(string Id, string AccountId, string RealmId, string Name, string ClassKey, int Level, string Spec, bool Online, string? Homebind, string Capital, string Position, string Gold, ProfessionInfo[] Professions, int Revision = 1);
+public sealed record CharacterInfo(string Id, string AccountId, string RealmId, string Name, string ClassKey, int Level, string Spec, bool Online, string? Homebind, string Capital, string Position, string Gold, ProfessionInfo[] Professions, int Revision = 1, bool IsBot = false);
 /// <summary>Public armory data without account, inventory or wallet information.</summary>
 public sealed record ArmoryQuery(string Search = "", string Realm = "all", string Class = "all", string Faction = "all", string Sort = "name", bool Descending = false, int Page = 1, int PageSize = 10, int MinLevel = 1, int MaxLevel = 80);
 public sealed record ArmoryHero(string Id, string Name, string RealmId, string ClassKey, string Race, string Faction, int Level, string Spec, string Guild, int AverageItemLevel, int? AchievementPoints, int HonorableKills, bool Online);
@@ -51,7 +51,8 @@ public sealed record FastForwardOptions(string Mode, string ClassKey, int Level,
 /// <summary>Profession/recipe product selection.</summary>
 public sealed record ProfessionOptions(string Key, int Rank);
 /// <summary>Typed UI quote request; it never contains SOAP or SQL text.</summary>
-public sealed record QuoteRequest(string Kind, string RealmId, string? CharacterId, string? ProductId = null, FastForwardOptions? FastForward = null, ProfessionOptions? Profession = null);
+public sealed record AdminActionOptions(string Action,int Level=80,string Reason="",string TargetAccount="");
+public sealed record QuoteRequest(string Kind, string RealmId, string? CharacterId, string? ProductId = null, FastForwardOptions? FastForward = null, ProfessionOptions? Profession = null, AdminActionOptions? AdminAction = null);
 /// <summary>A frozen, expiring, account-scoped quote.</summary>
 public sealed record QuoteInfo(string Id, string Kind, string Name, string RealmId, string? CharacterId, string Target, int Revision, string Price, DateTimeOffset ExpiresAt, string[] Details, QuoteRequest Request);
 /// <summary>Dummy fulfillment states are distinct from native receipts.</summary>
@@ -59,21 +60,23 @@ public sealed record OrderInfo(string Id, string Name, string Target, string Rea
 /// <summary>Provider availability is explicit; only Dummy executes.</summary>
 public sealed record ProviderInfo(string Id, string Name, bool Enabled, string Status);
 /// <summary>Admin-only realm configuration; no credential values are returned.</summary>
-public sealed record RealmSettings(string Id, string Name, string SoapHost, int SoapPort, bool Enabled);
-/// <summary>In-memory administrator settings; no real backend configuration is changed.</summary>
-public sealed record AdminSettings(RealmSettings[] Realms, Dictionary<string, string> Prices, Dictionary<string, bool> Services, ProviderInfo[] Providers, bool AutomaticRewards, string ClaimExpiry, string TradeFee, int ListingHours, string Theme, string ThemeManifest);
+public sealed record RealmSettings(string Id, string Name, string SoapHost, int SoapPort, bool Enabled, string Username="",bool HasCredentials=false);
+public sealed record RealmCredentialUpdate(string RealmId,string Password);
+/// <summary>Admin configuration. Dummy is in memory; Native persists its private portal journal.</summary>
+public sealed record AdminSettings(RealmSettings[] Realms, Dictionary<string, string> Prices, Dictionary<string, bool> Services, ProviderInfo[] Providers, bool AutomaticRewards, string ClaimExpiry, string TradeFee, int ListingHours, string Theme, string ThemeManifest, int Revision=1,string PortalTitle="",bool RegistrationEnabled=true);
 /// <summary>Administrator audit projection.</summary>
 public sealed record AuditLine(string Actor, string Action, string Reason, string Result, DateTimeOffset At);
 /// <summary>Admin payload is omitted entirely from normal player snapshots.</summary>
-public sealed record AdminSnapshot(AdminSettings Settings, CharacterInfo[] Characters, OrderInfo[] Orders, AuditLine[] Audit, int? CharacterCount = null);
+public sealed record AdminSnapshot(AdminSettings Settings, CharacterInfo[] Characters, OrderInfo[] Orders, AuditLine[] Audit, int? CharacterCount = null, bool CanManageSettings=true, AdminOperationInfo[]? Operations=null);
+public sealed record AdminOperationInfo(string RequestId,string RealmId,string? CharacterId,string Action,string Reason,string Status,string Message,DateTimeOffset At,string? NativeJobId);
 /// <summary>One UI bootstrap response from the selected Functions adapter.</summary>
 public sealed record PortalSnapshot(PortalActor Account, RealmInfo[] Realms, CharacterInfo[] Characters, ProductInfo[] Products, TradeOffer[] Offers, WalletInfo Wallet, RewardInfo Reward, OrderInfo[] Orders, LedgerLine[] Ledger, string CatalogVersion, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AdminSnapshot? Admin = null, string DefaultTheme = "dalaran", PortalRuntime? Runtime = null);
-/// <summary>Bounded demo commands; this is not a native administration console.</summary>
+/// <summary>Typed portal commands. Native supports only explicitly implemented operations.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<DemoOperation>))]
 public enum DemoOperation { TopUp, SetActivity, ClaimReward, ConfirmQuote, ResolveOrder, Unstuck, SaveSettings, CharacterAction, PreviewTransfer, ValidateTheme, ActivateTheme, ResetDemo, SaveSupportNote }
-/// <summary>Demo operation payload with account authority supplied by the Web server.</summary>
-public sealed record CommandRequest(string RequestId, DemoOperation Operation, string? RealmId = null, string? CharacterId = null, string? Value = null, string? QuoteId = null, string? Amount = null, string? Reason = null, int? Level = null, FastForwardOptions? FastForward = null, AdminSettings? Settings = null, int? ExpectedRevision = null);
-/// <summary>Updated synthetic UI state after a command.</summary>
+/// <summary>Typed operation payload; account authority is revalidated by Functions.</summary>
+public sealed record CommandRequest(string RequestId, DemoOperation Operation, string? RealmId = null, string? CharacterId = null, string? Value = null, string? QuoteId = null, string? Amount = null, string? Reason = null, int? Level = null, FastForwardOptions? FastForward = null, AdminSettings? Settings = null, int? ExpectedRevision = null, RealmCredentialUpdate[]? Credentials=null);
+/// <summary>Updated state from the selected backend after a command.</summary>
 public sealed record CommandResult(string Message, PortalSnapshot Snapshot);
 /// <summary>The replaceable backend boundary used by the Web application.</summary>
 public interface IPortalBackend
