@@ -1,7 +1,7 @@
 @page "/orders"
 @attribute [Authorize]
 @inherits PortalPage
-<PageTitle>Műveleteim · RealmPortal</PageTitle>
-<PageHeading Title="Műveleteim" Description="SHARD-foglalás, dummy teljesítés és egyeztetés. Bizonytalan eredménynél nincs vak újraküldés."/>
+<PageTitle>@L["Műveleteim · RealmPortal"]</PageTitle>
+<PageHeading Title="@L["Műveleteim"]" Description="@L["SHARD-foglalás, dummy teljesítés és egyeztetés. Bizonytalan eredménynél nincs vak újraküldés."]"/>
 <OrdersList Orders="@(Session.Data?.Orders??[])"/>
-<div class="actions"><a href="/shop">Vissza a szolgáltatásokhoz</a><a href="/store">Store böngészése</a></div>
+<div class="actions"><a href="/shop">@L["Vissza a szolgáltatásokhoz"]</a><a href="/store">@L["Store böngészése"]</a></div>

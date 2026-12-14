@@ -1,28 +1,28 @@
 @inherits PortalPage
 @inject AuthenticationStateProvider Authentication
 <div class="portal" data-template="@Session.Theme" data-ready="@(RendererInfo.IsInteractive?"true":"false")">
- <div class="draft"><span>@(Admin?"Elkülönített adminfelület":"Játékosfelület") · UI skeleton</span><span>Dummy Functions · mintaadatok</span></div>
- @if(!RendererInfo.IsInteractive||Session.Data is null){<div class="loading"><h1>Felület betöltése</h1><p>@Session.Message</p><button @onclick="Session.RefreshAsync" disabled="@Session.Busy">Újrapróbálás</button></div>}
+ <div class="draft"><span>@(Admin?L["Elkülönített adminfelület"]:L["Játékosfelület"]) · UI skeleton</span><span>@L["Dummy Functions · mintaadatok"]</span></div>
+ @if(!RendererInfo.IsInteractive||Session.Data is null){<div class="loading"><h1>@L["Felület betöltése"]</h1><p>@L.Text(Session.Message)</p><button @onclick="Session.RefreshAsync" disabled="@Session.Busy">@L["Újrapróbálás"]</button></div>}
  else {
- <div class="shell"><aside class="sidebar"><div class="brand">Lady Vajs’ir<span>@(Admin?"Adminisztráció":"Realm Portal")</span></div><nav aria-label="@(Admin?"Admin navigáció":"Játékos navigáció")">
- @foreach(var entry in Entries){<NavLink href="@entry.Path" Match="NavLinkMatch.All">@entry.Name</NavLink>}
- </nav><div class="sidebar-note">Saját szerver.<br/>Saját kaland.</div></aside><div class="workspace"><header class="topbar">
- <label>Realm<select value="@Session.RealmId" @onchange="RealmChanged">@foreach(var realm in Session.Data.Realms){<option value="@realm.Id">@realm.Name</option>}</select></label>
+ <div class="shell"><aside class="sidebar"><div class="brand">Lady Vajs’ir<span>@(Admin?L["Adminisztráció"]:"Realm Portal")</span></div><nav aria-label="@(Admin?L["Admin navigáció"]:L["Játékos navigáció"])">
+ @foreach(var entry in Entries){<NavLink href="@entry.Path" Match="NavLinkMatch.All">@L[entry.Name]</NavLink>}
+ </nav><div class="sidebar-note">@L["Saját szerver."]<br/>@L["Saját kaland."]</div></aside><div class="workspace"><header class="topbar">
+ <label>@L["Realm"]<select value="@Session.RealmId" @onchange="RealmChanged">@foreach(var realm in Session.Data.Realms){<option value="@realm.Id">@realm.Name</option>}</select></label>
  <span class="account">@Session.Data.Account.Name · WotLK account</span>
- @if(!Admin){<a class="balance-chip" href="/wallet">@Session.Format(Session.Data.Wallet.Available) SHARD elérhető</a>}
- <form method="post" action="/auth/logout" data-enhance="false"><AntiforgeryToken/><button type="submit">Kijelentkezés</button></form></header>
- <div class="demo-banner">Minden adat szintetikus. A műveletek csak a dummy háttér memóriáját változtatják.</div>
- <main><ErrorBoundary><ChildContent>@ChildContent</ChildContent><ErrorContent><div class="error-boundary"><h1>A nézet nem tölthető be</h1><p>Frissítsd az oldalt vagy ellenőrizd a dummy Functions állapotát.</p></div></ErrorContent></ErrorBoundary>
- @if(!string.IsNullOrEmpty(Session.Message)){<p class="notification @(Session.Error?"alert-error":"")" role="@(Session.Error?"alert":"status")" aria-live="polite">@Session.Message</p>}
- @if(Session.Pending is not null){<button @onclick="Session.RetryAsync" disabled="@Session.Busy">Eredeti kérés újrapróbálása</button>}
- </main><footer>RealmPortal · futtatható skeleton · nincs natív szerverművelet</footer></div></div>
- <details class="demo"><summary>Megjelenés és mintaadatok</summary><div class="fields-pair"><label>Sablon<select @bind="Session.Theme"><option value="dalaran">Dalaran</option><option value="icecrown">Icecrown</option><option value="chronicle">Chronicle</option></select></label><div><button @onclick="Session.RefreshAsync" disabled="@Session.Busy">Mintaadatok frissítése</button></div></div></details>
+ @if(!Admin){<a class="balance-chip" href="/wallet">@Session.Format(Session.Data.Wallet.Available) @L["SHARD elérhető"]</a>}
+ <LanguagePicker/><form method="post" action="/auth/logout" data-enhance="false"><AntiforgeryToken/><button type="submit">@L["Kijelentkezés"]</button></form></header>
+ <div class="demo-banner">@L["Minden adat szintetikus. A műveletek csak a dummy háttér memóriáját változtatják."]</div>
+ <main><ErrorBoundary><ChildContent>@ChildContent</ChildContent><ErrorContent><div class="error-boundary"><h1>@L["A nézet nem tölthető be"]</h1><p>@L["Frissítsd az oldalt vagy ellenőrizd a dummy Functions állapotát."]</p></div></ErrorContent></ErrorBoundary>
+ @if(!string.IsNullOrEmpty(Session.Message)){<p class="notification @(Session.Error?"alert-error":"")" role="@(Session.Error?"alert":"status")" aria-live="polite">@L.Text(Session.Message)</p>}
+ @if(Session.Pending is not null){<button @onclick="Session.RetryAsync" disabled="@Session.Busy">@L["Eredeti kérés újrapróbálása"]</button>}
+ </main><footer>@L["RealmPortal · futtatható skeleton · nincs natív szerverművelet"]</footer></div></div>
+ <details class="demo"><summary>@L["Megjelenés és mintaadatok"]</summary><div class="fields-pair"><label>@L["Sablon"]<select @bind="Session.Theme"><option value="dalaran">Dalaran</option><option value="icecrown">Icecrown</option><option value="chronicle">Chronicle</option></select></label><div><button @onclick="Session.RefreshAsync" disabled="@Session.Busy">@L["Mintaadatok frissítése"]</button></div></div></details>
  }
 </div>
 @code {
  [Parameter] public bool Admin {get;set;}
  [Parameter] public RenderFragment? ChildContent {get;set;}
- private (string Path,string Name)[] Entries=>Admin?[("/admin","Áttekintés"),("/admin/characters","Karakterkezelés"),("/admin/services","Szolgáltatások"),("/admin/commerce","Store, Trade és szakmák"),("/admin/pricing","Árazás"),("/admin/payments","Fizetési módok"),("/admin/realms","Realmek"),("/admin/rewards","Napi jutalom"),("/admin/operations","Műveleti napló"),("/admin/accounts","Fiókok és support"),("/admin/appearance","Arculat")]:[("/account","Áttekintés"),("/characters","Karaktereim"),("/shop","Szolgáltatások"),("/store","Store · tárgybolt"),("/trade","Trade · játékospiac"),("/account/game-accounts","Fiókok és transzfer"),("/wallet","Pénztárca"),("/orders","Műveleteim")];
+ private (string Path,string Name)[] Entries=>Admin?[("/admin","Áttekintés"),("/admin/characters","Karakterkezelés"),("/admin/services","Szolgáltatások"),("/admin/commerce","Store, Trade és szakmák"),("/admin/pricing","Árazás"),("/admin/payments","Fizetési módok"),("/admin/realms","Realmek"),("/admin/rewards","Napi jutalom"),("/admin/operations","Műveleti napló"),("/admin/accounts","Fiókok és support"),("/admin/appearance","Arculat")]:[("/account","Áttekintés"),("/armory","Armory"),("/characters","Karaktereim"),("/shop","Szolgáltatások"),("/store","Store · tárgybolt"),("/trade","Trade · játékospiac"),("/account/game-accounts","Fiókok és transzfer"),("/wallet","Pénztárca"),("/orders","Műveleteim")];
  protected override async Task OnInitializedAsync(){var auth=await Authentication.GetAuthenticationStateAsync();await Session.InitializeAsync(auth.User);}
  private void RealmChanged(ChangeEventArgs e)=>Session.SelectRealm(e.Value?.ToString()??"lady");
 }

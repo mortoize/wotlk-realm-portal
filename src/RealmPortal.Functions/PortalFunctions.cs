@@ -18,15 +18,22 @@ public sealed class PortalFunctions(DummyEngine engine, IConfiguration config)
             if (request.Method == "GET" && path == "health") return await Reply(request, new { status = "healthy", mode = "dummy", nativeConnections = false });
             var expected = config["BackendServiceKey"] ?? "";
             if (expected.Length < 16 || !request.Headers.TryGetValues("X-Portal-Service-Key", out var keys) || !keys.Contains(expected, StringComparer.Ordinal)) return await Reply(request, new { error = "Internal service key required." }, HttpStatusCode.Unauthorized);
-            if (request.Method == "GET" && path == "armory") return await Reply(request, await engine.GetArmoryAsync(token));
+            var query = System.Web.HttpUtility.ParseQueryString(request.Url.Query);
+            if (request.Method == "GET" && path == "armory")
+            {
+                int Number(string key, int fallback) => query[key] is null ? fallback : int.TryParse(query[key], out var n) ? n : throw new DemoException("Érvénytelen Armory-szűrés.");
+                return await Reply(request, await engine.GetArmoryAsync(new(query["search"] ?? "", query["realm"] ?? "all", query["class"] ?? "all", query["faction"] ?? "all", query["sort"] ?? "name", bool.TryParse(query["descending"], out var desc) && desc, Number("page", 1), Number("pageSize", 10), Number("minLevel", 1), Number("maxLevel", 80)), token));
+            }
+            if (request.Method == "GET" && path.StartsWith("armory/")) { var parts = path.Split('/'); var detail = parts.Length == 3 ? await engine.GetArmoryCharacterAsync(parts[1], parts[2], token) : null; return await Reply(request, detail is null ? new { error = "Character not found." } : (object)detail, detail is null ? HttpStatusCode.NotFound : HttpStatusCode.OK); }
+            if (request.Method == "GET" && path.StartsWith("items/")) { var item = await engine.GetItemAsync(path[6..], token); return await Reply(request, item is null ? new { error = "Item not found." } : (object)item, item is null ? HttpStatusCode.NotFound : HttpStatusCode.OK); }
             string Header(string name) => request.Headers.TryGetValues(name, out var values) ? values.FirstOrDefault() ?? "" : "";
             var id = Header("X-Demo-Account"); var role = Header("X-Demo-Role"); if (id is not ("101" or "102" or "9001") || role == "admin" && id != "9001") return await Reply(request, new { error = "Invalid demo actor." }, HttpStatusCode.Forbidden);
             var actor = new PortalActor("family-auth", id, id == "9001" ? "SERVERADMIN" : id == "102" ? "FAMILYTEST" : "TESTACCOUNT", role == "admin");
             if (request.Method == "GET" && path == "bootstrap") return await Reply(request, await engine.GetSnapshotAsync(actor, token));
             if (request.Method == "GET" && path == "characters")
             {
-                var query = request.Url.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(v => v.Split('=', 2)).ToDictionary(v => Uri.UnescapeDataString(v[0]), v => v.Length == 2 ? Uri.UnescapeDataString(v[1]) : "");
-                return await Reply(request, await engine.SearchCharactersAsync(actor, query.GetValueOrDefault("q", ""), query.GetValueOrDefault("realm", "all"), token));
+                var characterQuery = request.Url.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(v => v.Split('=', 2)).ToDictionary(v => Uri.UnescapeDataString(v[0]), v => v.Length == 2 ? Uri.UnescapeDataString(v[1]) : "");
+                return await Reply(request, await engine.SearchCharactersAsync(actor, characterQuery.GetValueOrDefault("q", ""), characterQuery.GetValueOrDefault("realm", "all"), token));
             }
             if (request.Method == "POST" && path == "quotes") { var input = await JsonSerializer.DeserializeAsync<QuoteRequest>(request.Body, Json, token) ?? throw new DemoException("Quote payload required."); return await Reply(request, await engine.CreateQuoteAsync(actor, input, token)); }
             if (request.Method == "POST" && path == "commands") { var input = await JsonSerializer.DeserializeAsync<CommandRequest>(request.Body, Json, token) ?? throw new DemoException("Command payload required."); return await Reply(request, await engine.ExecuteAsync(actor, input, token)); }

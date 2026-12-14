@@ -36,3 +36,17 @@ A történeti terv és a megvalósított UI közti eltéréseket a [README](../R
 Helyi eredmény (2026-12-14): **12 Playwright ellenőrzés sikeres, 0 hiba, 0 kihagyás**, a Web és Functions konténereken keresztül; **Release build 0 warning / 0 error**. Az Impeccable detector egyszeri futása üres találati listát adott. A képi finish review külön jelzi a vizsgált felületeket.
 
 Az ellenőrzött jelölt pontos teszteredményét és GitHub CI futását a hozzá tartozó pull request rögzíti. A helyi naplók és képek az ignorált `artifacts/` könyvtárban maradnak; tesztmunkafájl és helyi secret nem része a commitnak.
+
+## Armory és nyelvek bővítés — 2026-12-14
+
+A bővített jelölt helyi eredménye: **22/22 Playwright UI/API teszt, 0 hiba, 0 kihagyás**, a tényleges Web → Functions konténereken. Release build: **0 warning / 0 error**. Öt JSON-katalógus, **527 kulcs nyelvenként**, egyező helyőrzőkkel. A detector új célokra végzett egyszeri futása `[]`.
+
+| Requirement | Evidence |
+| --- | --- |
+| Öt nyelv és tulajdonnevek | `language hu persists and preserves WoW names`, valamint en/de/es/ru megfelelői; sütis fennmaradás és `html lang` |
+| Globális Armory és ranglista | `Armory searches all characters, pages and ranks by selected metric`; `public Armory pages, filters and ranks globally without private fields` |
+| Karakterlap, item és fallback | `character equipment, keyboard tooltip and item details work without a media pack`; `own character sheet and Russian mobile view retain item names`; `public character and item projections include equipment and resolve unknown targets` |
+
+Valódi helyi kliensmédiával külön ellenőrizve: felszerelt M2 karakter, önálló fegyver és nyolc natív BLP ikon, forgatás/animációvezérlés. A médiaolvasó előkészítés mindkét gender/tíz race mintáját fel tudta építeni; ez a helyi médiapakk mintáinak technikai próbája, nem minden modell általános megfelelőségi igazolása. A CI játékfájlok nélkül a jól jelzett hiányzó-média ágat is ellenőrzi.
+
+Friss képek: `.impeccable/review/expansion/` — magyar lista, angol ranglista és karakterlap, orosz mobil lista/karakterlap, német item, spanyol mobil armor, média nélküli mobil karakterlap. A képek és kliensfájlok ignoráltak, nem publikus csomagpayloadok. Részletek: [Armory és nyelvek](ARMORY-LOCALIZATION.md).

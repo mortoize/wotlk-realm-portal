@@ -10,7 +10,7 @@
 @layout AdminLayout
 @inherits PortalPage
 @inject NavigationManager Nav
-<PageTitle>@Title · RealmPortal Admin</PageTitle>
-<PageHeading Title="@Title" Description="A módosítások a dummy Functions memóriájába kerülnek. Nincs natív szerverkapcsolat."/>
+<PageTitle>@L[Title] · RealmPortal Admin</PageTitle>
+<PageHeading Title="@L[Title]" Description="@L["A módosítások a dummy Functions memóriájába kerülnek. Nincs natív szerverkapcsolat."]"/>
 <div @key="Section">@switch(Section){case "services":<ServiceSettings/>break;case "pricing":<PriceSettings/>break;case "commerce":<CommerceSettings/>break;case "payments":<PaymentSettings/>break;case "realms":<RealmSettingsEditor/>break;case "rewards":<RewardSettings/>break;case "appearance":<AppearanceSettings/>break;case "accounts":<AccountSupport/>break;}</div>
 @code{private string Section=>new Uri(Nav.Uri).AbsolutePath.Split('/').Last();private string Title=>Section switch{"services"=>"Szolgáltatások","pricing"=>"Árazás","commerce"=>"Store, Trade és szakmák","payments"=>"Fizetési módok","realms"=>"Realmek","rewards"=>"Napi jutalom","appearance"=>"Arculat",_=>"Fiókok és support"};}

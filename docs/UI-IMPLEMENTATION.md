@@ -1,6 +1,6 @@
 # A Blazor UI megvalósítási jegyzete
 
-Állapot: futtatható, magyar nyelvű UI skeleton, szintetikus Functions háttérrel. A munka a meglévő Dalaran világ megvalósítási kiterjesztése; nem új arculat. A gyökérben lévő [DESIGN.md](../DESIGN.md) a megtartott történeti HTML-prototípus design-szerződése. A normatív palettát és a `.impeccable/design.json` tokenjeit nem írtuk át; ez a jegyzet a jelenlegi natív Blazor komponenseket és az eltéréseket rögzíti.
+Állapot: futtatható, öt nyelvű UI skeleton, szintetikus Functions háttérrel; magyar alapnyelvvel. A munka a meglévő Dalaran világ megvalósítási kiterjesztése; nem új arculat. A gyökérben lévő [DESIGN.md](../DESIGN.md) a megtartott történeti HTML-prototípus design-szerződése. A normatív palettát és a `.impeccable/design.json` tokenjeit nem írtuk át; ez a jegyzet a jelenlegi natív Blazor komponenseket és az eltéréseket rögzíti.
 
 ## Megvalósított felület
 
@@ -16,6 +16,11 @@
 | `Services/FastForwardForm.razor`, `ProfessionForm.razor` | Közös címkézett vezérlők; a választott profilhoz tartozó dummy ajánlat és tiltások. |
 | `Admin/CharacterSearch.razor` | `#admin-character-search[role=combobox]`, `#character-options[role=listbox]`, `.combobox-results`; legfeljebb 12 találat, nyilak/Enter/Escape, pontos cél kiválasztása. Átírás törli a célt és az előnézetet. |
 | `Admin/AppearanceSettings.razor` | Sablonelőnézet, mintamentés és theme-manifest ellenőrzés. Tetszőleges asset/CSS/JS vagy RCL betöltése nincs megvalósítva. |
+| `Pages/Armory.razor`, `Armory/ArmoryGrid.razor`, `ArmoryPager.razor` | `.armory-filters`, `.armory-grid`, `.armory-pagination`: 76 dummy karakter, szerveroldali keresés/szűrés/rendezés/lapozás; iLvl-, achievement- és Honorable Kills-ranglista. |
+| `Armory/CharacterSheet.razor`, `EquipmentSlot.razor` | `.character-sheet`, `.paper-doll`, `.equipment-column`, `.weapon-slots`, 19 `.equipment-slot`; ugyanaz a komponens a publikus `/armory/{Realm}/{Id}` és saját `/characters/{Id}` nézetben. Stat-, két spec-, szakma- és achievementszakaszok. |
+| `Armory/ItemTooltip.razor`, `ItemIcon.razor`, `Pages/ItemPage.razor` | `.item-link`, `.equipment-tooltip`, `.item-tooltip`, `.item-detail`: billentyűfókuszra/hoverre megnyíló tooltip és külön `/items/{Id}` oldal; szintetikus statok, külön megjelenési referencia és helyi ikon. |
+| `Armory/ModelPreview.razor` | `.model-preview[data-model-state]`, `.model-canvas`, `.viewer-controls`, `.viewer-options`; tényleges helyi M2/BLP render vagy kifejezett betöltési/hiányzó/hibás/WebGL-állapot. |
+| `Shared/LanguagePicker.razor` | `.language-picker`, `select[name=language]`: publikus, játékos- és adminfelületen elérhető nyelvválasztó, alkalmazás POST-tal és sütis megőrzéssel. |
 
 A komponensnevek a `src/RealmPortal.Web/Components/` könyvtárhoz relatívak. A közös megjelenés forrása a [wwwroot/app.css](../src/RealmPortal.Web/wwwroot/app.css); az adat- és komponenshatárokat a [COMPONENTS.md](COMPONENTS.md) részletezi.
 
@@ -23,7 +28,7 @@ A komponensnevek a `src/RealmPortal.Web/Components/` könyvtárhoz relatívak. A
 
 A Dalaran `.portal` változói a történeti tokeneket használják: `--rp-accent` szilvalila (`#654586`), `--rp-nav` sötétlila (`#2b203e`), `--rp-bg` törtfehér (`#f5f2f8`); a SHARD `--rp-gold`/`--rp-gold-bg` színe arany (`#86621e`/`#faf0d7`). A világos kártyák és mezők `--rp-surface`, a határolók `--rp-line` szerepét követik. A siker-, hiba-, információs és tárgyminőség-színek külön funkcionális CSS-változók.
 
-Törzsszöveg: Segoe UI/system-ui, 14 px/1.5; főcím: 28 px/600; szakaszcím: 17 px/600; egyenleg: 38 px, tabuláris számjegyekkel. Dalaran és Icecrown Georgia szójelet használ, Chronicle rendszerbetűs 19 px/500 szójelet. A vezérlők legalább 44 px magasak, 7 px sarkúak; a kártya 12 px sarkú, 22 px belső térrel. Nincs árnyék, raszteres díszlet vagy generált képi elem.
+Törzsszöveg: Segoe UI/system-ui, 14 px/1.5; főcím: 28 px/600; szakaszcím: 17 px/600; egyenleg: 38 px, tabuláris számjegyekkel. Dalaran és Icecrown Georgia szójelet használ, Chronicle rendszerbetűs 19 px/500 szójelet. A vezérlők legalább 44 px magasak, 7 px sarkúak; a kártya 12 px sarkú, 22 px belső térrel. A közös munkafelületek laposak, raszteres díszlet és generált képi elem nélkül. Az új itemtooltip elkülönülő sötét felületét és kis árnyékát alább külön rögzítjük.
 
 | Sablon / szelektor | Jelenlegi különbség |
 | --- | --- |
@@ -33,12 +38,23 @@ Törzsszöveg: Segoe UI/system-ui, 14 px/1.5; főcím: 28 px/600; szakaszcím: 1
 
 A sablonváltó a „Megjelenés és mintaadatok” lenyitható blokkban található. Az admin Arculat oldal külön előnézetet és dummy mentést kínál. A teljes témagyökér saját háttérszínt kap; a placeholder a `--rp-muted` színt örökli.
 
+## Nyelvek és helyi Armory-média
+
+A `Localization/{hu,en,de,es,ru}.json` katalógusok egyenként 527 szövegkulcsot és `code`/`culture`/`name` metaadatot tartalmaznak. A JSON-ok automatikusan felfedezhetők; hiányzó fordítás az angolra, majd a forráskulcsra esik vissza. A nyelvváltás antiforgery-védett `/culture` POST, `rp.language` süti és a dokumentum `lang` attribútuma együtt. A WoW class/race/spec/item/profession tulajdonnevek ellenőrzött lokalizált adat híján angolul maradnak; egyes dummy/Functions diagnosztikák forrásszövegre eshetnek vissza. Anyanyelvi német/spanyol/orosz lektorálás még nincs igazolva.
+
+A `client/viewer.js` lokálisan bundle-ölt `wotlk-viewer-core` renderert használ: `CharacterBuilder` karaktert és felszerelést, `ItemBuilder` önálló weapon/helm/shoulder/shield modellt épít; a testtextúrás armor karakteren jelenik meg. A forgatás, kamera-reset, animációszünet, helmet/cloak kapcsoló és Dance működő vezérlő; csökkentett mozgásnál az animáció alapból áll. A renderer útvonal-/karakterváltáskor felszabadul.
+
+Az ikonút a külön `AppearanceItemId` → `Item.dbc` displayId → `ItemDisplayInfo.dbc` InventoryIcon → helyi BLP → böngészőikon; sikertelen feloldásnál saját, általános SVG kategóriaikon marad. A dummy ItemID/stat nem a megjelenésként használt natív item tényleges adata. A `LocalMedia` csak az indexelt `.dbc/.m2/.skin/.anim/.blp` állományokat szolgálja ki a `/media/client` útvonalon. A saját kliensből kinyert `media/client/` Gitből és Docker build contextből kizárt, Compose-ban csak olvasható csatolás; játékfájl nem kerül a repositoryba vagy image-be. Részletek: [ARMORY-LOCALIZATION.md](ARMORY-LOCALIZATION.md).
+
 ## Reszponzivitás és visszajelzés
 
 - 1100 px alatt a Store kategóriaoszlopa tördelődő vízszintes sor, a szűrők két oszlopba kerülnek.
 - 760 px alatt egyoszlopos shell, tördelődő navigáció, 16 px főtartalmi oldaltér; a `.split`, `.fields-pair`, `.summary-grid` és `.equipment-grid` egy oszlop. A fiókfelirat és oldalsó mottó eltűnik, az egyenlegcímke teljes szélességű; a főcím 24 px, a beviteli mező 16 px.
 - 700 px alatt a Store/Trade táblák címkézett blokksorok; a cellák `data-label` szövege adja a mobilcímkét. A szűrők egy oszlopba kerülnek. Más admin táblák `.table-wrap` burkolata helyi görgetést enged.
+- Az Armory szűrője asztalon négy, 1100 px alatt három, 760 px alatt két oszlop; mobilon a kereső teljes sort foglal. A 900 px minimális szélességű Armory-tábla helyben görgethető. A karakterlap asztalon felszerelés–modell–felszerelés szerkezet, alul három weapon slot; 1100 px alatt a modell felülre kerül, 760 px alatt a felszerelésoszlopok, weapon slotok és itemoldal egymás alá. A modellvászon magassága 380/360/320 px.
 - A mezők és gombok `:focus-visible` állapota 3 px arany körvonal, 3 px eltolással. A státusz `role=status`, a központi hiba `role=alert`; a fontos tiltások szöveges magyarázatot is kapnak. `prefers-reduced-motion:reduce` esetén a gombátmenet kikapcsol.
+
+Az equipment link `aria-describedby` kapcsolattal hivatkozik a tooltipre; a `.equipment-slot:focus-within` egér nélkül is megnyitja, az itemoldal pedig külön navigálható. Üres slot nem állít kitalált felszerelést. Hiányzó média mellett az adatnézet megmarad, a nem használható 3D vezérlők tiltottak.
 
 Ez a megfigyelt megoldások jegyzéke, nem teljes WCAG- vagy képernyőolvasó-tanúsítás. A mobilmenü sok függőleges helyet foglal: tördelődik, nem összecsukható.
 
@@ -48,12 +64,18 @@ A natív skeleton teljes böngészőfelületet használ: `.shell` sarka 0 px és
 
 A dashboard `.split` jelenleg minden asztali sablonon 1.3:1. A történeti szerződés Dalaran 1.35:1, Icecrown 1.6:1 arányt és Chronicle esetén egymás alatti jutalom-/egyenlegsávot ír le; ezek a pontos geometriák még nincsenek átültetve. A felső navigáció és a Chronicle lapos panelei megvalósultak, de a teljes prototípus-geometriával való egyezés nem állítható.
 
+Az Armory szélesebb publikus munkafelületet használ (`.public-main` legfeljebb 1600 px). Az itemtooltip új, témák között egységes sötét adatfelület (`#152335` háttér, `#f0f5fb` szöveg), 7 px sarokkal és `0 6px 16px #15233525` árnyékkal. Ez a történeti „nincs árnyék” szabályhoz képest helyi komponenskiterjesztés; a gyökér design-tokenjeit nem módosítja.
+
 A történeti DESIGN és a sidecar narratívájában maradt „planning-only / nem Blazor” állítás a korábbi HTML-demó státuszát írja le. A jelenlegi kód natív Blazor; a régi tokeneket és narratívát ez a bővítés nem írja felül. A sidecar forráshivatkozásai hordozható repository-útvonalakra lettek igazítva.
 
 ## Ellenőrzési bizonyíték és határok
 
 A Playwright Store-nézetet rögzítő képei: `artifacts/dalaran-desktop.png`, `dalaran-mobile.png`, `icecrown-desktop.png`, `icecrown-mobile.png`, `chronicle-desktop.png`, `chronicle-mobile.png`. Az asztali kép 1440 px, a mobil 390 px széles, teljes oldalas felvétel. Ezek saját helyi böngészőképek, nem termékbe szállított képi assetek; az `artifacts/` könyvtár ignorált. Új shipping raster nem készült, így új képgenerálási provenance-bejegyzés sem szükséges.
 
+A helyi `artifacts/armory-character-render.png` és `armory-item-render.png` előzetes felvételeken valódi kliensmédiából renderelt felszerelt karakter, illetve önálló fegyver látható. Ezek a renderág bizonyítékai, nem a teljes későbbi médiakatalógus vagy a végső teljes tesztfutás igazolásai; a képeken még általános fallback ikonok is láthatók. A generikus SVG-k saját vektoros fallbackek; új generált raster nem készült.
+
 A `tests/ui/portal.spec.mjs` mindhárom Store-sablonon 320/390/768/1024/1440 px szélességen vizsgálja a dokumentumszintű vízszintes túlfutást; a célzott kattintási tesztek játékos/admin határt, claimet, pontos SHARD-ot, ajánlatérvénytelenítést, Store/Trade folyamatot és admin célválasztást ellenőriznek. Ez nem minden útvonalra kiterjedő vizuális regresszióteszt. A futtatási eredményt a [VERIFICATION.md](VERIFICATION.md) és a helyi `artifacts/` naplói követik.
 
-Minden karakter, termék, ár, aktivitás és eredmény szintetikus; a műveletek a dummy Functions memóriáját változtatják. Nincs valódi WotLK account-hitelesítés, SOAP, SQL, fizetés, ItemID/média-/3D-betöltő vagy saját RCL-template betöltés. A publikus Armory szöveges felszerelésprojekció; az accounttranszfer/merge és a hirdetésfeladás követelmény-előnézet. A natív szerver és adatbázis nem része ennek a megvalósításnak vagy ellenőrzésnek.
+A `tests/ui/armory.spec.mjs` öt nyelv sütis fennmaradását és változatlan WoW-neveit, a keresést/lapozást/rangsorolást, a 19 slotot, billentyűzetes tooltipet, itemoldalt, hiányzó célokat és média nélküli állapotot ellenőrzi; orosz saját karakterlapon 320/390/768/1440 px túlfutásvizsgálatot végez. A katalógus kulcs-/helyőrző-egyezését a `check:locales` ellenőrzés követeli meg. A helyi renderképek külön kézi bizonyítékok; a CI nem tartalmaz kliensmédiát.
+
+Minden karakter, termék, ár, aktivitás, stat és rangsor szintetikus; a műveletek a dummy Functions memóriáját változtatják. Nincs valódi WotLK account-hitelesítés, SOAP, SQL, fizetés, teljes natív ItemID-katalógus vagy saját RCL-template betöltés. A helyi ikon- és 3D-megjelenítő ténylegesen működik saját kliensmédiával, de nem élő szerver-inspect vagy teljes médiaprofil-tanúsítás. A publikus Armory nem tartalmaz accountazonosítót, goldot, bankot, inventoryt vagy adminadatot. Az accounttranszfer/merge és a hirdetésfeladás követelmény-előnézet; a natív szerver és adatbázis továbbra sem része ennek a megvalósításnak vagy ellenőrzésnek.

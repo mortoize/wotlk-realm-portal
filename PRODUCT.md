@@ -57,3 +57,7 @@ További payment providerek kiválasztása; tarifák és árfolyamok; szervernap
 
 ## Current implementation
 Runnable .NET 10 Blazor UI skeleton and in-memory dummy Azure Functions. No native account authentication, SOAP, SQL or payment provider integration.
+
+## UI skeleton follow-up: languages and Armory
+
+The user requested hu/en/de/es/ru UI catalogs, extensible by translation PR, with English WoW proper names preserved. Public Armory includes all dummy characters with server-side search/filter/sort/page and ranking, public detail and shared private character-sheet embedding. Equipment and item views include tooltips, stat/spec/profession tabs, separate item pages and locally bundled wotlk-viewer-core M2/BLP rendering. Client media is an optional read-only local volume, never public repository payload. All game state remains dummy; the native core/modules remain outside scope. Implementation and limits: docs/ARMORY-LOCALIZATION.md.

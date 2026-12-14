@@ -18,3 +18,7 @@ playwright-report/
 
 src/RealmPortal.Web/wwwroot/lib/
 src/RealmPortal.Web/wwwroot/favicon.png
+
+media/
+client/dist/
+src/RealmPortal.Web/wwwroot/js/

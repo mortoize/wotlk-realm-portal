@@ -19,10 +19,12 @@ services:
       Backend__BaseUrl: http://functions:8080/api/
       Backend__ServiceKey: ${BACKEND_SERVICE_KEY:-local-ui-skeleton-only}
       Skeleton__Enabled: "true"
+      Media__Root: /app/media/client
     ports:
       - "127.0.0.1:${WEB_PORT:-17810}:8080"
     volumes:
       - web-keys:/home/app/keys
+      - ./media/client:/app/media/client:ro
     depends_on:
       functions:
         condition: service_healthy

@@ -10,9 +10,18 @@ public sealed record ProfessionInfo(string Key, string Name, int Rank, int Known
 /// <summary>Private character projection scoped to its owner or an administrator.</summary>
 public sealed record CharacterInfo(string Id, string AccountId, string RealmId, string Name, string ClassKey, int Level, string Spec, bool Online, string? Homebind, string Capital, string Position, string Gold, ProfessionInfo[] Professions, int Revision = 1);
 /// <summary>Public armory data without account, inventory or wallet information.</summary>
-public sealed record ArmoryHero(string Name, string RealmId, string ClassKey, int Level, string Spec, string[] Equipment);
+public sealed record ArmoryQuery(string Search = "", string Realm = "all", string Class = "all", string Faction = "all", string Sort = "name", bool Descending = false, int Page = 1, int PageSize = 10, int MinLevel = 1, int MaxLevel = 80);
+public sealed record ArmoryHero(string Id, string Name, string RealmId, string ClassKey, string Race, string Faction, int Level, string Spec, string Guild, int AverageItemLevel, int AchievementPoints, int HonorableKills, bool Online);
+public sealed record ArmoryPage(ArmoryHero[] Rows, int Total, int Page, int PageSize, int Pages);
+public sealed record CharacterAppearance(int Race, int Gender, int ClassId, int Skin, int Face, int HairStyle, int HairColor, int FacialStyle);
+public sealed record EquipmentSlotInfo(int Slot, string Name, ItemInfo? Item);
+public sealed record CharacterStat(string Name, string Value);
+public sealed record TalentBuild(string Name, string Distribution, bool Active);
+public sealed record ArmoryCharacter(ArmoryHero Hero, CharacterAppearance Appearance, EquipmentSlotInfo[] Equipment, CharacterStat[] Stats, ProfessionInfo[] Professions, TalentBuild[] Talents, DateTimeOffset UpdatedAt);
+public sealed record ItemStat(string Name, string Value);
+public sealed record ItemInfo(string Id, int ItemId, string Name, int Quality, string Slot, int EquipmentSlot, int ItemLevel, int RequiredLevel, string Binding, string Source, string Icon, int AppearanceItemId, ItemStat[] Stats, string[] Sockets, string Enchant, string Description);
 /// <summary>A synthetic Store product, not a real ItemID.</summary>
-public sealed record ProductInfo(string Id, string Name, string Category, string Slot, int Quality, int? ItemLevel, int RequiredLevel, string Source, string Price, string[] Classes, bool Eligible = true);
+public sealed record ProductInfo(string Id, string Name, string Category, string Slot, int Quality, int? ItemLevel, int RequiredLevel, string Source, string Price, string[] Classes, bool Eligible = true, int AppearanceItemId = 0);
 /// <summary>A synthetic, already eligible marketplace listing.</summary>
 public sealed record TradeOffer(string Id, string RealmId, string Kind, string Name, string Seller, string SellerAccountId, string Quantity, string Price, string Detail, string[] Manifest, int Quality = 4, bool Tradable = true);
 /// <summary>Integer monetary amounts travel as decimal strings without floating point.</summary>
@@ -57,5 +66,7 @@ public interface IPortalBackend
     Task<QuoteInfo> CreateQuoteAsync(PortalActor actor, QuoteRequest request, CancellationToken token = default);
     Task<CommandResult> ExecuteAsync(PortalActor actor, CommandRequest request, CancellationToken token = default);
     Task<CharacterInfo[]> SearchCharactersAsync(PortalActor actor, string query, string realm, CancellationToken token = default);
-    Task<ArmoryHero[]> GetArmoryAsync(CancellationToken token = default);
+    Task<ArmoryPage> GetArmoryAsync(ArmoryQuery query, CancellationToken token = default);
+    Task<ArmoryCharacter?> GetArmoryCharacterAsync(string realm, string id, CancellationToken token = default);
+    Task<ItemInfo?> GetItemAsync(string id, CancellationToken token = default);
 }

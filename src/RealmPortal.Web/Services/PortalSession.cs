@@ -19,7 +19,7 @@ public sealed class PortalSession(IPortalBackend backend)
     public event Action? Changed;
     public CharacterInfo? Selected => Data?.Characters.FirstOrDefault(c => c.Id == CharacterId && c.RealmId == RealmId);
     public IReadOnlyList<CharacterInfo> OwnCharacters => Data?.Characters.Where(c => c.RealmId == RealmId).ToArray() ?? [];
-    public string Format(string amount) => BigInteger.Parse(amount).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("hu-HU"));
+    public string Format(string amount) => BigInteger.Parse(amount).ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
     public async Task InitializeAsync(ClaimsPrincipal user)
     {
         if (Actor is not null) return;

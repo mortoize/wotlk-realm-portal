@@ -63,7 +63,6 @@ public sealed partial class DummyEngine(TimeProvider? clock = null) : IPortalBac
     {
         token.ThrowIfCancellationRequested(); lock (gate) { State(a); Admin(a); if (query.Trim().Length < 2) return Task.FromResult(Array.Empty<CharacterInfo>()); return Task.FromResult(characters.Where(c => (realm == "all" || c.RealmId == realm) && (c.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || c.Id.Equals(query, StringComparison.OrdinalIgnoreCase) || c.AccountId.Contains(query) || ("TESTACCOUNT".Contains(query, StringComparison.OrdinalIgnoreCase) && c.AccountId == "101"))).Take(12).ToArray()); }
     }
-    public Task<ArmoryHero[]> GetArmoryAsync(CancellationToken token = default) { token.ThrowIfCancellationRequested(); lock (gate) return Task.FromResult(characters.Select(c => new ArmoryHero(c.Name, c.RealmId, c.ClassKey, c.Level, c.Spec, ["Fej · mintafelszerelés", "Mellkas · mintafelszerelés", "Fegyver · mintafelszerelés", "Trinket · mintafelszerelés"])).ToArray()); }
     public Task<CommandResult> ExecuteAsync(PortalActor a, CommandRequest request, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested(); lock (gate)

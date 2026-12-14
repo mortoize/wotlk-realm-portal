@@ -1,0 +1,13 @@
+import {readdir,readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const directory='src/RealmPortal.Web/Localization';
+const files=(await readdir(directory)).filter(f=>f.endsWith('.json'));
+const catalogs=await Promise.all(files.map(async f=>JSON.parse(await readFile(`${directory}/${f}`,'utf8'))));
+const baseline=catalogs.find(c=>c.code==='en');assert(baseline,'English fallback catalog is required');
+const keys=Object.keys(baseline.text).sort();const placeholders=s=>(s.match(/\{\d+(?:[^}]*)?\}/g)||[]).sort();
+for(const catalog of catalogs){
+ assert.deepEqual(Object.keys(catalog.text).sort(),keys,`${catalog.code}: catalog keys differ`);
+ assert(catalog.code&&catalog.culture&&catalog.name,`${catalog.code}: missing metadata`);
+ for(const key of keys){assert(catalog.text[key].trim(),`${catalog.code}: empty ${key}`);assert.deepEqual(placeholders(catalog.text[key]),placeholders(baseline.text[key]),`${catalog.code}: placeholders in ${key}`);}
+}
+console.log(`${catalogs.length} language catalogs: ${keys.length} keys each; placeholders match.`);

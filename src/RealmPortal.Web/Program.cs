@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Localization;
+using System.Globalization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Antiforgery;
@@ -20,10 +22,22 @@ builder.Services.AddAuthorization(o => o.AddPolicy("PortalAdmin", p => p.AddAuth
 var protection = builder.Services.AddDataProtection().SetApplicationName("RealmPortal.Skeleton"); if (builder.Configuration["DataProtectionPath"] is { } keyPath) protection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
 if (builder.Configuration["Backend:Mode"] == "Http") builder.Services.AddHttpClient<IPortalBackend, HttpPortalBackend>(client => { client.BaseAddress = new Uri(builder.Configuration["Backend:BaseUrl"] ?? "http://localhost:17811/api/"); client.Timeout = TimeSpan.FromSeconds(12); });
 else builder.Services.AddSingleton<IPortalBackend, DummyEngine>();
+builder.Services.AddSingleton<LocalMedia>();
+builder.Services.AddSingleton<TranslationCatalog>();
+builder.Services.AddScoped<UiText>();
 builder.Services.AddScoped<PortalSession>();
 var app = builder.Build();
+var catalog = app.Services.GetRequiredService<TranslationCatalog>();
+app.UseRequestLocalization(new RequestLocalizationOptions { DefaultRequestCulture = new RequestCulture("hu-HU"), SupportedCultures = catalog.Languages.Values.Select(l => CultureInfo.GetCultureInfo(l.Culture)).ToArray(), SupportedUICultures = catalog.Languages.Values.Select(l => CultureInfo.GetCultureInfo(l.Culture)).ToArray(), RequestCultureProviders = [new CookieRequestCultureProvider { CookieName = "rp.language" }] });
 if (!app.Environment.IsDevelopment()) app.UseExceptionHandler("/Error", createScopeForErrors: true);
 app.UseAuthentication(); app.UseAuthorization(); app.UseAntiforgery();
+app.MapPost("/culture", async (HttpContext context, IAntiforgery antiforgery) =>
+{
+    try { await antiforgery.ValidateRequestAsync(context); } catch (AntiforgeryValidationException) { return Results.BadRequest("Invalid antiforgery token."); }
+    var form = await context.Request.ReadFormAsync(); if (!catalog.Languages.TryGetValue(form["language"].ToString(), out var language)) return Results.BadRequest("Unsupported language.");
+    context.Response.Cookies.Append("rp.language", CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(language.Culture)), new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, IsEssential = true, Expires = DateTimeOffset.UtcNow.AddYears(1) });
+    var target = form["returnUrl"].ToString(); return Results.LocalRedirect(!string.IsNullOrEmpty(target) && target.StartsWith('/') && !target.StartsWith("//") && !target.StartsWith("/\\") ? target : "/");
+}).AllowAnonymous();
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", mode = "dummy-ui", nativeConnections = false })).AllowAnonymous();
 app.MapPost("/auth/demo-login", async (HttpContext context, IAntiforgery antiforgery) =>
 {
@@ -34,6 +48,8 @@ app.MapPost("/auth/demo-login", async (HttpContext context, IAntiforgery antifor
     await context.SignInAsync(scheme, new ClaimsPrincipal(new ClaimsIdentity(claims, scheme))); return Results.LocalRedirect(admin ? "/admin" : "/account");
 }).AllowAnonymous();
 app.MapPost("/auth/logout", async (HttpContext context, IAntiforgery antiforgery) => { try { await antiforgery.ValidateRequestAsync(context); } catch (AntiforgeryValidationException) { return Results.BadRequest("Invalid antiforgery token."); } await context.SignOutAsync("PortalPlayer"); await context.SignOutAsync("PortalAdmin"); return Results.LocalRedirect("/"); });
+app.MapGet("/media/status", (LocalMedia media) => Results.Ok(new { ready = media.Ready, profile = "3.3.5a" }));
+app.MapMethods("/media/client/{**path}", ["GET", "HEAD"], (string? path, HttpRequest request, LocalMedia media) => { var file = media.Find(path); if (request.Query.ContainsKey("exists")) return file is null ? Results.NoContent() : (IResult)Results.Ok(); return file is null ? Results.NotFound() : (IResult)Results.File(file, "application/octet-stream", enableRangeProcessing: true); });
 app.MapStaticAssets(); app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 await app.RunAsync(); return 0;
 public partial class Program;

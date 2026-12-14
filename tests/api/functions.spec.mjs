@@ -19,7 +19,7 @@ test('service key, player/admin boundary and public armory projection', async ({
   expect(player).not.toHaveProperty('admin'); expect(player.characters.map(c => c.accountId)).toEqual(['101', '101', '101']);
   expect((await cmd(request, 'SaveSettings', { settings: {} })).status()).toBe(403);
   const armory = await (await request.get(`${url}/armory`, { headers })).json();
-  expect(Object.keys(armory[0]).sort()).toEqual(['classKey', 'equipment', 'level', 'name', 'realmId', 'spec']);
+  expect(Object.keys(armory.rows[0]).sort()).toEqual(['achievementPoints','averageItemLevel','classKey','faction','guild','honorableKills','id','level','name','online','race','realmId','spec']);
 });
 
 test('top-up is exact, idempotent and rejects a conflicting retry', async ({ request }) => {
@@ -78,8 +78,29 @@ test('recipe fulfillment charges once, and concurrent packages cannot reserve tw
   for(let i=0;i<2;i++){
     const result=await (await cmd(request,'ResolveOrder',{quoteId:order.id,value:'success'})).json();
     expect(result.snapshot.wallet).toEqual({total:'21',held:'0',available:'21'});
-    expect(result.snapshot.characters.find(c=>c.id==='p1').professions.find(p=>p.key==='alchemy')).toEqual({key:'alchemy',name:'Alkímia',rank:450,knownRecipes:5,secondary:false});
+    expect(result.snapshot.characters.find(c=>c.id==='p1').professions.find(p=>p.key==='alchemy')).toEqual({key:'alchemy',name:'Alchemy',rank:450,knownRecipes:5,secondary:false});
     expect(result.snapshot.ledger.filter(l=>l.reference===order.id)).toHaveLength(1);
   }
   expect((await quote(request,fields)).status()).toBe(400);
+});
+
+test('public Armory pages, filters and ranks globally without private fields',async({request})=>{
+ const get=async(query='')=>request.get(`${url}/armory${query}`,{headers});
+ const first=await (await get()).json();expect(first).toMatchObject({total:76,page:1,pageSize:10,pages:8});expect(first.rows).toHaveLength(10);
+ const next=await (await get('?page=2')).json();expect(next.rows.map(h=>h.id).some(id=>first.rows.some(h=>h.id===id))).toBe(false);
+ const paladins=await (await get('?class=paladin&realm=lady')).json();expect(paladins.rows.length).toBeGreaterThan(0);for(const h of paladins.rows){expect(h.classKey).toBe('paladin');expect(h.realmId).toBe('lady');expect(h).not.toHaveProperty('accountId');expect(h).not.toHaveProperty('gold');}
+ const rank=await (await get('?sort=ilvl&descending=true')).json();expect(rank.rows[0].averageItemLevel).toBe(258);
+ const search=await (await get('?search=Testpal')).json();expect(search.total).toBe(1);expect(search.rows[0].id).toBe('p1');
+ expect((await (await get('?search=NoSuchPlayer123')).json()).total).toBe(0);
+ for(const query of ['?page=0','?pageSize=1000','?sort=account','?minLevel=81','?page=oops'])expect((await get(query)).status()).toBe(400);
+});
+
+test('public character and item projections include equipment and resolve unknown targets',async({request})=>{
+ const detail=await (await request.get(`${url}/armory/lady/p1`,{headers})).json();
+ expect(detail.hero).toMatchObject({id:'p1',name:'Testpal',race:'Human',classKey:'paladin'});expect(detail).not.toHaveProperty('accountId');expect(detail).not.toHaveProperty('inventory');
+ expect(detail.equipment).toHaveLength(19);expect(detail.equipment.filter(s=>s.item===null)).toHaveLength(3);
+ expect(detail.equipment.find(s=>s.slot===15).item).toMatchObject({id:'A17',itemId:900017,appearanceItemId:40402});
+ const item=await (await request.get(`${url}/items/A17`,{headers})).json();expect(item).toMatchObject({id:'A17',name:'Frostwarden Main Hand',appearanceItemId:40402});
+ expect((await request.get(`${url}/armory/test/p1`,{headers})).status()).toBe(404);
+ expect((await request.get(`${url}/items/not-an-item`,{headers})).status()).toBe(404);
 });

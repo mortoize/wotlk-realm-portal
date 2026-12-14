@@ -32,3 +32,7 @@ Magyar feliratok; mobilon reflow; látható fókusz, 44 px gombok; valós fizet�
 
 ## Runnable skeleton
 The approved Dalaran world is ported into native Blazor components. This is an implementation extension, not a new visual world. Web and Functions run separately; all domain data is synthetic and mutable in memory.
+
+## Armory and localization extension
+
+Preserve Dalaran tokens and the existing Operate mode. Add a public dense Armory table with search/filter/page/ranking controls; use a locally scrollable table on small screens. Character detail follows the familiar equipment paper-doll structure, with real optional local model at center and separate item tooltip/detail. A persistent language form appears in public and authenticated headers. English game names remain data, never locale keys. No generated or redistributed game raster; fallback category SVGs are functional icons.

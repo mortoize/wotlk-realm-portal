@@ -2,10 +2,25 @@
 @attribute [AllowAnonymous]
 @layout PublicLayout
 @inject IPortalBackend Backend
+@implements IAsyncDisposable
 <PageTitle>Armory · RealmPortal</PageTitle>
-<h1>Armory</h1><p class="note">Publikus, szintetikus felszerelésadatok. Account, gold, bank és inventory nem kerül a publikus projekcióba.</p>
-<label>Karakter keresése<input type="search" @bind="query" @bind:event="oninput" placeholder="Név vagy kaszt"/></label>
-@if(heroes is null){<p class="loading">Armory betöltése…</p>}
-else if(error is not null){<p class="error">@error</p><button @onclick="Load">Újrapróbálás</button>}
-else {@foreach(var hero in heroes.Where(x=>(x.Name+" "+x.ClassKey).Contains(query,StringComparison.OrdinalIgnoreCase))){<section class="section" @key="hero.Name"><h2>@hero.Name · @hero.Level · @CatalogRules.Classes[hero.ClassKey]</h2><p>@hero.Spec · @hero.RealmId</p><details><summary>Felszerelés és megjelenés</summary><div class="equipment-grid">@foreach(var slot in hero.Equipment){<div>@slot</div>}</div><p class="note">Az ItemID → displayId → helyi ikon út és a 3D médiacsomag későbbi adapter. Hiányzó képet nem helyettesítünk kitalált modellel.</p></details></section>}}
-@code{private ArmoryHero[]? heroes;private string query="";private string? error;protected override async Task OnInitializedAsync()=>await Load();private async Task Load(){try{heroes=await Backend.GetArmoryAsync();error=null;}catch(Exception e)when(e is HttpRequestException or TaskCanceledException){heroes=[];error="A dummy armory nem érhető el. "+e.Message;}}}
+<PageHeading Title="Armory" Description="@L["Minden karakter, felszerelés és ranglista a dummy realmekről."]"/>
+<p class="notice">@L["Publikus mintaadatok. Account, gold, bank és inventory nem kerül a projekcióba."]</p>
+<div class="page-tabs" role="group" aria-label="@L["Armory nézet"]"><button aria-pressed="@(!ranking)" @onclick="()=>View(false)">@L["Karakterek"]</button><button aria-pressed="@ranking" @onclick="()=>View(true)">@L["Ranglista"]</button></div>
+<div class="armory-filters"><label>@L["Karakter vagy guild keresése"]<input type="search" value="@query.Search" @oninput="Search" maxlength="80" placeholder="@L["Név, guild, race vagy class"]"/></label>
+<label>@L["Realm"]<select value="@query.Realm" @onchange='e=>Filter(query with{Realm=e.Value?.ToString()??"all"})'><option value="all">@L["Minden realm"]</option><option value="lady">Lady Vajs’ir</option><option value="test">Test Realm</option></select></label>
+<label>@L["Kaszt"]<select value="@query.Class" @onchange='e=>Filter(query with{Class=e.Value?.ToString()??"all"})'><option value="all">@L["Minden class"]</option>@foreach(var c in CatalogRules.Classes){<option value="@c.Key">@c.Value</option>}</select></label>
+<label>@L["Frakció"]<select value="@query.Faction" @onchange='e=>Filter(query with{Faction=e.Value?.ToString()??"all"})'><option value="all">@L["Mindkét frakció"]</option><option>Alliance</option><option>Horde</option></select></label>
+<label>@L[ranking?"Ranglista alapja":"Rendezés"]<select value="@query.Sort" @onchange='e=>Filter(query with{Sort=e.Value?.ToString()??"name"})'>@if(!ranking){<option value="name">@L["Név szerint"]</option><option value="level">@L["Szint"]</option>}<option value="ilvl">@L["Átlagos iLvl"]</option><option value="achievements">@L["Achievementpont"]</option><option value="honor">Honorable Kills</option></select></label>
+<label>@L["Irány"]<select value="@query.Descending" @onchange='e=>Filter(query with{Descending=bool.Parse(e.Value!.ToString()!)})'><option value="false">@L["Növekvő"]</option><option value="true">@L["Csökkenő"]</option></select></label>
+<label>@L["Oldalméret"]<select value="@query.PageSize" @onchange='e=>Filter(query with{PageSize=int.Parse(e.Value!.ToString()!)})'><option>10</option><option>25</option><option>50</option></select></label><button @onclick="Clear">@L["Szűrők törlése"]</button></div>
+@if(loading){<p role="status">@L["Armory betöltése…"]</p>}else if(error){<p role="alert">@L["Az Armory nem érhető el."]</p><button @onclick="()=>Load(query)">@L["Újrapróbálás"]</button>}else if(data is {} result){if(result.Total==0){<section class="empty"><h2>@L["Nincs megfelelő karakter"]</h2><p>@L["Módosítsd a keresést vagy töröld a szűrőket."]</p></section>}else{<ArmoryGrid Data="result"/>}<ArmoryPager Data="result" Busy="loading" OnPage="Page"/>}
+@code{
+ private ArmoryQuery query=new();private ArmoryPage? data;private bool loading=true,error,ranking;private CancellationTokenSource? pending;
+ protected override Task OnInitializedAsync()=>Load(query);
+ private async Task Load(ArmoryQuery next){pending?.Cancel();pending?.Dispose();pending=new();var token=pending.Token;query=next;loading=true;error=false;try{var result=await Backend.GetArmoryAsync(next,token);if(!token.IsCancellationRequested)data=result;}catch(OperationCanceledException)when(token.IsCancellationRequested){}catch(Exception e)when(e is HttpRequestException or RealmPortal.Dummy.DemoException){if(!token.IsCancellationRequested)error=true;}finally{if(!token.IsCancellationRequested)loading=false;}}
+ private async Task Search(ChangeEventArgs e){await Load(query with{Search=e.Value?.ToString()??"",Page=1});}
+ private Task Filter(ArmoryQuery next)=>Load(next with{Page=1});private Task Page(int n)=>Load(query with{Page=n});private Task Clear()=>Load(new());
+ private Task View(bool value){ranking=value;return Load(query with{Page=1,Sort=value?"ilvl":"name",Descending=value});}
+ public ValueTask DisposeAsync(){pending?.Cancel();pending?.Dispose();return ValueTask.CompletedTask;}
+}

@@ -1,2 +1,2 @@
-<div class="title"><h1>@Title</h1>@if(Description is not null){<p>@Description</p>}</div>
+<div class="title"><h1>@L[Title]</h1>@if(Description is not null){<p>@L[Description]</p>}</div>
 @code{[Parameter,EditorRequired]public string Title{get;set;}="";[Parameter]public string? Description{get;set;}}

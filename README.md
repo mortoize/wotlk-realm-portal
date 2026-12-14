@@ -43,7 +43,9 @@ A dummy állapot a Functions folyamat memóriájában él; újraindításkor elv
 | Admin | külön login/cookie/layout és védett útvonalak; autocomplete karakterkereső, FF és GM-szintbeállítás előnézettel/indokkal, árak, szolgáltatások, realm-minták, providerek, jutalom, napló, arculat |
 | Sablonok | Dalaran alapértelmezés, Icecrown és Chronicle; theme-manifest validálás és mintamentés |
 
-A Store-lista **nem teljes valódi ItemID-adatbázis**: 17 szintetikus termék szemlélteti a teljes későbbi katalógus szabályait. A Trade-feladás, accounttranszfer/merge, natív inventory/Armory média és egyedi RCL-template telepítés előnézetként szerepel. A saját theme manifestje menthető, de tetszőleges CSS/JS vagy assembly feltöltése nincs bekötve. A képernyők ezt külön jelzik.
+Az Armory most 76 dummy karaktert, szűrhető/lapozható táblázatot, ranglistát és részletes karakterlapot tartalmaz. Öt nyelv választható: magyar, angol, német, spanyol és orosz; új nyelv JSON-fájllal, PR-ban adható hozzá. A karakterlap és az itemoldal tényleges helyi 3D renderert használhat. Részletek és a médiacsomag beállítása: [Armory és nyelvek](docs/ARMORY-LOCALIZATION.md).
+
+A Store-lista **nem teljes valódi ItemID-adatbázis**: 17 szintetikus termék szemlélteti a teljes későbbi katalógus szabályait. A Trade-feladás, accounttranszfer/merge, natív inventory és egyedi RCL-template telepítés előnézetként szerepel. A saját theme manifestje menthető, de tetszőleges CSS/JS vagy assembly feltöltése nincs bekötve. A képernyők ezt külön jelzik.
 
 A PayPal a terv kötelező későbbi integrációja. A providerlista további jelöltjei: Stripe, Mollie, Barion, SimplePay, Revolut, Viva.com és Adyen. A skeletonban kizárólag Dummy aktiválható; itt még egyik valódi provider sem hajt végre vásárlást.
 
@@ -52,6 +54,8 @@ A PayPal a terv kötelező későbbi integrációja. A providerlista további je
 .NET 10 SDK szükséges; a `global.json` újabb telepített stabil SDK-val is engedi a buildet. A Functions SDK verziója rögzített.
 
 ```sh
+npm ci
+npm run build:client
 dotnet build RealmPortal.slnx
 dotnet run --project src/RealmPortal.Web --no-launch-profile --urls http://localhost:17812
 ```
@@ -103,6 +107,6 @@ Az API-tesztek `FUNCTIONS_URL` nélkül jelzetten kimaradnak. CI-ben a két kont
 
 [Termékkövetelmények](PRODUCT.md), [designrendszer](DESIGN.md), [komponensek](docs/COMPONENTS.md), [részletes elfogadott terv](docs/plan/PRODUCT.md).
 
-Későbbi munka a valódi WotLK account-hitelesítés, jogosultság/aktivitás adapter, verziózott natív SOAP-parancstérkép, engedélyezett SQL projekciók, teljes katalógus/ItemID-média, tartós ledger/job-tár, valódi provider webhookok és a natív teljesítési nyugták. Ezeket a skeleton nem helyettesíti demo sikerválasszal.
+Későbbi munka a valódi WotLK account-hitelesítés, jogosultság/aktivitás adapter, verziózott natív SOAP-parancstérkép, engedélyezett SQL projekciók, teljes katalógus/ItemID-médiaprofil, tartós ledger/job-tár, valódi provider webhookok és a natív teljesítési nyugták. Ezeket a skeleton nem helyettesíti demo sikerválasszal.
 
 Új fejlesztés feature ágon történik. A kész skeleton felhasználói elfogadása után következik az integrálás és verziózott Release; a kiadás nem telepítés. Saját új kód: [MIT](LICENSE); a WotLK játékadatok és médiák nem tartoznak a csomaghoz.
