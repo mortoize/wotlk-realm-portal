@@ -708,6 +708,9 @@
     "FastForward · új karakter foglalása": "FastForward · new character reservation",
     "A következő megfelelő új karakter első belépésekor kerül feldolgozásra.": "Processed on the first world entry of the next matching new character.",
     "GM-szintbeállítás": "GM level adjustment",
-    "Teljes kompatibilis tréner/drop/vendor/discovery katalógus, ismert/új/kizárt lista, főszakmahely és rank. A receptcsomag és a szakmahúzás külön szolgáltatás. A vásárlási és teljesítési folyamat még nincs bekötve.": "Recipes and profession leveling are separate services, with compatible recipes and profession-slot checks. Purchasing and fulfillment are not connected yet."
+    "Teljes kompatibilis tréner/drop/vendor/discovery katalógus, ismert/új/kizárt lista, főszakmahely és rank. A receptcsomag és a szakmahúzás külön szolgáltatás. A vásárlási és teljesítési folyamat még nincs bekötve.": "Recipes and profession leveling are separate services, with compatible recipes and profession-slot checks. Purchasing and fulfillment are not connected yet.",
+    "Jelenleg a karaktereidet és az Armoryt böngészheted.": "You can browse your characters and the Armory.",
+    "A karakterkeresés nem érhető el. Próbáld újra.": "Character search is unavailable. Try again.",
+    "Menü": "Menu"
   }
 }

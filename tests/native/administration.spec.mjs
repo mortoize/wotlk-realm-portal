@@ -37,7 +37,7 @@ test('NativeAdminSettingsPersistWithRevisionConflictsAndPrivateCredentials',()=>
 });
 
 test('NativeRealmGmCannotEditGlobalSettingsOrActOutsideItsRealm',()=>{
- control({action:'gm',name,realm:1});const token=access(),snapshot=bootstrap(token);expect(snapshot.admin.canManageSettings).toBe(false);expect(snapshot.admin.settings.realms.map(r=>r.id)).toEqual(['1']);
+ control({action:'gm',name,realm:1});const token=access(),snapshot=bootstrap(token);expect(snapshot.admin.canManageSettings).toBe(false);expect(snapshot.admin.settings.realms.map(r=>r.id)).toEqual(['1']);expect(call('GET','/characters?realm=1&q=4',undefined,token).body[0].id).toBe('4');
  expect(command(token,{operation:'SaveSettings',settings:snapshot.admin.settings}).status).toBe(403);
  expect(call('POST','/quotes',{kind:'admin-character',realmId:'2',characterId:character.guid,adminAction:{action:'rename',reason:'Cross-realm rejection'}},token).status).toBe(403);
  control({action:'gm',name,realm:1,enabled:false});expect(command(token,{operation:'CharacterAction'}).status).toBe(401);
@@ -48,21 +48,18 @@ test('NativeSoapProbeUsesSavedRealmConnection',()=>{
  const result=call('POST','/realms/check',{realms:settings.realms.filter(r=>r.id==='1')},token);expect(result.status).toBe(200);expect(result.body).toMatchObject({nativeConnections:true,realms:[{id:'1',online:true}]});
 });
 
-test('NativeCharacterFlagsUseFrozenPreviewAndIdempotentReceipts',()=>{
- const token=access();expect(quote(token,'rename',{actionOptions:{reason:''}}).status).toBe(400);
- const preview=quote(token,'rename');expect(preview.status).toBe(200);expect(preview.body.target).toBe(character.name);
- const request={requestId:crypto.randomUUID(),operation:'CharacterAction',quoteId:preview.body.id,realmId:'1',value:'kick',characterId:'4',reason:'Forged target must be ignored'};
- const result=call('POST','/commands',request,token);expect(result.status).toBe(200);
- const facts=control({action:'charfacts',name,guid:character.guid});expect(Number(facts.at_login)&1).toBe(1);
- expect(call('POST','/commands',request,token).status).toBe(200);expect(call('POST','/commands',{...request,value:'level'},token).status).toBe(409);
- const operations=bootstrap(token).admin.operations.filter(o=>o.requestId.endsWith(':'+request.requestId));expect(operations).toHaveLength(1);expect(operations[0]).toMatchObject({characterId:character.guid,status:'succeeded',reason:'Portal admin regression fixture'});
-});
-
 test('NativeLevelAndUnstuckChangeOnlyTheSelectedDisposableCharacter',()=>{
  const token=access();const level=quote(token,'level',{actionOptions:{level:60}});expect(level.status).toBe(200);
  expect(command(token,{operation:'CharacterAction',quoteId:level.body.id}).status).toBe(200);expect(control({action:'charfacts',name,guid:character.guid}).level).toBe('60');
  const unstuck=quote(token,'unstuck');expect(unstuck.status).toBe(200);const result=command(token,{operation:'CharacterAction',quoteId:unstuck.body.id});expect(result.status).toBe(200);
  const facts=control({action:'charfacts',name,guid:character.guid}),home=facts.homebind[0];expect(facts.map).toBe(home.mapId);for(const [a,b] of [['position_x','posX'],['position_y','posY'],['position_z','posZ']])expect(Number(facts[a])).toBeCloseTo(Number(home[b]),2);
+});
+
+test('NativeUnstuckWithoutHomebindUsesTheStartingCapital',()=>{
+ const token=access(),destination=control({action:'removehome',name,guid:character.guid});
+ const preview=quote(token,'unstuck');expect(preview.status).toBe(200);expect(preview.body.details).toContain('Stormwind');
+ const result=command(token,{operation:'CharacterAction',quoteId:preview.body.id});expect(result.status).toBe(200);
+ const facts=control({action:'charfacts',name,guid:character.guid});expect(facts.map).toBe(destination.map);for(const field of ['position_x','position_y','position_z'])expect(Number(facts[field])).toBeCloseTo(Number(destination[field]),2);
 });
 
 test('NativeFastForwardPreviewApplyAndPrepareReturnTrackableNativeJobs',()=>{
@@ -73,6 +70,18 @@ test('NativeFastForwardPreviewApplyAndPrepareReturnTrackableNativeJobs',()=>{
  const check=command(token,{operation:'ResolveOrder',value:operation.requestId});expect(check.status).toBe(200);expect(check.body.snapshot.admin.operations.find(o=>o.requestId===operation.requestId).status).not.toBe('unknown');
  const reservation=quote(token,'ff',{actionOptions:{targetAccount:name},request:{characterId:null,fastForward:{...profile,mode:'prepare',classKey:'priest',spec:'Holy',level:80,gear:'pre-raid'}}});expect(reservation.status).toBe(200);
  const reserved=command(token,{operation:'CharacterAction',quoteId:reservation.body.id});expect(reserved.status).toBe(200);expect(reserved.body.snapshot.admin.operations[0].status).toBe('reserved');
+});
+
+test('NativeCharacterFlagsUseFrozenPreviewAndIdempotentReceipts',()=>{
+ const token=access();expect(quote(token,'rename',{actionOptions:{reason:''}}).status).toBe(400);
+ const before=control({action:'charfacts',name,guid:character.guid});expect(Number(before.at_login)&8).toBe(0);const stale=quote(token,'rename');expect(stale.status).toBe(200);const preview=quote(token,'customize');expect(preview.status).toBe(200);expect(preview.body.target).toBe(character.name);
+ const request={requestId:crypto.randomUUID(),operation:'CharacterAction',quoteId:preview.body.id,realmId:'1',value:'kick',characterId:'4',reason:'Forged target must be ignored'};
+ const result=call('POST','/commands',request,token);expect(result.status).toBe(200);
+ const facts=control({action:'charfacts',name,guid:character.guid});expect(Number(facts.at_login)&8).toBe(8);
+ expect(command(token,{operation:'CharacterAction',quoteId:stale.body.id}).status).toBe(409);
+ for(const [action,flag] of [['rename',1],['race',128],['faction',64]]){const next=quote(token,action);expect(next.status).toBe(200);expect(command(token,{operation:'CharacterAction',quoteId:next.body.id}).status).toBe(200);expect(Number(control({action:'charfacts',name,guid:character.guid}).at_login)&flag).toBe(flag);}
+ expect(call('POST','/commands',request,token).status).toBe(200);expect(call('POST','/commands',{...request,requestId:crypto.randomUUID()},token).status).toBe(409);expect(call('POST','/commands',{...request,value:'level'},token).status).toBe(409);
+ const operations=bootstrap(token).admin.operations.filter(o=>o.requestId.endsWith(':'+request.requestId));expect(operations).toHaveLength(1);expect(operations[0]).toMatchObject({characterId:character.guid,status:'succeeded',reason:'Portal admin regression fixture'});
 });
 
 test('NativeArmoryBotClassificationCoversListRankSearchAndDirectDetail',()=>{
@@ -91,7 +100,7 @@ test('NativeAdminUiOffersScopedSettingsPreviewAndOperationHistory',async({page})
  await page.getByLabel('Adminisztrátori indok').fill('UI preview only; no native change');await page.getByRole('button',{name:'Művelet ellenőrzése',exact:true}).click();await expect(page.getByRole('button',{name:'Művelet végrehajtása',exact:true})).toBeVisible();
  await page.screenshot({path:'artifacts/admin-character-preview.png',fullPage:true});
  for(const width of [320,390]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);}
- await page.screenshot({path:'artifacts/admin-character-preview-mobile.png',fullPage:true});await page.setViewportSize({width:1440,height:1000});
+ await page.screenshot({path:'artifacts/admin-character-preview-mobile.png',fullPage:true});await page.getByRole('button',{name:'Menü',exact:true}).click();await expect(page.getByRole('navigation',{name:'Admin navigáció'})).toBeVisible();await page.getByRole('button',{name:'Menü',exact:true}).click();await page.getByRole('combobox',{name:'Realm',exact:true}).selectOption('2');await expect(page.locator('.character-target')).toHaveCount(0);await expect(page.locator('.preview')).toHaveCount(0);await expect(page.getByRole('button',{name:'Művelet ellenőrzése',exact:true})).toBeDisabled();await page.getByRole('combobox',{name:'Realm',exact:true}).selectOption('1');await page.setViewportSize({width:1440,height:1000});
  for(const route of ['services','pricing','commerce','payments','realms','rewards','appearance','accounts','operations']){await page.goto('/admin/'+route);await expect(page.locator('.portal[data-ready=true]')).toBeVisible();await expect(page.getByRole('heading',{level:1})).toBeVisible();await expect(page.locator('.error-boundary')).toHaveCount(0);await page.screenshot({path:'artifacts/admin-'+route+'.png',fullPage:true});}
 });
 
@@ -101,11 +110,14 @@ test('NativePublicUiShowsPortalIdentityRealMediaAndNoImplementationBanners',asyn
  for(const route of ['/','/status','/armory','/armory/1/4']){await page.goto(route);await expect(page.locator('.portal[data-ready=true]')).toBeVisible();await expect(page.locator('.portal')).not.toContainText(/RealmPortal\.Function|SOAP|SQL|HELYI médiacsomag|natív projekció/);}
  await expect(page.locator('.model-preview')).toHaveAttribute('data-model-state','ready',{timeout:45000});await expect.poll(()=>page.locator('img[data-media-icon=true]').count(),{timeout:30000}).toBeGreaterThan(10);
  await page.mouse.move(0,0);await page.screenshot({path:'artifacts/admin-armory-real-media.png',fullPage:true});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:'artifacts/admin-armory-real-media-mobile.png',fullPage:true});
+ await page.setViewportSize({width:1440,height:1000});await page.getByRole('link',{name:/Glorenzelg/}).click();await expect(page.locator('.model-preview')).toHaveAttribute('data-model-state','ready',{timeout:45000});await page.mouse.move(0,0);await page.screenshot({path:'artifacts/admin-item-real-media.png',fullPage:true});
  expect(errors).toEqual([]);expect(missing).toEqual([]);
 });
 
-test('NativeAdminJournalSurvivesFunctionsRestart',async()=>{
+test('NativeAdminJournalSurvivesFunctionsRestart',async({page})=>{
+ await login(page);await page.goto('/admin/characters');await expect(page.locator('.portal[data-ready=true]')).toBeVisible();
  const before=bootstrap(access()).admin;expect(control({action:'restart-functions'}).restarted).toBe(true);
  await expect.poll(()=>{try{return call('GET','/runtime').status;}catch{return 0;}},{timeout:60000}).toBe(200);
+ await page.getByRole('combobox',{name:/Karakter keresése/}).fill(character.name+'x');await expect(page.getByRole('alert')).toHaveText('A karakterkeresés nem érhető el. Próbáld újra.');await expect(page.locator('.error-boundary')).toHaveCount(0);
  const after=bootstrap(access()).admin;expect(after.settings).toEqual(before.settings);expect(after.operations).toEqual(before.operations);expect(after.audit).toEqual(before.audit);
 });

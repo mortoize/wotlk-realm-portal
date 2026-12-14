@@ -142,7 +142,8 @@ public sealed partial class NativeBackend
             var realm=await AdminRealm(actor,original.RealmId,token);var reply=await Soap(realm,"ff status --request-id "+NativeAdminCommands.RequestKey(original.NativeJobId)+" --format json",token);using var json=FastForwardReply(reply,true);
             var root=json.RootElement.TryGetProperty("job",out var job)?job:json.RootElement;
             var status=root.TryGetProperty("status",out var nativeStatus)?nativeStatus.GetString()??original.Status:original.Status;
-            var message=status is "completed" or "complete"?"A FastForward művelet befejeződött.":status is "cancelled" or "failed"?"A FastForward művelet nem teljesült.":"A FastForward feldolgozása még folyamatban van.";
+            if(status is not ("reserved" or "queued" or "applying" or "relocating" or "completed" or "failed" or "cancelled" or "expired"))status="unknown";
+            var message=status=="unknown"?"A művelet eredménye ellenőrzést igényel; ne indítsd új azonosítóval.":status is "completed" or "complete"?"A FastForward művelet befejeződött.":status is "cancelled" or "failed"?"A FastForward művelet nem teljesült.":"A FastForward feldolgozása még folyamatban van.";
             await portalState.Update(doc=>doc.Receipts[operationKey]=original with{Status=status,Message=message},token);return new(message,await GetSnapshotAsync(actor,token));
         }
         if(request.Operation is DemoOperation.SaveSettings or DemoOperation.ValidateTheme or DemoOperation.ActivateTheme or DemoOperation.SaveSupportNote)
@@ -178,14 +179,15 @@ public sealed partial class NativeBackend
             var command=action.Action=="ff"?NativeAdminCommands.FastForward(current?.Name??preview.TargetAccount,preview.Quote.Request.FastForward!,false,jobId!):NativeAdminCommands.Action(action.Action,current!.Name,action.Level,action.Action=="unstuck"&&current.Homebind is null?Capital(current.Capital):null);
             var receipt=new NativeReceipt(actor.AccountId,request.RequestId,hash,preview.Quote.RealmId,current?.Id,preview.Quote.Name,action.Reason,"unknown","A művelet eredménye ellenőrzést igényel; ne indítsd új azonosítóval.",time.GetUtcNow(),jobId);
             await portalState.Update(doc=>doc.Receipts[key]=receipt,token);
+            previews.TryRemove(preview.Quote.Id,out _);
             try
             {
                 var response=await Soap(realmTarget,command,token);var status="succeeded";var message="A realm elfogadta a műveletet.";
                 if(action.Action=="ff"){using var json=FastForwardReply(response);status=json.RootElement.TryGetProperty("status",out var nativeState)?nativeState.GetString()??"queued":"queued";message=status is "completed" or "complete"?"A FastForward művelet befejeződött.":"A FastForward kérés rögzítve. Az állapot a műveleti naplóban követhető.";}
                 receipt=receipt with{Status=status,Message=message};
             }
-            catch(DemoException e){receipt=receipt with{Status="failed",Message=e.Message};}
-            catch(Exception e)when(e is HttpRequestException or TaskCanceledException){/* Preserve uncertain outcome; never resend an unsafe command. */}
+            catch(DemoException e)when(e.StatusCode<500){receipt=receipt with{Status="failed",Message=e.Message};}
+            catch(Exception e)when(e is HttpRequestException or TaskCanceledException or JsonException or System.Xml.XmlException or DemoException){/* Preserve uncertain outcome; never resend an unsafe command. */}
             await portalState.Update(doc=>{doc.Receipts[key]=receipt;doc.Audit.Add(new(receipt.RealmId,new(actor.Name,receipt.Action,receipt.Reason,receipt.Message,time.GetUtcNow())));},CancellationToken.None);
             return new(receipt.Message,await GetSnapshotAsync(actor,token));
         }

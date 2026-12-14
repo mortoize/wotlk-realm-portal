@@ -65,8 +65,8 @@ public sealed partial class NativeBackend
         if(query.Trim().Length<2&&!uint.TryParse(query.Trim(),out _))return [];if(query.Length>80)throw new DemoException("Érvénytelen karakterkeresés.");
         if(realmId!="all"&&!allowed.Any(r=>r.Id.ToString(CultureInfo.InvariantCulture)==realmId))throw new DemoException("Ehhez a realmhez nincs adminjog.",403);
         var result=new List<CharacterInfo>();foreach(var realm in allowed.Where(r=>realmId=="all"||r.Id.ToString(CultureInfo.InvariantCulture)==realmId))
-        {var rows=await Characters(realm,$" AND (c.name LIKE @search OR CAST(c.guid AS CHAR)=@exact OR c.account IN (SELECT id FROM {auth}.account WHERE username LIKE @search OR CAST(id AS CHAR)=@exact))","c.name,c.guid",12,p=>{p.AddWithValue("@search","%"+query.Trim()+"%");p.AddWithValue("@exact",query.Trim());},token);result.AddRange(rows.Select(c=>c.Private));}
-        return result.OrderBy(c=>c.Name,StringComparer.OrdinalIgnoreCase).ThenBy(c=>c.Id,StringComparer.Ordinal).Take(12).ToArray();
+        {var rows=await Characters(realm,$" AND (c.name LIKE @search OR CAST(c.guid AS CHAR)=@exact OR c.account IN (SELECT id FROM {auth}.account WHERE username LIKE @search OR CAST(id AS CHAR)=@exact))","(CAST(c.guid AS CHAR)=@exact) DESC,c.name,c.guid",12,p=>{p.AddWithValue("@search","%"+query.Trim()+"%");p.AddWithValue("@exact",query.Trim());},token);result.AddRange(rows.Select(c=>c.Private));}
+        return result.OrderByDescending(c=>c.Id==query.Trim()).ThenBy(c=>c.Name,StringComparer.OrdinalIgnoreCase).ThenBy(c=>c.Id,StringComparer.Ordinal).Take(12).ToArray();
     }
     private static void ValidateArmory(ArmoryQuery q)
     {

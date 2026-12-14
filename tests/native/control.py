@@ -101,11 +101,20 @@ else:
  elif action=='clone':
   import secrets,string
   char_name='Rpt'+''.join(secrets.choice(string.ascii_lowercase) for _ in range(9))
-  soap('pdump copy Mortoize '+name+' '+char_name)
-  char=rows("SELECT guid,name,level,at_login FROM acore_characters_0.characters WHERE account="+str(account_id)+" AND name='"+char_name+"';");assert len(char)==1;print(json.dumps(char[0]));raise SystemExit(0)
+  reply=soap('pdump copy Mortoize '+name+' '+char_name)
+  import time
+  for _ in range(20):
+   char=rows("SELECT guid,name,level,at_login FROM acore_characters_0.characters WHERE account="+str(account_id)+" AND name='"+char_name+"';")
+   if char:break
+   time.sleep(.25)
+  char=rows("SELECT guid,name,level,at_login FROM acore_characters_0.characters WHERE account="+str(account_id)+" AND name='"+char_name+"';");assert len(char)==1,reply;print(json.dumps(char[0]));raise SystemExit(0)
  elif action=='charfacts':
   guid=int(data['guid']);char=rows('SELECT guid,name,account,level,at_login,map,position_x,position_y,position_z FROM acore_characters_0.characters WHERE guid='+str(guid)+';');assert len(char)==1 and int(char[0]['account'])==account_id
   char[0]['homebind']=rows('SELECT mapId,posX,posY,posZ FROM acore_characters_0.character_homebind WHERE guid='+str(guid)+';');print(json.dumps(char[0]));raise SystemExit(0)
+ elif action=='removehome':
+  guid=int(data['guid']);assert rows('SELECT account FROM acore_characters_0.characters WHERE guid='+str(guid)+';')[0]['account']==str(account_id)
+  rows('DELETE FROM acore_characters_0.character_homebind WHERE guid='+str(guid)+';')
+  print(json.dumps(rows("SELECT map,position_x,position_y,position_z FROM acore_world_0.game_tele WHERE name='Stormwind';")[0]));raise SystemExit(0)
  elif action=='bot':
   rows('DELETE FROM acore_playerbots_0.playerbots_account_type WHERE account_id='+str(account_id)+';')
   if data.get('enabled',True):rows('INSERT INTO acore_playerbots_0.playerbots_account_type(account_id,account_type) VALUES('+str(account_id)+',1);')

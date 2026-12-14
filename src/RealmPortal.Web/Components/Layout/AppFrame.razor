@@ -6,8 +6,8 @@
  @if(!Session.IsNative){<div class="draft">@L["Bemutató mód · mintaadatok"]</div>}
  @if(!RendererInfo.IsInteractive||Session.Data is null){<div class="loading"><h1>@L["Felület betöltése"]</h1><p>@L.Text(Session.Message)</p><button @onclick="Session.RefreshAsync" disabled="@Session.Busy">@L["Újrapróbálás"]</button></div>}
  else {
- <div class="shell"><aside class="sidebar"><div class="brand">@(Session.IsNative?Session.Data.Runtime?.PortalTitle??Runtime.Title:"Lady Vajs’ir")<span>@(Admin?L["Adminisztráció"]:"")</span></div><nav aria-label="@(Admin?L["Admin navigáció"]:L["Játékos navigáció"])">
- @foreach(var entry in Entries){<NavLink href="@entry.Path" Match="NavLinkMatch.All">@L[entry.Name]</NavLink>}
+ <div class="shell"><aside class="sidebar"><div class="brand">@(Session.IsNative?Session.Data.Runtime?.PortalTitle??Runtime.Title:"Lady Vajs’ir")<span>@(Admin?L["Adminisztráció"]:"")</span></div><button class="navigation-toggle" aria-controls="portal-navigation" aria-expanded="@(menuOpen?"true":"false")" @onclick="()=>menuOpen=!menuOpen">@L["Menü"]</button><nav id="portal-navigation" class="@(menuOpen?"is-open":"")" aria-label="@(Admin?L["Admin navigáció"]:L["Játékos navigáció"])">
+ @foreach(var entry in Entries){<NavLink href="@entry.Path" Match="NavLinkMatch.All" @onclick="()=>menuOpen=false">@L[entry.Name]</NavLink>}
  </nav><div class="sidebar-note">@L["Saját szerver."]<br/>@L["Saját kaland."]</div></aside><div class="workspace"><header class="topbar">
  <label>@L["Realm"]<select value="@Session.RealmId" @onchange="RealmChanged">@foreach(var realm in Session.Data.Realms){<option value="@realm.Id">@realm.Name</option>}</select></label>
  <span class="account">@Session.Data.Account.Name · WotLK account</span>
@@ -22,6 +22,7 @@
  }
 </div>
 @code {
+ private bool menuOpen;
  [Parameter] public bool Admin {get;set;}
  [Parameter] public RenderFragment? ChildContent {get;set;}
  private bool NativePath{get{var path=new Uri(Nav.Uri).AbsolutePath;return Admin?(Session.Data?.Runtime?.AdministrationEnabled==true||path is "/admin" or "/admin/characters"):path=="/account"||path.StartsWith("/characters",StringComparison.Ordinal);}}
