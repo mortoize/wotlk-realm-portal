@@ -1,0 +1,12 @@
+@page "/shop"
+@attribute [Authorize]
+@inherits PortalPage
+<PageTitle>@L["Szolgáltatások · RealmPortal"]</PageTitle>
+<PageHeading Title="@L["Szolgáltatások"]" Description="@L["Karakter LVLUP, receptek, szakmák és karakterhez kötött műveletek."]"/>
+<CharacterSelector/>
+<div class="fields"><label>@L["Szolgáltatás"]<select @bind="kind" @bind:after="Session.ClearQuote"><option value="ff">Karakter LVLUP · FastForward</option><option value="recipes">@L["Minden hiányzó recept"]</option><option value="profession">@L["Szakmahúzás minden recepttel"]</option><option value="rename">@L["Névváltoztatás"]</option><option value="customize">@L["Kinézet megváltoztatása"]</option><option value="dm">@L["Dungeon Master hozzáférés"]</option><option value="pb">@L["Playerbots hozzáférés"]</option></select></label></div>
+@if(kind=="ff"){<FastForwardForm Character="Session.Selected" AccountName="@(Session.Actor?.Name??"")" Busy="Session.Busy" OnSubmit="FastForward" OnChanged="Session.ClearQuote"/>}
+else if(kind is "recipes" or "profession"){<ProfessionForm @key="kind" Character="Session.Selected" RecipesOnly="@(kind=="recipes")" Busy="Session.Busy" OnSubmit="Profession" OnChanged="Session.ClearQuote"/>}
+else{<p class="note">@L["A natív karakterválasztó vagy modul jogosultsági folyamata még nincs bekötve. A dummy rendelési állapot végigkattintható."]</p><button class="primary" @onclick="Basic" disabled="@(Session.Selected is null||Session.Busy)">@L["Tételes ajánlat kérése"]</button>}
+<QuotePanel/>
+@code{private string kind="ff";private Task FastForward(FastForwardOptions options)=>Session.CreateQuoteAsync(new("ff",Session.RealmId,options.Mode=="prepare"?null:Session.CharacterId,FastForward:options));private Task Profession(ProfessionOptions options)=>Session.CreateQuoteAsync(new(kind,Session.RealmId,Session.CharacterId,Profession:options));private Task Basic()=>Session.CreateQuoteAsync(new(kind,Session.RealmId,Session.CharacterId));}

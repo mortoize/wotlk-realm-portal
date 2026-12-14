@@ -1,0 +1,33 @@
+@page "/status"
+@attribute [AllowAnonymous]
+@layout PublicLayout
+<PageTitle>@L["Szerverstátusz · RealmPortal"]</PageTitle>
+<h1>@L["Szerverstátusz"]</h1><p class="note">@L["A jelzések szimuláltak. Nem történik SOAP- vagy SQL-kapcsolatpróba."]</p>
+@inject IPortalBackend Backend
+@inject ILogger<Status> Logger
+@implements IDisposable
+@if(loading){<p role="status">@L["Betöltés…"]</p>}
+else if(error){<p role="alert">@L["A dummy Functions nem érhető el. Próbáld újra később."]</p>}
+else if(status is not null)
+{
+    <p class="notice">@L["Web → HTTP Functions → dummy"] · @status.Service</p>
+    <div class="table-wrap"><table><thead><tr><th>@L["Realm"]</th><th>@L["Mintaállapot"]</th><th>@L["Adatforrás"]</th></tr></thead><tbody>
+    @foreach(var realm in status.Realms){<tr><td>@realm.Name</td><td>@L[realm.Online?"Elérhető · minta":"Nem elérhető · minta"]</td><td>@status.Service · @status.Mode</td></tr>}
+    </tbody></table></div>
+}
+<button @onclick="Load" disabled="@loading">@L["Újrapróbálás"]</button>
+@code {
+    private PortalStatus? status;
+    private bool loading, error;
+    private readonly CancellationTokenSource lifetime = new();
+    protected override Task OnInitializedAsync() => Load();
+    private async Task Load()
+    {
+        loading = true; error = false; status = null;
+        try { status = await Backend.GetStatusAsync(lifetime.Token); }
+        catch (OperationCanceledException) when(lifetime.IsCancellationRequested) { }
+        catch (Exception e) when(e is HttpRequestException or TaskCanceledException or DemoException) { Logger.LogWarning(e, "Functions status unavailable"); error = true; }
+        finally { loading = false; }
+    }
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

@@ -1,0 +1,11 @@
+@page "/armory/{Realm}/{Id}"
+@attribute [AllowAnonymous]
+@layout PublicLayout
+@inject IPortalBackend Backend
+<PageTitle>@(character?.Hero.Name??L["Karakterlap"]) · Armory</PageTitle>
+<a href="/armory">← @L["Vissza az Armoryhoz"]</a>
+@if(loading){<p role="status">@L["Karakterlap betöltése…"]</p>}
+else if(error){<p role="alert">@L["Az Armory nem érhető el."]</p><button @onclick="Load">@L["Újrapróbálás"]</button>}
+else if(character is null){<h1>@L["A karakter nem található"]</h1><p>@L["Ellenőrizd a realm és karakter azonosítóját."]</p>}
+else{<CharacterSheet @key="character.Hero.Id" Character="character"/>}
+@code{[Parameter]public string Realm{get;set;}="";[Parameter]public string Id{get;set;}="";private ArmoryCharacter? character;private bool loading=true,error;protected override Task OnParametersSetAsync()=>Load();private async Task Load(){loading=true;error=false;try{character=await Backend.GetArmoryCharacterAsync(Realm,Id);}catch(Exception e)when(e is HttpRequestException or TaskCanceledException or RealmPortal.Contracts.DemoException){error=true;}finally{loading=false;}}}

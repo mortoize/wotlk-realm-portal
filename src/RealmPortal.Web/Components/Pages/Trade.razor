@@ -1,0 +1,20 @@
+@page "/trade"
+@attribute [Authorize]
+@inherits PortalPage
+<PageTitle>Trade · RealmPortal</PageTitle>
+<PageHeading Title="@L["Trade · játékospiac"]" Description="@L["Eladható Epic itemek bármely tárgyosztályból, gold és teljes karakter — SHARD-ért, játékosoktól."]"/>
+<div class="auction-bar"><span class="tag">@L["Játékospiac"]</span><span>@L["Epic item · gold · teljes karakter"]</span></div><div class="auction-filters"><label class="auction-wide">@L["Hirdetés keresése"]<input type="search" @bind="query" @bind:event="oninput" @bind:after="ClearPreview" placeholder="@L["Tárgy, karakter vagy eladó"]"/></label><label>@L["Kategória"]<select @bind="kind" @bind:after="ClearPreview"><option value="all">@L["Minden hirdetés"]</option><option value="item">@L["Epic tárgyak · minden tárgyosztály"]</option><option value="gold">Gold</option><option value="character">@L["Teljes karakterek"]</option></select></label><label>@L["Rendezés"]<select @bind="sort"><option value="name">@L["Név szerint"]</option><option value="asc">@L["Ár növekvő"]</option><option value="desc">@L["Ár csökkenő"]</option></select></label></div>
+<p class="small" role="status">@L.Format("{0} mintahirdetés",Filtered.Count) · @Session.RealmId</p><TradeTable Offers="Filtered" OnPreview="Preview"/>
+@if(selected is not null){<section class="preview"><div class="row between"><h2>@selected.Name · vételi terv</h2><button @ref="closeButton" @onclick="ClearPreview">@L["Előnézet bezárása"]</button></div><p class="note">@selected.Detail</p><dl><div><dt>@L["Eladó / csomagár"]</dt><dd>@selected.Seller · @selected.Price SHARD</dd></div><div><dt>@L["Letét"]</dt><dd>@L["Csak szimulált állapot; nincs lefoglalt natív asset"]</dd></div></dl>
+@if(selected.Manifest.Length>0){<h3 class="section">@L["A karakterrel együtt"]</h3><ul class="trade-manifest">@foreach(var line in selected.Manifest){<li>@line</li>}</ul>}
+<CharacterSelector/><p class="note">@L["Friss tulajdonjog, natív átadhatóság, letét és vevői SHARD-foglalás kell. Karakternél offline/botzár, célkapacitás, rendezett AH/COD és kétoldali elfogadás is szükséges."]</p><button class="primary" disabled="@(Session.Selected is null||Session.Busy)" @onclick="Quote">@L["Dummy vételi ajánlat"]</button></section>}
+<QuotePanel/>
+<details class="section"><summary>@L["Saját hirdetés feladása · UI-előnézet"]</summary><label>@L["Asset típusa"]<select @bind="sellKind"><option value="item">@L["Eladható Epic item"]</option><option value="gold">Gold</option><option value="character">@L["Teljes karakter"]</option></select></label><p class="note">@(sellKind=="character"?L["Minden karaktertartalom manifestje, tulajdonosi verzió, offline/botzár és függő ügyek rendezése."]:sellKind=="gold"?L["Pontos copper mennyiség és natív goldletét."]:L["Konkrét Epic tárgypéldány-GUID, kötés és natív átadhatóság."]) Valódi hirdetésfeladás/letéti adapter még nincs bekötve.</p></details>
+<p class="note">@L["A Trade nem kap Pre-ICC plafont. A teljes karakter megőrzi nem Epic és kötött saját tárgyait is. A mintavétel csak dummy rendelést és walletállapotot változtat."]</p>
+@code{
+ private string query="",kind="all",sort="name",sellKind="item";private TradeOffer? selected;private ElementReference closeButton;private bool focus;
+ private IReadOnlyList<TradeOffer> Filtered{get{var q=(Session.Data?.Offers??[]).Where(o=>o.RealmId==Session.RealmId&&(kind=="all"||o.Kind==kind)&&(o.Name+" "+o.Seller).Contains(query,StringComparison.OrdinalIgnoreCase));return(sort=="asc"?q.OrderBy(o=>BigInteger.Parse(o.Price)):sort=="desc"?q.OrderByDescending(o=>BigInteger.Parse(o.Price)):q.OrderBy(o=>o.Name)).ToArray();}}
+ private void Preview(TradeOffer offer){selected=offer;focus=true;Session.ClearQuote();}private void ClearPreview(){selected=null;Session.ClearQuote();}
+ private Task Quote()=>Session.CreateQuoteAsync(new("trade",Session.RealmId,Session.CharacterId,selected!.Id));
+ protected override async Task OnAfterRenderAsync(bool first){if(focus){focus=false;await closeButton.FocusAsync();}}
+}

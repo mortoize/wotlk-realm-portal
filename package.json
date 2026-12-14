@@ -1,0 +1,21 @@
+{
+  "name": "wotlk-realm-portal-ui-checks",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test tests/ui",
+    "test:api": "playwright test tests/api",
+    "build:client": "node scripts/build-client.mjs",
+    "check:locales": "node scripts/check-locales.mjs",
+    "pretest": "npm run check:locales && npm run build:client"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "esbuild": "0.28.2"
+  },
+  "dependencies": {
+    "@roboto_/wotlk-viewer-core": "1.1.2"
+  }
+}

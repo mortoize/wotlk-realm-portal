@@ -1,0 +1,4 @@
+@inject PortalSession Session
+<label>@L[Label]<select value="@Session.CharacterId" @onchange="Changed" disabled="@(Session.OwnCharacters.Count==0)">@foreach(var c in Session.OwnCharacters){<option value="@c.Id">@c.Name · @c.Level · @CatalogRules.Classes[c.ClassKey] · @c.Spec</option>}</select></label>
+@if(Session.OwnCharacters.Count==0){<p class="note">@L["Ezen a realmen nincs mintakaraktered. Prepare csomag új karakterhez is tervezhető."]</p>}
+@code{[Parameter]public string Label{get;set;}="Célkarakter";private void Changed(ChangeEventArgs e)=>Session.SelectCharacter(e.Value?.ToString());}

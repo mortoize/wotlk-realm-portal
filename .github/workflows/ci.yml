@@ -1,0 +1,48 @@
+name: UI skeleton checks
+on:
+  push:
+    branches: [main, 'feature/**', 'fix/**']
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: skeleton-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: dotnet build RealmPortal.slnx -c Release
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: docker compose -f compose.yaml -f compose.test.yaml up --build -d --wait
+      - run: npm test
+        env:
+          BASE_URL: http://127.0.0.1:17810
+          FUNCTIONS_URL: http://127.0.0.1:17811/api/v1
+      - name: Container diagnostics
+        if: always()
+        run: |
+          mkdir -p artifacts
+          docker compose ps > artifacts/compose-status.txt
+          docker compose logs --no-color --tail=200 > artifacts/compose.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skeleton-checks
+          path: |
+            artifacts/
+            test-results/
+          retention-days: 7
+      - name: Stop isolated test services
+        if: always()
+        run: docker compose stop

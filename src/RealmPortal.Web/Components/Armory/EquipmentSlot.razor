@@ -1,0 +1,5 @@
+<div class="equipment-slot" data-slot="@Slot.Slot">
+@if(Slot.Item is {} item){<a class="item-link rarity-@item.Quality" href="@("/items/"+item.Id)" aria-describedby="@("tip-"+Id)"><ItemIcon AppearanceItemId="item.AppearanceItemId" Category="@Icon(item.Icon)"/><span><small>@L[Slot.Name]</small><strong>@item.Name</strong><small>iLvl @item.ItemLevel · @L["Item részletei"]</small></span></a><div class="equipment-tooltip" id="@("tip-"+Id)"><ItemTooltip Item="item"/></div>}
+else{<div class="empty-slot"><span class="empty-slot-icon" aria-hidden="true">—</span><span>@L[Slot.Name]<small>@L["Üres felszereléshely"]</small></span></div>}
+</div>
+@code{[Parameter,EditorRequired]public EquipmentSlotInfo Slot{get;set;}=default!;private readonly string Id=Guid.NewGuid().ToString("N");private static string Icon(string category)=>category is "weapon" or "shield" or "jewelry"?category:"armor";}

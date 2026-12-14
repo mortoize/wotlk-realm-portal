@@ -1,0 +1,4 @@
+services:
+  functions:
+    ports:
+      - "127.0.0.1:17811:8080"

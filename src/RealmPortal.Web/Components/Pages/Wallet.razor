@@ -1,0 +1,9 @@
+@page "/wallet"
+@attribute [Authorize]
+@inherits PortalPage
+<PageTitle>@L["Pénztárca · RealmPortal"]</PageTitle>
+<PageHeading Title="@L["Pénztárca"]" Description="A WotLK accountod SHARD-egyenlege; realmváltáskor megmarad."/>
+@if(Session.Data is {} data){<div class="summary-grid"><div>@L["Elérhető"]<strong>@Session.Format(data.Wallet.Available) SHARD</strong></div><div>@L["Foglalt"]<strong>@Session.Format(data.Wallet.Held) SHARD</strong></div><div>@L["Összesen"]<strong>@Session.Format(data.Wallet.Total) SHARD</strong></div></div>
+<section class="section"><h2>@L["Dummy feltöltés"]</h2><p class="note">@L["Tetszőleges pozitív egész SHARD; valódi vásárlás, fizetési adat és bankkártya nélkül. PayPal és a további providerek még nincsenek bekötve."]</p><EditForm Model="model" OnValidSubmit="TopUp" FormName="dummy-topup"><DataAnnotationsValidator/><div class="fields"><label>@L["SHARD mennyisége"]<InputText @bind-Value="model.Amount" inputmode="numeric"/></label><ValidationMessage For="()=>model.Amount"/><button type="submit" class="primary" disabled="@(Session.Busy||done)">@(done?L["Jóváírva"]:L["SHARD hozzáadása"])</button>@if(done){<button type="button" @onclick="()=>done=false">@L["Új feltöltés"]</button>}</div></EditForm></section>
+<section class="section"><h2>@L["Előzmények"]</h2>@foreach(var line in data.Ledger){<div class="ledger-row"><div><h3>@line.Label</h3><p>@line.Reference · @line.At.ToString("MM.dd HH:mm 'UTC'")</p></div><div class="ledger-amount">@Session.Format(line.Amount) SHARD</div></div>}</section>}
+@code{private AmountModel model=new();private bool done;private async Task TopUp(){if(!done)done=await Session.CommandAsync(DemoOperation.TopUp,amount:model.Amount);}private sealed class AmountModel{[System.ComponentModel.DataAnnotations.Required][System.ComponentModel.DataAnnotations.RegularExpression("^[1-9][0-9]*$",ErrorMessage="Pozitív egész számot adj meg.")]public string Amount{get;set;}="10";}}
