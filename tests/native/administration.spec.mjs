@@ -48,22 +48,22 @@ test('NativeSoapProbeUsesSavedRealmConnection',()=>{
  const result=call('POST','/realms/check',{realms:settings.realms.filter(r=>r.id==='1')},token);expect(result.status).toBe(200);expect(result.body).toMatchObject({nativeConnections:true,realms:[{id:'1',online:true}]});
 });
 
-test('NativeLevelAndUnstuckChangeOnlyTheSelectedDisposableCharacter',()=>{
+test('NativeLevelAndUnstuckChangeOnlyTheSelectedDisposableCharacter',async()=>{
  const token=access();const level=quote(token,'level',{actionOptions:{level:60}});expect(level.status).toBe(200);
- expect(command(token,{operation:'CharacterAction',quoteId:level.body.id}).status).toBe(200);expect(control({action:'charfacts',name,guid:character.guid}).level).toBe('60');
+ expect(command(token,{operation:'CharacterAction',quoteId:level.body.id}).status).toBe(200);await expect.poll(()=>control({action:'charfacts',name,guid:character.guid}).level,{timeout:15000}).toBe('60');
  const unstuck=quote(token,'unstuck');expect(unstuck.status).toBe(200);const result=command(token,{operation:'CharacterAction',quoteId:unstuck.body.id});expect(result.status).toBe(200);
- const facts=control({action:'charfacts',name,guid:character.guid}),home=facts.homebind[0];expect(facts.map).toBe(home.mapId);for(const [a,b] of [['position_x','posX'],['position_y','posY'],['position_z','posZ']])expect(Number(facts[a])).toBeCloseTo(Number(home[b]),2);
+ const home=control({action:'charfacts',name,guid:character.guid}).homebind[0];await expect.poll(()=>control({action:'charfacts',name,guid:character.guid}).map,{timeout:15000}).toBe(home.mapId);for(const [a,b] of [['position_x','posX'],['position_y','posY'],['position_z','posZ']])await expect.poll(()=>Number(control({action:'charfacts',name,guid:character.guid})[a]),{timeout:15000}).toBeCloseTo(Number(home[b]),2);
 });
 
-test('NativeUnstuckWithoutHomebindUsesTheStartingCapital',()=>{
+test('NativeUnstuckWithoutHomebindUsesTheStartingCapital',async()=>{
  const token=access(),destination=control({action:'removehome',name,guid:character.guid});
  const preview=quote(token,'unstuck');expect(preview.status).toBe(200);expect(preview.body.details).toContain('Stormwind');
  const result=command(token,{operation:'CharacterAction',quoteId:preview.body.id});expect(result.status).toBe(200);
- const facts=control({action:'charfacts',name,guid:character.guid});expect(facts.map).toBe(destination.map);for(const field of ['position_x','position_y','position_z'])expect(Number(facts[field])).toBeCloseTo(Number(destination[field]),2);
+ await expect.poll(()=>control({action:'charfacts',name,guid:character.guid}).map,{timeout:15000}).toBe(destination.map);for(const field of ['position_x','position_y','position_z'])await expect.poll(()=>Number(control({action:'charfacts',name,guid:character.guid})[field]),{timeout:15000}).toBeCloseTo(Number(destination[field]),2);
 });
 
-test('NativeFastForwardPreviewApplyAndPrepareReturnTrackableNativeJobs',()=>{
- const token=access(),profile={mode:'apply',classKey:'death-knight',level:70,gear:'normal',spec:'Frost'};
+test('NativeFastForwardPreviewApplyAndPrepareReturnTrackableNativeJobs',async()=>{
+ const token=access();const setup=quote(token,'level',{actionOptions:{level:60}});expect(setup.status).toBe(200);expect(command(token,{operation:'CharacterAction',quoteId:setup.body.id}).status).toBe(200);await expect.poll(()=>control({action:'charfacts',name,guid:character.guid}).level,{timeout:15000}).toBe('60');const profile={mode:'apply',classKey:'death-knight',level:70,gear:'normal',spec:'Frost'};
  const preview=quote(token,'ff',{request:{fastForward:profile}});expect(preview.status).toBe(200);expect(preview.body.details.some(s=>s.includes('Frost'))).toBe(true);
  const result=command(token,{operation:'CharacterAction',quoteId:preview.body.id});expect(result.status).toBe(200);
  let operation=result.body.snapshot.admin.operations[0];expect(operation.nativeJobId).toMatch(/^portal-[A-F0-9]{40}$/);expect(['queued','applying','relocating','completed']).toContain(operation.status);
@@ -72,16 +72,16 @@ test('NativeFastForwardPreviewApplyAndPrepareReturnTrackableNativeJobs',()=>{
  const reserved=command(token,{operation:'CharacterAction',quoteId:reservation.body.id});expect(reserved.status).toBe(200);expect(reserved.body.snapshot.admin.operations[0].status).toBe('reserved');
 });
 
-test('NativeCharacterFlagsUseFrozenPreviewAndIdempotentReceipts',()=>{
+test('NativeCharacterFlagsUseFrozenPreviewAndIdempotentReceipts',async()=>{
  const token=access();expect(quote(token,'rename',{actionOptions:{reason:''}}).status).toBe(400);
  const before=control({action:'charfacts',name,guid:character.guid});expect(Number(before.at_login)&8).toBe(0);const stale=quote(token,'rename');expect(stale.status).toBe(200);const preview=quote(token,'customize');expect(preview.status).toBe(200);expect(preview.body.target).toBe(character.name);
  const request={requestId:crypto.randomUUID(),operation:'CharacterAction',quoteId:preview.body.id,realmId:'1',value:'kick',characterId:'4',reason:'Forged target must be ignored'};
  const result=call('POST','/commands',request,token);expect(result.status).toBe(200);
- const facts=control({action:'charfacts',name,guid:character.guid});expect(Number(facts.at_login)&8).toBe(8);
+ await expect.poll(()=>Number(control({action:'charfacts',name,guid:character.guid}).at_login)&8,{timeout:15000}).toBe(8);
  expect(command(token,{operation:'CharacterAction',quoteId:stale.body.id}).status).toBe(409);
- for(const [action,flag] of [['rename',1],['race',128],['faction',64]]){const next=quote(token,action);expect(next.status).toBe(200);expect(command(token,{operation:'CharacterAction',quoteId:next.body.id}).status).toBe(200);expect(Number(control({action:'charfacts',name,guid:character.guid}).at_login)&flag).toBe(flag);}
+ for(const [action,flag] of [['rename',1],['race',128],['faction',64]]){const next=quote(token,action);expect(next.status).toBe(200);expect(command(token,{operation:'CharacterAction',quoteId:next.body.id}).status).toBe(200);await expect.poll(()=>Number(control({action:'charfacts',name,guid:character.guid}).at_login)&flag,{timeout:15000}).toBe(flag);}
  expect(call('POST','/commands',request,token).status).toBe(200);expect(call('POST','/commands',{...request,requestId:crypto.randomUUID()},token).status).toBe(409);expect(call('POST','/commands',{...request,value:'level'},token).status).toBe(409);
- const operations=bootstrap(token).admin.operations.filter(o=>o.requestId.endsWith(':'+request.requestId));expect(operations).toHaveLength(1);expect(operations[0]).toMatchObject({characterId:character.guid,status:'succeeded',reason:'Portal admin regression fixture'});
+ const operations=bootstrap(token).admin.operations.filter(o=>o.requestId.endsWith(':'+request.requestId));expect(operations).toHaveLength(1);expect(operations[0]).toMatchObject({characterId:character.guid,status:'accepted',reason:'Portal admin regression fixture'});
 });
 
 test('NativeArmoryBotClassificationCoversListRankSearchAndDirectDetail',()=>{
@@ -101,7 +101,7 @@ test('NativeAdminUiOffersScopedSettingsPreviewAndOperationHistory',async({page})
  await page.screenshot({path:'artifacts/admin-character-preview.png',fullPage:true});
  for(const width of [320,390]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);}
  await page.screenshot({path:'artifacts/admin-character-preview-mobile.png',fullPage:true});await page.getByRole('button',{name:'Menü',exact:true}).click();await expect(page.getByRole('navigation',{name:'Admin navigáció'})).toBeVisible();await page.getByRole('button',{name:'Menü',exact:true}).click();await page.getByRole('combobox',{name:'Realm',exact:true}).selectOption('2');await expect(page.locator('.character-target')).toHaveCount(0);await expect(page.locator('.preview')).toHaveCount(0);await expect(page.getByRole('button',{name:'Művelet ellenőrzése',exact:true})).toBeDisabled();await page.getByRole('combobox',{name:'Realm',exact:true}).selectOption('1');await page.setViewportSize({width:1440,height:1000});
- for(const route of ['services','pricing','commerce','payments','realms','rewards','appearance','accounts','operations']){await page.goto('/admin/'+route);await expect(page.locator('.portal[data-ready=true]')).toBeVisible();await expect(page.getByRole('heading',{level:1})).toBeVisible();await expect(page.locator('.error-boundary')).toHaveCount(0);await page.screenshot({path:'artifacts/admin-'+route+'.png',fullPage:true});}
+ for(const route of ['services','pricing','commerce','payments','realms','rewards','appearance','accounts','operations']){await page.goto('/admin/'+route);await expect(page.locator('.portal[data-ready=true]')).toBeVisible();await expect(page.getByRole('heading',{level:1})).toBeVisible();await expect(page.locator('.error-boundary')).toHaveCount(0);await page.screenshot({path:'artifacts/admin-'+route+'.png',fullPage:true});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:'artifacts/admin-'+route+'-mobile.png',fullPage:true});await page.setViewportSize({width:1440,height:1000});}
 });
 
 test('NativePublicUiShowsPortalIdentityRealMediaAndNoImplementationBanners',async({page})=>{

@@ -182,7 +182,7 @@ public sealed partial class NativeBackend
             previews.TryRemove(preview.Quote.Id,out _);
             try
             {
-                var response=await Soap(realmTarget,command,token);var status="succeeded";var message="A realm elfogadta a műveletet.";
+                var response=await Soap(realmTarget,command,token);var status="accepted";var message="A realm elfogadta a műveletet.";
                 if(action.Action=="ff"){using var json=FastForwardReply(response);status=json.RootElement.TryGetProperty("status",out var nativeState)?nativeState.GetString()??"queued":"queued";message=status is "completed" or "complete"?"A FastForward művelet befejeződött.":"A FastForward kérés rögzítve. Az állapot a műveleti naplóban követhető.";}
                 receipt=receipt with{Status=status,Message=message};
             }

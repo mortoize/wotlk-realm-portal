@@ -15,5 +15,5 @@ else
 }
 @code {
  private Task<bool> Check(string key)=>Session.CommandAsync(DemoOperation.ResolveOrder,value:key);
- private static string State(string value)=>value switch{"succeeded" or "completed"=>"Teljesült","failed"=>"Sikertelen","cancelled"=>"Megszakítva","expired"=>"Lejárt","reserved"=>"Új karakterre vár","queued"=>"Várakozik","applying" or "relocating"=>"Feldolgozás alatt",_=>"Ellenőrzést igényel"};
+ private static string State(string value)=>value switch{"accepted"=>"Elfogadva a realmen","succeeded" or "completed"=>"Teljesült","failed"=>"Sikertelen","cancelled"=>"Megszakítva","expired"=>"Lejárt","reserved"=>"Új karakterre vár","queued"=>"Várakozik","applying" or "relocating"=>"Feldolgozás alatt",_=>"Ellenőrzést igényel"};
 }
