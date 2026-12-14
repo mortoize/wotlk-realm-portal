@@ -7,6 +7,7 @@ public sealed class PortalSession(IPortalBackend backend, ILogger<PortalSession>
 {
     public PortalSnapshot? Data { get; private set; }
     public PortalActor? Actor { get; private set; }
+    public bool IsNative=>Data?.Runtime?.NativeConnections==true||Actor?.SessionToken is not null;
     public string RealmId { get; private set; } = "lady";
     public string? CharacterId { get; private set; }
     public string Theme { get; set; } = "dalaran";
@@ -23,10 +24,10 @@ public sealed class PortalSession(IPortalBackend backend, ILogger<PortalSession>
     {
         if (Actor is not null) return;
         if (user.Identity?.IsAuthenticated != true) return;
-        Actor = new("family-auth", user.FindFirstValue("AccountId") ?? "101", user.Identity.Name ?? "TESTACCOUNT", user.IsInRole("Admin")); await RefreshAsync();
+        Actor = new(user.FindFirstValue("AuthDomainId")??"", user.FindFirstValue("AccountId") ?? "", user.Identity.Name ?? "", user.IsInRole("Admin"),user.FindFirstValue("BackendSession")); await RefreshAsync();
     }
     private void Update(PortalSnapshot snapshot) { if (Data is null) Theme = snapshot.DefaultTheme; Data = snapshot; if (!snapshot.Realms.Any(r => r.Id == RealmId)) RealmId = snapshot.Realms.FirstOrDefault()?.Id ?? "lady"; if (!snapshot.Characters.Any(c => c.Id == CharacterId && c.RealmId == RealmId)) CharacterId = snapshot.Characters.FirstOrDefault(c => c.RealmId == RealmId)?.Id; }
-    public async Task RefreshAsync() { if (Actor is null || Busy) return; Busy = true; try { Update(await backend.GetSnapshotAsync(Actor)); Error = false; Message = ""; } catch (Exception e) when (e is HttpRequestException or TaskCanceledException or DemoException) { logger.LogWarning(e, "Functions snapshot unavailable"); Error = true; Message = "A dummy Functions nem érhető el. Próbáld újra később."; } finally { Busy = false; Changed?.Invoke(); } }
+    public async Task RefreshAsync() { if (Actor is null || Busy) return; Busy = true; try { Update(await backend.GetSnapshotAsync(Actor)); Error = false; Message = ""; } catch (Exception e) when (e is HttpRequestException or TaskCanceledException or DemoException) { logger.LogWarning(e, "Functions snapshot unavailable"); Error = true; Message = Actor.SessionToken is not null?"A Functions vagy a WotLK adatbázis nem érhető el. Próbáld újra később.":"A dummy Functions nem érhető el. Próbáld újra később."; if(e is DemoException{StatusCode:401 or 403})Data=null; } finally { Busy = false; Changed?.Invoke(); } }
     public void SelectRealm(string realm) { if (Data?.Realms.Any(r => r.Id == realm) != true) return; RealmId = realm; CharacterId = Data.Characters.FirstOrDefault(c => c.RealmId == realm)?.Id; Quote = null; Changed?.Invoke(); }
     public void SelectCharacter(string? id) { if (Data?.Characters.Any(c => c.Id == id && c.RealmId == RealmId) != true) return; CharacterId = id; Quote = null; Changed?.Invoke(); }
     public void ClearQuote() { Quote = null; Changed?.Invoke(); }

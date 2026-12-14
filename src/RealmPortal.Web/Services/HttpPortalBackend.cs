@@ -10,6 +10,7 @@ public sealed class HttpPortalBackend(HttpClient http, IConfiguration config) : 
     {
         using var request = new HttpRequestMessage(payload is null ? HttpMethod.Get : HttpMethod.Post, route);
         request.Headers.Add("X-Portal-Service-Key", config["Backend:ServiceKey"] ?? "local-ui-skeleton-only");
+        if(actor?.SessionToken is {} access)request.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",access);
         if (actor is not null) { request.Headers.Add("X-Demo-Account", actor.AccountId); request.Headers.Add("X-Demo-Role", actor.IsAdmin ? "admin" : "player"); }
         if (payload is not null) request.Content = new StringContent(JsonSerializer.Serialize(payload, payload.GetType(), Json), System.Text.Encoding.UTF8, "application/json");
         using var response = await http.SendAsync(request, token);
@@ -24,6 +25,10 @@ public sealed class HttpPortalBackend(HttpClient http, IConfiguration config) : 
         try { return await response.Content.ReadFromJsonAsync<T>(Json, token) ?? throw new HttpRequestException("Empty Functions response."); }
         catch (JsonException e) { throw new HttpRequestException("Invalid Functions response.", e); }
     }
+    public Task<PortalRuntime> GetRuntimeAsync(CancellationToken t=default)=>Send<PortalRuntime>("v1/runtime",token:t);
+    public Task<RegistrationResult> RegisterAsync(RegistrationRequest q,CancellationToken t=default)=>Send<RegistrationResult>("v1/auth/register",payload:q,token:t);
+    public Task<PortalActor> GetSessionAsync(PortalActor a,CancellationToken t=default)=>Send<PortalActor>("v1/auth/session",a,token:t);
+    public async Task RevokeSessionAsync(PortalActor a,CancellationToken t=default)=>_ = await Send<JsonElement>("v1/auth/logout",a,new{},t);
     public Task<DemoLoginResponse> AuthenticateAsync(DemoLoginRequest q, CancellationToken t = default) => Send<DemoLoginResponse>("v1/auth/demo-login", payload: q, token: t);
     public Task<PortalStatus> GetStatusAsync(CancellationToken t = default) => Send<PortalStatus>("v1/status", token: t);
     public Task<RealmProbeResult> ProbeRealmsAsync(PortalActor a, RealmProbeRequest q, CancellationToken t = default) => Send<RealmProbeResult>("v1/realms/check", a, q, t);

@@ -22,6 +22,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: dotnet build RealmPortal.slnx -c Release
+      - run: dotnet test tests/RealmPortal.Native.Tests/RealmPortal.Native.Tests.csproj -c Release --no-build --logger trx --results-directory artifacts/native-unit
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: docker compose -f compose.yaml -f compose.test.yaml up --build -d --wait

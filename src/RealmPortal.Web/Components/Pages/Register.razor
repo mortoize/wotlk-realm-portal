@@ -1,0 +1,27 @@
+@page "/register"
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@layout PublicLayout
+@inject PortalRuntimeState Runtime
+@inject NavigationManager Nav
+<PageTitle>@L["WotLK account regisztráció"] · RealmPortal</PageTitle>
+<section class="login"><h1>@L["WotLK account regisztráció"]</h1>
+@if(Runtime.Runtime?.RegistrationEnabled==true)
+{
+ <p class="note">@L["Ez a fiók a játékban és a portálon is használható. Nem kap GM-jogot."]</p>
+ <form method="post" action="/auth/register" data-enhance="false" class="fields"><AntiforgeryToken/>
+ <label>@L["Accountnév · 1–17 angol betű, szám vagy aláhúzás"]<input name="account" autocomplete="username" pattern="[A-Za-z0-9_]{1,17}" maxlength="17" required/></label>
+ <label>@L["Jelszó · 8–16 ASCII karakter"]<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="16" required/></label>
+ <label>@L["Jelszó újra"]<input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="16" required/></label>
+ <label>@L["E-mail-cím · nem kötelező"]<input name="email" type="email" autocomplete="email" maxlength="255"/></label>
+ <p class="note">@L["A WotLK jelszava nem különbözteti meg a kis- és nagybetűt. Megerősítő e-mailt ebben a körben nem küldünk."]</p>
+ @if(Nav.Uri.Contains("error=")){<p role="alert">@L[ErrorText]</p>}
+ <button class="primary" type="submit">@L["WotLK account létrehozása"]</button>
+ </form>
+}
+else{<p role="alert">@L[Runtime.Error?"A Functions vagy a WotLK adatbázis nem érhető el. Próbáld újra később.":"A regisztráció ebben a módban nem érhető el."]</p>}
+<p><a href="/login">@L["Vissza a belépéshez"]</a></p></section>
+@code {
+ protected override Task OnInitializedAsync()=>Runtime.LoadAsync();
+ private string ErrorText=>Nav.Uri.Contains("error=exists")?"Ez az accountnév már foglalt.":Nav.Uri.Contains("error=backend")?"A Functions vagy a WotLK adatbázis nem érhető el. Próbáld újra később.":Nav.Uri.Contains("error=disabled")?"A regisztráció ebben a módban nem érhető el.":"Ellenőrizd az accountnevet, a jelszó hosszát és egyezését, valamint az e-mail-címet.";
+}

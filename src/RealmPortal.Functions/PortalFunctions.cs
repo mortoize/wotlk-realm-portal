@@ -4,10 +4,12 @@ using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Extensions.Configuration;
 using RealmPortal.Contracts;
-using RealmPortal.Dummy;
+using RealmPortal.Native;
+using MySqlConnector;
+using Microsoft.Extensions.Logging;
 namespace RealmPortal.Functions;
 
-public sealed class PortalFunctions(DummyEngine engine, IConfiguration config)
+public sealed class PortalFunctions(IPortalBackend engine, IConfiguration config, ILogger<PortalFunctions> logger)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     [Function("PortalDummy")]
@@ -19,11 +21,17 @@ public sealed class PortalFunctions(DummyEngine engine, IConfiguration config)
             var expected = config["BackendServiceKey"] ?? "";
             if (expected.Length < 16 || !request.Headers.TryGetValues("X-Portal-Service-Key", out var keys) || !keys.Contains(expected, StringComparer.Ordinal)) return await Reply(request, new { error = "Internal service key required." }, HttpStatusCode.Unauthorized);
             var query = System.Web.HttpUtility.ParseQueryString(request.Url.Query);
+            if (request.Method == "GET" && path == "runtime") return await Reply(request, await engine.GetRuntimeAsync(token));
             if (request.Method == "GET" && path == "status") return await Reply(request, await engine.GetStatusAsync(token));
-            if (request.Method == "POST" && path == "auth/demo-login")
+            if (request.Method == "POST" && path is "auth/demo-login" or "auth/login")
             {
                 var input = await JsonSerializer.DeserializeAsync<DemoLoginRequest>(request.Body, Json, token) ?? throw new DemoException("Login payload required.");
                 return await Reply(request, await engine.AuthenticateAsync(input, token));
+            }
+            if (request.Method == "POST" && path == "auth/register")
+            {
+                var input=await JsonSerializer.DeserializeAsync<RegistrationRequest>(request.Body,Json,token)??throw new DemoException("Registration payload required.");
+                return await Reply(request,await engine.RegisterAsync(input,token),HttpStatusCode.Created);
             }
             if (request.Method == "GET" && path == "armory")
             {
@@ -33,8 +41,11 @@ public sealed class PortalFunctions(DummyEngine engine, IConfiguration config)
             if (request.Method == "GET" && path.StartsWith("armory/")) { var parts = path.Split('/'); var detail = parts.Length == 3 ? await engine.GetArmoryCharacterAsync(parts[1], parts[2], token) : null; return await Reply(request, detail is null ? new { error = "Character not found." } : (object)detail, detail is null ? HttpStatusCode.NotFound : HttpStatusCode.OK); }
             if (request.Method == "GET" && path.StartsWith("items/")) { var item = await engine.GetItemAsync(path[6..], token); return await Reply(request, item is null ? new { error = "Item not found." } : (object)item, item is null ? HttpStatusCode.NotFound : HttpStatusCode.OK); }
             string Header(string name) => request.Headers.TryGetValues(name, out var values) ? values.FirstOrDefault() ?? "" : "";
-            var id = Header("X-Demo-Account"); var role = Header("X-Demo-Role"); if (id is not ("101" or "102" or "9001") || role == "admin" && id != "9001") return await Reply(request, new { error = "Invalid demo actor." }, HttpStatusCode.Forbidden);
-            var actor = new PortalActor("family-auth", id, id == "9001" ? "SERVERADMIN" : id == "102" ? "FAMILYTEST" : "TESTACCOUNT", role == "admin");
+            PortalActor actor;
+            if(engine is NativeBackend native){var authorization=Header("Authorization");actor=await native.ResolveSessionAsync(authorization.StartsWith("Bearer ",StringComparison.Ordinal)?authorization[7..]:null,token);}
+            else {var id = Header("X-Demo-Account"); var role = Header("X-Demo-Role"); if (id is not ("101" or "102" or "9001") || role == "admin" && id != "9001") return await Reply(request, new { error = "Invalid demo actor." }, HttpStatusCode.Forbidden); actor = new PortalActor("family-auth", id, id == "9001" ? "SERVERADMIN" : id == "102" ? "FAMILYTEST" : "TESTACCOUNT", role == "admin");}
+            if(request.Method=="GET"&&path=="auth/session")return await Reply(request,await engine.GetSessionAsync(actor,token));
+            if(request.Method=="POST"&&path=="auth/logout"){await engine.RevokeSessionAsync(actor,token);return await Reply(request,new{revoked=true});}
             if (request.Method == "POST" && path == "realms/check")
             {
                 var input = await JsonSerializer.DeserializeAsync<RealmProbeRequest>(request.Body, Json, token) ?? throw new DemoException("Realm payload required.");
@@ -52,6 +63,7 @@ public sealed class PortalFunctions(DummyEngine engine, IConfiguration config)
         }
         catch (DemoException e) { return await Reply(request, new { error = e.Message }, (HttpStatusCode)e.StatusCode); }
         catch (JsonException) { return await Reply(request, new { error = "Invalid JSON payload." }, HttpStatusCode.BadRequest); }
+        catch(MySqlException e){logger.LogWarning(e,"Native database request failed");return await Reply(request,new{error="A WotLK adatbázis jelenleg nem érhető el."},HttpStatusCode.ServiceUnavailable);}
     }
     private static async Task<HttpResponseData> Reply(HttpRequestData request, object value, HttpStatusCode status = HttpStatusCode.OK) { var response = request.CreateResponse(status); response.Headers.Add("Content-Type", "application/json; charset=utf-8"); await response.WriteStringAsync(JsonSerializer.Serialize(value, Json)); return response; }
 }

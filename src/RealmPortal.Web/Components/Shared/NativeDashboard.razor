@@ -1,0 +1,4 @@
+@inherits PortalPage
+<section class="section"><h2>@L["WotLK account"]</h2><p>@Session.Data!.Account.Name</p><p class="notice">@L["Az account és a karakteradatok a WotLK szerverről érkeznek."]</p><div class="actions"><a href="/characters">@L["Karaktereim"]</a><a href="/armory">Armory</a><a href="/status">@L["Szerverstátusz"]</a></div></section>
+<section class="section"><h2>@L["Karaktereid"]</h2>@foreach(var character in Session.OwnCharacters){<CharacterRow Character="character" ReadOnly="true"/>}@if(Session.OwnCharacters.Count==0){<p class="note">@L["Ezen a realmen nincs karaktered. Új karaktert a játékban hozhatsz létre."]</p>}</section>
+<p class="note">@L["A SHARD, Store, Trade és karaktermódosító szolgáltatások még nincsenek natívan bekötve."]</p>

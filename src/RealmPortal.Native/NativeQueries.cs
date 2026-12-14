@@ -1,0 +1,84 @@
+using System.Globalization;
+using MySqlConnector;
+using RealmPortal.Contracts;
+namespace RealmPortal.Native;
+
+public sealed partial class NativeBackend
+{
+    private static readonly Dictionary<int,string> Classes=new(){{1,"warrior"},{2,"paladin"},{3,"hunter"},{4,"rogue"},{5,"priest"},{6,"death-knight"},{7,"shaman"},{8,"mage"},{9,"warlock"},{11,"druid"}};
+    private static readonly Dictionary<int,string> Races=new(){{1,"Human"},{2,"Orc"},{3,"Dwarf"},{4,"Night Elf"},{5,"Undead"},{6,"Tauren"},{7,"Gnome"},{8,"Troll"},{10,"Blood Elf"},{11,"Draenei"}};
+    private static readonly Dictionary<int,string> Professions=new(){{164,"blacksmith"},{165,"leatherworking"},{171,"alchemy"},{182,"herbalism"},{186,"mining"},{197,"tailoring"},{202,"engineering"},{333,"enchanting"},{393,"skinning"},{755,"jewelcrafting"},{773,"inscription"},{185,"cooking"},{356,"fishing"},{129,"first-aid"}};
+    private static string Faction(int race)=>race is 1 or 3 or 4 or 7 or 11?"Alliance":"Horde";
+    private NativeRealm? Realm(string id)=>options.Realms.FirstOrDefault(r=>r.Id.ToString(CultureInfo.InvariantCulture)==id);
+    private static string C(NativeRealm realm)=>NativeOptions.Identifier(realm.CharacterDatabase);
+    private static string W(NativeRealm realm)=>NativeOptions.Identifier(realm.WorldDatabase);
+    private sealed record StoredCharacter(CharacterInfo Private, ArmoryHero Hero, CharacterAppearance Appearance, string Health);
+
+    private string Projection(NativeRealm realm)
+    {
+        var c=C(realm);var w=W(realm);
+        var points=dbc.HasAchievements?$"COALESCE((SELECT SUM(COALESCE(ad.Points,CASE ca.achievement WHEN 0 THEN 0 {dbc.PointsCase} ELSE 0 END)) FROM {c}.character_achievement ca LEFT JOIN {w}.achievement_dbc ad ON ad.ID=ca.achievement WHERE ca.guid=c.guid),0)":"NULL";
+        return $"SELECT c.guid,c.account,c.name,c.race,c.`class`,c.gender,c.level,c.health,c.skin,c.face,c.hairStyle,c.hairColor,c.facialStyle,c.money,c.online,c.map,c.zone,COALESCE(g.name,'') guild, {points} points,c.totalKills,COALESCE((SELECT FLOOR(AVG(it.ItemLevel)) FROM {c}.character_inventory ci JOIN {c}.item_instance ii ON ii.guid=ci.item JOIN {w}.item_template it ON it.entry=ii.itemEntry WHERE ci.guid=c.guid AND ci.bag=0 AND ci.slot<19),0) ilvl,h.mapId homeMap,h.zoneId homeZone FROM {c}.characters c LEFT JOIN {c}.guild_member gm ON gm.guid=c.guid LEFT JOIN {c}.guild g ON g.guildid=gm.guildid LEFT JOIN {c}.character_homebind h ON h.guid=c.guid WHERE c.deleteDate IS NULL AND c.name<>''";
+    }
+    private static StoredCharacter ReadCharacter(MySqlDataReader row,NativeRealm realm)
+    {
+        var id=row.GetUInt32("guid").ToString(CultureInfo.InvariantCulture);var race=row.GetInt32("race");var classId=row.GetInt32("class");var classKey=Classes.GetValueOrDefault(classId,"warrior");var realmId=realm.Id.ToString(CultureInfo.InvariantCulture);
+        var home=row.IsDBNull(row.GetOrdinal("homeMap"))?null:$"Map {row.GetUInt32("homeMap")} · Zone {row.GetUInt32("homeZone")}";
+        var faction=Faction(race);
+        var character=new CharacterInfo(id,row.GetUInt32("account").ToString(CultureInfo.InvariantCulture),realmId,row.GetString("name"),classKey,row.GetInt32("level"),"—",row.GetBoolean("online"),home,race switch{3 or 7=>"Ironforge",4=>"Darnassus",2 or 8=>"Orgrimmar",5=>"Undercity",6=>"Thunder Bluff",10=>"Silvermoon",11=>"Exodar",_=>"Stormwind"},$"Map {row.GetInt32("map")} · Zone {row.GetInt32("zone")}",row.GetUInt32("money").ToString(CultureInfo.InvariantCulture),[]);
+        return new(character,new(id,character.Name,realmId,classKey,Races.GetValueOrDefault(race,"Unknown"),faction,character.Level,"—",row.GetString("guild"),row.GetInt32("ilvl"),row.IsDBNull(row.GetOrdinal("points"))?null:row.GetInt32("points"),row.GetInt32("totalKills"),character.Online),new(race,row.GetInt32("gender"),classId,row.GetInt32("skin"),row.GetInt32("face"),row.GetInt32("hairStyle"),row.GetInt32("hairColor"),row.GetInt32("facialStyle")),row.GetUInt32("health").ToString(CultureInfo.InvariantCulture));
+    }
+    private async Task<List<StoredCharacter>> Characters(NativeRealm realm,string where,string order,int limit,Action<MySqlParameterCollection>? bind,CancellationToken token)
+    {
+        await using var connection=await Open(token);await using var command=new MySqlCommand(Projection(realm)+where+" ORDER BY "+order+" LIMIT "+limit.ToString(CultureInfo.InvariantCulture),connection);
+        bind?.Invoke(command.Parameters);await using var reader=await command.ExecuteReaderAsync(token);var result=new List<StoredCharacter>();while(await reader.ReadAsync(token)) result.Add(ReadCharacter(reader,realm));return result;
+    }
+    private async Task<ProfessionInfo[]> CharacterProfessions(NativeRealm realm,string guid,CancellationToken token)
+    {
+        await using var connection=await Open(token);await using var command=new MySqlCommand($"SELECT skill,value FROM {C(realm)}.character_skills WHERE guid=@guid",connection);command.Parameters.AddWithValue("@guid",guid);
+        await using var reader=await command.ExecuteReaderAsync(token);var result=new List<ProfessionInfo>();
+        while(await reader.ReadAsync(token))if(Professions.TryGetValue(reader.GetInt32("skill"),out var key)) result.Add(new(key,CatalogRules.Professions.GetValueOrDefault(key,key),reader.GetInt32("value"),0,key is "cooking" or "fishing" or "first-aid"));
+        return result.ToArray();
+    }
+    private async Task<NativeRealm[]> AdminRealms(PortalActor actor,CancellationToken token)
+    {
+        if(!actor.IsAdmin)throw new DemoException("Adminjog szükséges.",403);
+        await using var connection=await Open(token);await using var command=new MySqlCommand($"SELECT RealmID FROM {auth}.account_access WHERE id=@id AND gmlevel>=@level",connection);command.Parameters.AddWithValue("@id",actor.AccountId);command.Parameters.AddWithValue("@level",options.MinimumGmLevel);
+        await using var reader=await command.ExecuteReaderAsync(token);var ids=new List<int>();while(await reader.ReadAsync(token))ids.Add(reader.GetInt32(0));return options.Realms.Where(r=>ids.Contains(-1)||ids.Contains(r.Id)).ToArray();
+    }
+    public async Task<CharacterInfo[]> SearchCharactersAsync(PortalActor actor,string query,string realmId,CancellationToken token=default)
+    {
+        actor=await GetSessionAsync(actor,token);var allowed=await AdminRealms(actor,token);
+        if(query.Trim().Length<2)return [];if(query.Length>80)throw new DemoException("Érvénytelen karakterkeresés.");
+        if(realmId!="all"&&!allowed.Any(r=>r.Id.ToString(CultureInfo.InvariantCulture)==realmId))throw new DemoException("Ehhez a realmhez nincs adminjog.",403);
+        var result=new List<CharacterInfo>();foreach(var realm in allowed.Where(r=>realmId=="all"||r.Id.ToString(CultureInfo.InvariantCulture)==realmId))
+        {var rows=await Characters(realm,$" AND (c.name LIKE @search OR CAST(c.guid AS CHAR)=@exact OR c.account IN (SELECT id FROM {auth}.account WHERE username LIKE @search OR CAST(id AS CHAR)=@exact))","c.name,c.guid",12,p=>{p.AddWithValue("@search","%"+query.Trim()+"%");p.AddWithValue("@exact",query.Trim());},token);result.AddRange(rows.Select(c=>c.Private));}
+        return result.OrderBy(c=>c.Name,StringComparer.OrdinalIgnoreCase).ThenBy(c=>c.Id,StringComparer.Ordinal).Take(12).ToArray();
+    }
+    private static void ValidateArmory(ArmoryQuery q)
+    {
+        if(q.Search is null || q.Search.Length>80 || q.Page<1 || q.PageSize is not (10 or 25 or 50) || q.MinLevel<1 || q.MaxLevel>80 || q.MinLevel>q.MaxLevel || q.Sort is not ("name" or "level" or "ilvl" or "achievements" or "honor") || q.Class!="all"&&!CatalogRules.Classes.ContainsKey(q.Class) || q.Faction is not ("all" or "Alliance" or "Horde"))throw new DemoException("Érvénytelen Armory-szűrés.");
+    }
+    public async Task<ArmoryPage> GetArmoryAsync(ArmoryQuery query,CancellationToken token=default)
+    {
+        ValidateArmory(query);if(query.Sort=="achievements"&&!dbc.HasAchievements)throw new DemoException("Az achievementpont-adat jelenleg nem érhető el.",501);
+        var realms=options.Realms.Where(r=>query.Realm=="all"||r.Id.ToString(CultureInfo.InvariantCulture)==query.Realm).ToArray();
+        var where=" AND c.level BETWEEN @min AND @max";
+        if(query.Class!="all")where+=" AND c.`class`=@class";
+        if(query.Faction!="all")where+=query.Faction=="Alliance"?" AND c.race IN (1,3,4,7,11)":" AND c.race IN (2,5,6,8,10)";
+        var matchedClasses=Classes.Where(p=>CatalogRules.Classes[p.Value].Contains(query.Search.Trim(),StringComparison.OrdinalIgnoreCase)).Select(p=>p.Key).ToArray();
+        var matchedRaces=Races.Where(p=>p.Value.Contains(query.Search.Trim(),StringComparison.OrdinalIgnoreCase)).Select(p=>p.Key).ToArray();
+        if(!string.IsNullOrWhiteSpace(query.Search))where+=" AND (c.name LIKE @search OR g.name LIKE @search"+(matchedClasses.Length>0?" OR c.`class` IN ("+string.Join(',',matchedClasses)+")":"")+(matchedRaces.Length>0?" OR c.race IN ("+string.Join(',',matchedRaces)+")":"")+")";
+        void Bind(MySqlParameterCollection p){p.AddWithValue("@min",query.MinLevel);p.AddWithValue("@max",query.MaxLevel);p.AddWithValue("@search","%"+query.Search.Trim()+"%");p.AddWithValue("@class",Classes.FirstOrDefault(k=>k.Value==query.Class).Key);}
+        var total=0;
+        foreach(var realm in realms)
+        {
+            await using var connection=await Open(token);await using var count=new MySqlCommand($"SELECT COUNT(*) FROM {C(realm)}.characters c LEFT JOIN {C(realm)}.guild_member gm ON gm.guid=c.guid LEFT JOIN {C(realm)}.guild g ON g.guildid=gm.guildid WHERE c.deleteDate IS NULL AND c.name<>''"+where,connection);Bind(count.Parameters);total+=Convert.ToInt32(await count.ExecuteScalarAsync(token),CultureInfo.InvariantCulture);
+        }
+        var pages=Math.Max(1,(total+query.PageSize-1)/query.PageSize);var page=Math.Min(query.Page,pages);var rows=new List<ArmoryHero>();var sort=query.Sort switch{"name"=>"c.name","level"=>"c.level","ilvl"=>"ilvl","achievements"=>"points",_=>"c.totalKills"};
+        foreach(var realm in realms)rows.AddRange((await Characters(realm,where,sort+(query.Descending?" DESC":" ASC")+",c.name,c.guid",page*query.PageSize,Bind,token)).Select(r=>r.Hero));
+        Func<ArmoryHero,object> key=query.Sort switch{"level"=>h=>h.Level,"ilvl"=>h=>h.AverageItemLevel,"achievements"=>h=>h.AchievementPoints??0,"honor"=>h=>h.HonorableKills,_=>h=>h.Name};
+        var ordered=query.Descending?rows.OrderByDescending(key):rows.OrderBy(key);
+        return new(ordered.ThenBy(h=>h.Name,StringComparer.OrdinalIgnoreCase).ThenBy(h=>h.RealmId,StringComparer.Ordinal).ThenBy(h=>uint.Parse(h.Id,CultureInfo.InvariantCulture)).Skip((page-1)*query.PageSize).Take(query.PageSize).ToArray(),total,page,query.PageSize,pages);
+    }
+}

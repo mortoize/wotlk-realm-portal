@@ -1,0 +1,17 @@
+# Natív alapfunkciók — Monster
+
+Az első natív kör: realmstátusz, meglévő WotLK accounttal belépés, új játékaccount regisztrációja, GM-alapú adminbelépés, saját karakterek és a publikus Armory/karakter/felszerelés lekérése. A Web továbbra csak HTTP Functions API-t hív. A dummy mód külön, a korábbi 28 regresszióval megmarad.
+
+A natív adapter közvetlenül a meglévő MySQL 8.4-et használja. Az auth domain közös, realmenként külön character/world séma van. A regisztráció random 32 bájtos saltot és a core SRP6 verifierét tárolja, valamint inicializálja a realmcharacters sorokat egy tranzakcióban. Nincs külön portáljelszó vagy automatikus GM-jog. A belépés a natív jelszóformátumot, tiltást és a már beállított TOTP-t ellenőrzi. Az accountnév 1–17 ASCII betű/szám/aláhúzás; a regisztrációs jelszó 8–16 nyomtatható ASCII karakter, a meglévő jelszavak belépéskor 1–16 karakteresek lehetnek. A WotLK saját formátuma szerint a jelszó nem különbözteti meg a kis- és nagybetűt.
+
+A Functions véletlen, lejáró munkamenet-tokent ad a Webnek. A Web titkosított, HttpOnly cookie-t készít; a backend token nem kerül bootstrap-adatba vagy kliensoldali JavaScriptbe. Natív módban a Functions figyelmen kívül hagyja az X-Demo szerepfejléceket, és minden védett kéréskor a tokenből, valamint az aktuális account-/GM-adatból ellenőriz jogosultságot. A globális vagy konfigurált realmre szóló GM-szint adminbelépést enged; a normál és admincookie külön marad. A Functions újraindítása új belépést igényel. Regisztráció és accountadat tartósan a meglévő SQL-ben él.
+
+A karakter- és itemprojekciók valós SQL-adatot adnak. A publikus Armory nem kap accountazonosítót, goldot, bankot, inventoryt vagy hitelesítési adatot. A hiányzó mentett stat/spec/DBC-adat jelölt hiány marad; nem használunk szintetikus helyettesítést. Az achievement pontadat opcionális, a szerver meglévő Achievement.dbc fájljából olvasható; játékfájl nem kerül a repositoryba vagy image-be.
+
+A Store, Trade, SHARD, napi jutalom, FastForward, Unstuck és adminmódosítások ebben a körben még nincsenek natívan bekötve. Natív módban nem indíthatók, és nem adnak dummy sikernyugtát valódi accountra.
+
+Monster: eredeti `/root/wotlk` Compose-projekt és `wotlk` external hálózat. A meglévő MySQL `.2`, world `.3`, auth `.4` címe és konténere változatlan. Az új Functions `.20`, Web `.21`; IPv6 ugyanennek a hálózatnak a címei. Nincs új stack/network, natív image-build, importerfuttatás vagy auth/world újraindítás. A két új szolgáltatás célzott `up --no-deps` művelettel indul. Az SQL-felhasználó regisztrációhoz INSERT, a szükséges natív táblákra SELECT jogot kap; nincs root-jelszó a portálban.
+
+A publikálás a meglévő `proget.ovinet.hu/eu-ronique-docker/acore` registrybe történik, két külön portál-image-dzsel, immutable verzióval és visszaellenőrzött digesttel. A meglévő native image-tagek és source lockok nem változnak. Az éles Web HTTPS mögé kerül, a Functions és SQL belső marad. A telepítés előtti/utáni nyugta megőrzi az eredeti konténerek, hálózat és konfigurációk azonosságát.
+
+Forrás: a saját rögzített core `AccountMgr.cpp`, `SRP6.cpp`, `LoginDatabase.cpp` és DBC-struktúrái; [AzerothCore account séma](https://www.azerothcore.org/wiki/account). A MySQL-kliens [MySqlConnector 3.0.0](https://www.nuget.org/packages/MySqlConnector/3.0.0), MIT. A portál nem az AzerothCore GPL-forrását másolja be; a protokollt és az adatbázisszerződést önálló adapterrel valósítja meg.

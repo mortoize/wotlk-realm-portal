@@ -23,6 +23,8 @@ RUN mkdir -p /home/app/keys && chown 1654:1654 /home/app/keys
 ENV ASPNETCORE_HTTP_PORTS=8080 DataProtectionPath=/home/app/keys
 USER 1654:1654
 EXPOSE 8080
+ARG SOURCE_REVISION=development
+LABEL org.opencontainers.image.revision=$SOURCE_REVISION
 LABEL org.opencontainers.image.source="https://github.com/mortoize/wotlk-realm-portal"
 HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=5 CMD ["dotnet","RealmPortal.Web.dll","--healthcheck","http://localhost:8080/health/ready"]
 ENTRYPOINT ["dotnet","RealmPortal.Web.dll"]

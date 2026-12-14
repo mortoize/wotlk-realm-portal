@@ -1,0 +1,57 @@
+# Merge this into Monster's existing wotlk Compose configuration; never start a second project.
+services:
+  portal-functions:
+    image: ${WOTLK_PORTAL_FUNCTIONS_IMAGE:?Set the validated portal Functions image}
+    container_name: wotlk-portal-functions
+    restart: unless-stopped
+    cpus: "2.0"
+    mem_limit: 1g
+    pids_limit: 256
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      PortalConfigPath: /run/secrets/portal-functions.json
+    depends_on:
+      database: {condition: service_healthy}
+    volumes:
+      - type: bind
+        source: /root/wotlk/local/secrets/portal-functions.json
+        target: /run/secrets/portal-functions.json
+        read_only: true
+        bind: {create_host_path: false}
+      - /data/wotlk/env/dist/data-v20.0/dbc:/data/dbc:ro
+    networks:
+      wotlk:
+        ipv4_address: 172.20.6.20
+        ipv6_address: fd73:9b24:6e51:2006::20
+
+  portal-web:
+    image: ${WOTLK_PORTAL_WEB_IMAGE:?Set the validated portal Web image}
+    container_name: wotlk-portal-web
+    restart: unless-stopped
+    cpus: "2.0"
+    mem_limit: 1g
+    pids_limit: 256
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      PortalWebConfigPath: /run/secrets/portal-web.json
+      DataProtectionPath: /home/app/keys
+      Media__Root: /app/media/client
+    depends_on:
+      portal-functions: {condition: service_healthy}
+    volumes:
+      - type: bind
+        source: /root/wotlk/local/secrets/portal-web.json
+        target: /run/secrets/portal-web.json
+        read_only: true
+        bind: {create_host_path: false}
+      - /data/wotlk/portal/keys:/home/app/keys
+      - /data/wotlk/portal/media/client:/app/media/client:ro
+    networks:
+      wotlk:
+        ipv4_address: 172.20.6.21
+        ipv6_address: fd73:9b24:6e51:2006::21
+
+# The original base file already declares network wotlk as external.

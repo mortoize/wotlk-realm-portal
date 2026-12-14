@@ -1,0 +1,8 @@
+@inherits PortalPage
+@if(Session.Data?.Admin is {} admin)
+{
+ <div class="summary-grid"><div>@L["Realmek"]<strong>@admin.Settings.Realms.Length</strong></div><div>@L["Karakterek"]<strong>@admin.CharacterCount</strong></div></div>
+ <p class="notice">@L["GM-jog ellenőrizve. A karakterkereső a szerver aktuális adatait olvassa."]</p>
+ <div class="actions"><a href="/admin/characters">@L["Karakterkereső"]</a><a href="/armory">Armory</a><a href="/status">@L["Szerverstátusz"]</a></div>
+ <p class="note">@L["Ebben a körben az admin karakterlekérései olvashatók; a módosító műveletek még nem érhetők el."]</p>
+}
