@@ -776,6 +776,12 @@
     "Árazás módosítása": "Pricing change",
     "Store/Trade szabály": "Store/Trade rules",
     "Napi SHARD szabály": "Daily SHARD rules",
-    "Realm konfiguráció": "Realm configuration"
+    "Realm konfiguráció": "Realm configuration",
+    "Kinézetmódosítás": "Appearance change",
+    "Fajváltás": "Race change",
+    "Frakcióváltás": "Faction change",
+    "Unstuck": "Unstuck",
+    "Kapcsolat bontása": "Disconnect",
+    "Feltámasztás": "Revive"
   }
 }
