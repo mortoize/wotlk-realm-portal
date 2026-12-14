@@ -2,7 +2,7 @@
 <p class="notice">@L["Szintetikus karakterlap · mentett mintaadatok, nem élő inspect."]</p>
 <div class="paper-doll"><div class="equipment-column">@foreach(var slot in Character.Equipment.Take(8)){<EquipmentSlot Slot="slot"/>}</div><ModelPreview Character="Character"/><div class="equipment-column">@foreach(var slot in Character.Equipment.Skip(8).Take(8)){<EquipmentSlot Slot="slot"/>}</div><div class="weapon-slots">@foreach(var slot in Character.Equipment.Skip(16)){<EquipmentSlot Slot="slot"/>}</div></div>
 <div class="page-tabs" role="group" aria-label="@L["Karakterlap szakaszai"]">@foreach(var key in new[]{"stats","talents","professions","achievements"}){<button aria-pressed="@(tab==key)" @onclick="()=>tab=key">@L[TabName(key)]</button>}</div>
-@if(tab=="stats"){<dl class="stat-grid">@foreach(var stat in Character.Stats){<div><dt>@stat.Name</dt><dd>@stat.Value</dd></div>}</dl>}
+@if(tab=="stats"){<dl class="stat-grid">@foreach(var stat in Character.Stats){<div><dt>@L[stat.Name]</dt><dd>@stat.Value</dd></div>}</dl>}
 else if(tab=="talents"){<div class="talent-builds">@foreach(var build in Character.Talents){<article><h2>@build.Name</h2><p>@build.Distribution · @L[build.Active?"Aktív specializáció":"Második specializáció"]</p><p class="note">@L["A talentpontok szintetikus összesítések."]</p></article>}</div>}
 else if(tab=="professions"){if(Character.Professions.Length==0){<p class="note">@L["Nincs megadott szakma."]</p>}@foreach(var profession in Character.Professions){<p>@profession.Name · @profession.Rank / 450</p>}}
 else{<dl class="stat-grid"><div><dt>@L["Achievementpont"]</dt><dd>@Character.Hero.AchievementPoints</dd></div><div><dt>Honorable Kills</dt><dd>@Character.Hero.HonorableKills</dd></div></dl>}

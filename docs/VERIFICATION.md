@@ -39,14 +39,17 @@ Az ellenőrzött jelölt pontos teszteredményét és GitHub CI futását a hozz
 
 ## Armory és nyelvek bővítés — 2026-12-14
 
-A bővített jelölt helyi eredménye: **22/22 Playwright UI/API teszt, 0 hiba, 0 kihagyás**, a tényleges Web → Functions konténereken. Release build: **0 warning / 0 error**. Öt JSON-katalógus, **527 kulcs nyelvenként**, egyező helyőrzőkkel. A detector új célokra végzett egyszeri futása `[]`.
+A bővített, review után javított jelölt helyi eredménye: **23/23 Playwright UI/API teszt, 0 hiba, 0 kihagyás**, a tényleges Web → Functions konténereken. Release build: **0 warning / 0 error**. Öt JSON-katalógus, **541 kulcs nyelvenként**, egyező helyőrzőkkel. A detector új célokra végzett egyszeri futása `[]`; a review-javítás után nem futott újra.
 
 | Requirement | Evidence |
 | --- | --- |
 | Öt nyelv és tulajdonnevek | `language hu persists and preserves WoW names`, valamint en/de/es/ru megfelelői; sütis fennmaradás és `html lang` |
 | Globális Armory és ranglista | `Armory searches all characters, pages and ranks by selected metric`; `public Armory pages, filters and ranks globally without private fields` |
 | Karakterlap, item és fallback | `character equipment, keyboard tooltip and item details work without a media pack`; `own character sheet and Russian mobile view retain item names`; `public character and item projections include equipment and resolve unknown targets` |
+| Review-javítás: lokalizált stat/socketszín/itemmagyarázat és olvasható mobil tábla | Az öt `language … persists and preserves WoW names` eset konkrét stat-, szín- és magyarázatszöveget is ellenőriz; `Russian Armory keeps its caption and rank heading readable on mobile` 320/390 px-en ellenőrzi a felirat teljes láthatóságát, az egy soros fejlécet és a helyi görgetést. |
 
 Valódi helyi kliensmédiával külön ellenőrizve: felszerelt M2 karakter, önálló fegyver és nyolc natív BLP ikon, forgatás/animációvezérlés. A médiaolvasó előkészítés mindkét gender/tíz race mintáját fel tudta építeni; ez a helyi médiapakk mintáinak technikai próbája, nem minden modell általános megfelelőségi igazolása. A CI játékfájlok nélkül a jól jelzett hiányzó-média ágat is ellenőrzi.
 
 Friss képek: `.impeccable/review/expansion/` — magyar lista, angol ranglista és karakterlap, orosz mobil lista/karakterlap, német item, spanyol mobil armor, média nélküli mobil karakterlap. A képek és kliensfájlok ignoráltak, nem publikus csomagpayloadok. Részletek: [Armory és nyelvek](ARMORY-LOCALIZATION.md).
+
+A külön képi review végső dispositionje **ship** a dummy UI bővítésére: a korrekciós Verdict Pass az F1–F3 stat-/socketfordítás, itemmagyarázat és orosz mobil táblázatfelirat hibáit lezárta. Mind a nyolc friss képet ellenőrizte. Ez nem teljes akadálymentességi, anyanyelvi vagy éles integrációs tanúsítás, és nem merge-/release-elfogadás.

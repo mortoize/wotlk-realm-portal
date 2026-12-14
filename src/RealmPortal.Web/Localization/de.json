@@ -529,6 +529,20 @@
     "Nincs kiválasztott karakter": "Kein Charakter ausgewählt",
     "{0}/{1}. oldal": "Seite {0}/{1}",
     "Karakter LVLUP · Prepare / Apply": "Charakter-LVLUP · Prepare / Apply",
-    "Pre-ICC Store, Epic/gold/teljes karakter Trade.": "Pre-ICC Store, Epic/Gold/Charakter-Trade."
+    "Pre-ICC Store, Epic/gold/teljes karakter Trade.": "Pre-ICC Store, Epic/Gold/Charakter-Trade.",
+    "Health": "Gesundheit",
+    "Strength": "Stärke",
+    "Agility": "Beweglichkeit",
+    "Stamina": "Ausdauer",
+    "Intellect": "Intelligenz",
+    "Armor": "Rüstung",
+    "Attack Power": "Angriffskraft",
+    "Spell Power": "Zaubermacht",
+    "Defense Rating": "Verteidigungswertung",
+    "Blue": "Blau",
+    "Red": "Rot",
+    "Synthetic item and stats; appearance reference is a separate client ItemID.": "Synthetisches Item und synthetische Werte; die Darstellungsreferenz ist eine separate Client-ItemID.",
+    "Critical Strike Rating": "Kritische Trefferwertung",
+    "Synthetic Store item; no native purchase.": "Synthetisches Store-Item; kein nativer Kauf."
   }
 }

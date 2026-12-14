@@ -1,6 +1,13 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 const locales=await Promise.all(['hu','en','de','es','ru'].map(async code=>JSON.parse(await readFile(`src/RealmPortal.Web/Localization/${code}.json`,'utf8'))));
+const translatedFacts={
+ hu:{health:'Életerő',strength:'Erő',stamina:'Állóképesség',blue:'Kék',red:'Piros',description:'Szintetikus item és statok; a megjelenési referencia külön kliens-ItemID.'},
+ en:{health:'Health',strength:'Strength',stamina:'Stamina',blue:'Blue',red:'Red',description:'Synthetic item and stats; appearance reference is a separate client ItemID.'},
+ de:{health:'Gesundheit',strength:'Stärke',stamina:'Ausdauer',blue:'Blau',red:'Rot',description:'Synthetisches Item und synthetische Werte; die Darstellungsreferenz ist eine separate Client-ItemID.'},
+ es:{health:'Salud',strength:'Fuerza',stamina:'Aguante',blue:'Azul',red:'Rojo',description:'Item y estadísticas sintéticos; la referencia de apariencia es un ItemID del cliente independiente.'},
+ ru:{health:'Здоровье',strength:'Сила',stamina:'Выносливость',blue:'Синий',red:'Красный',description:'Синтетический предмет и характеристики; ссылка на внешний вид — отдельный ItemID клиента.'}
+};
 async function ready(page){await expect(page.locator('.portal[data-ready=true]')).toBeVisible();}
 async function language(page,code){await page.locator('select[name=language]').selectOption(code);await page.locator('.language-picker button').click();await expect(page.locator('html')).toHaveAttribute('lang',code);}
 
@@ -12,6 +19,33 @@ for(const locale of locales)test(`language ${locale.code} persists and preserves
  await page.goto('/armory/lady/p1');await expect(page.getByRole('heading',{name:'Testpal',exact:true})).toBeVisible();
  await expect(page.locator('.character-heading')).toContainText('Human · Paladin · Protection');
  await expect(page.getByRole('button',{name:locale.text['Talentek és specializációk'],exact:true})).toBeVisible();
+ const facts=translatedFacts[locale.code];
+ await expect(page.locator('.stat-grid').getByText(facts.health,{exact:true})).toBeVisible();
+ await expect(page.locator('.stat-grid').getByText(facts.strength,{exact:true})).toBeVisible();
+ await page.goto('/items/A01');await ready(page);
+ await expect(page.getByRole('heading',{name:'Frostwarden Head',exact:true})).toBeVisible();
+ await expect(page.locator('.item-tooltip')).toContainText('+87 '+facts.stamina);
+ await expect(page.locator('.item-tooltip')).toContainText('· '+facts.blue);
+ await expect(page.locator('.item-tooltip')).toContainText('· '+facts.red);
+ await expect(page.locator('main')).toContainText(facts.description);
+});
+
+test('Russian Armory keeps its caption and rank heading readable on mobile',async({page})=>{
+ await page.goto('/armory');await ready(page);await language(page,'ru');await ready(page);
+ for(const width of [320,390]){
+  await page.setViewportSize({width,height:844});
+  const caption=page.locator('#armory-caption');
+  await expect(caption).toHaveText('Все персонажи · общедоступная Armory');
+  const before=await caption.boundingBox();
+  expect(before.x).toBeGreaterThanOrEqual(0);expect(before.x+before.width).toBeLessThanOrEqual(width);
+  expect(await caption.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  const heading=page.locator('.armory-grid th').first();await expect(heading).toHaveText('Место');
+  expect(await heading.evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);return range.getClientRects().length;})).toBe(1);
+  await page.locator('.armory-grid').evaluate(el=>el.scrollLeft=150);
+  expect(await page.locator('.armory-grid').evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+  expect((await caption.boundingBox()).x).toBe(before.x);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
 });
 
 test('Armory searches all characters, pages and ranks by selected metric',async({page})=>{

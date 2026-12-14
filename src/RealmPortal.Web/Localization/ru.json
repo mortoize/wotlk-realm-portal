@@ -529,6 +529,20 @@
     "Nincs kiválasztott karakter": "Персонаж не выбран",
     "{0}/{1}. oldal": "Страница {0}/{1}",
     "Karakter LVLUP · Prepare / Apply": "LVLUP персонажа · Prepare / Apply",
-    "Pre-ICC Store, Epic/gold/teljes karakter Trade.": "Pre-ICC Store, Trade Epic/gold/целых персонажей."
+    "Pre-ICC Store, Epic/gold/teljes karakter Trade.": "Pre-ICC Store, Trade Epic/gold/целых персонажей.",
+    "Health": "Здоровье",
+    "Strength": "Сила",
+    "Agility": "Ловкость",
+    "Stamina": "Выносливость",
+    "Intellect": "Интеллект",
+    "Armor": "Броня",
+    "Attack Power": "Сила атаки",
+    "Spell Power": "Сила заклинаний",
+    "Defense Rating": "Рейтинг защиты",
+    "Blue": "Синий",
+    "Red": "Красный",
+    "Synthetic item and stats; appearance reference is a separate client ItemID.": "Синтетический предмет и характеристики; ссылка на внешний вид — отдельный ItemID клиента.",
+    "Critical Strike Rating": "Рейтинг критического удара",
+    "Synthetic Store item; no native purchase.": "Синтетический предмет Store; покупки на игровом сервере не происходит."
   }
 }
