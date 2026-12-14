@@ -12,6 +12,46 @@ async function quote(request, fields) {
 }
 test.beforeEach(async ({ request }) => { if (url) expect((await cmd(request, 'ResetDemo')).ok()).toBe(true); });
 
+test('Functions owns dummy login identities and rejects invalid credentials',async({request})=>{
+ const login=async(data,h=headers)=>request.post(`${url}/auth/demo-login`,{headers:h,data});
+ for(const [account,area,id,isAdmin] of [['TESTACCOUNT','player','101',false],['FAMILYTEST','player','102',false],['SERVERADMIN','admin','9001',true]]){
+  const response=await login({account,area,code:'123456'});expect(response.status()).toBe(200);
+  expect(await response.json()).toEqual({account:{authDomainId:'family-auth',accountId:id,name:account,isAdmin}});
+ }
+ for(const data of [{account:'TESTACCOUNT',area:'player',code:'wrong'},{account:'TESTACCOUNT',area:'admin',code:'123456'},{account:'SERVERADMIN',area:'player',code:'123456'},{account:'TESTACCOUNT',area:'unknown',code:'123456'},{}])expect((await login(data)).status()).toBe(401);
+ expect((await login({account:'TESTACCOUNT',area:'player',code:'123456'},{})).status()).toBe(401);
+ expect((await request.post(`${url}/auth/demo-login`,{headers,data:null})).status()).toBe(400);
+});
+
+test('Functions status follows realm settings and probes never save or connect',async({request})=>{
+ const saved=(await (await request.get(`${url}/bootstrap`,{headers:admin})).json()).admin.settings;
+ const settings={...saved,realms:saved.realms.map((r,i)=>i===0?{...r,name:'Backend status fixture',enabled:false}:r)};
+ try{
+  expect((await cmd(request,'SaveSettings',{settings},admin)).ok()).toBe(true);
+  const response=await request.get(`${url}/status`,{headers});expect(response.status()).toBe(200);
+  const status=await response.json();expect(status).toMatchObject({service:'RealmPortal.Functions',mode:'dummy',nativeConnections:false});
+  expect(status.realms[0]).toEqual({id:'lady',name:'Backend status fixture',online:false});
+  expect(JSON.stringify(status)).not.toContain('soapHost');expect(status).not.toHaveProperty('account');
+  const draft={realms:[{id:'draft',name:'Draft realm',soapHost:'never-connect.invalid',soapPort:7878,enabled:true}]};
+  const probe=await request.post(`${url}/realms/check`,{headers:admin,data:draft});expect(probe.status()).toBe(200);
+  expect(await probe.json()).toMatchObject({nativeConnections:false,realms:[{id:'draft',name:'Draft realm',online:true}]});
+  expect((await (await request.get(`${url}/status`,{headers})).json()).realms[0].name).toBe('Backend status fixture');
+  expect((await request.post(`${url}/realms/check`,{headers,data:draft})).status()).toBe(403);
+  for(const realms of [null,[{...draft.realms[0],soapPort:0}],[draft.realms[0],draft.realms[0]]])expect((await request.post(`${url}/realms/check`,{headers:admin,data:{realms}})).status()).toBe(400);
+ }finally{expect((await cmd(request,'SaveSettings',{settings:saved},admin)).ok()).toBe(true);}
+});
+
+test('support notes are admin-only and retained once in the Functions audit',async({request})=>{
+ const payload={requestId:randomUUID(),operation:'SaveSupportNote',value:'Dummy support proof '+randomUUID()};
+ expect((await request.post(`${url}/commands`,{headers,data:payload})).status()).toBe(403);
+ for(let i=0;i<2;i++){
+  const response=await request.post(`${url}/commands`,{headers:admin,data:payload});expect(response.status()).toBe(200);
+  const result=await response.json();expect(result.snapshot.admin.audit.filter(a=>a.reason===payload.value)).toHaveLength(1);
+ }
+ for(const value of ['',' ', 'x'.repeat(2001)])expect((await cmd(request,'SaveSupportNote',{value},admin)).status()).toBe(400);
+ const player=await (await request.get(`${url}/bootstrap`,{headers})).json();expect(player).not.toHaveProperty('admin');expect(JSON.stringify(player)).not.toContain(payload.value);
+});
+
 test('service key, player/admin boundary and public armory projection', async ({ request }) => {
   expect((await request.get(`${url}/bootstrap`)).status()).toBe(401);
   const player = await (await request.get(`${url}/bootstrap`, { headers })).json();

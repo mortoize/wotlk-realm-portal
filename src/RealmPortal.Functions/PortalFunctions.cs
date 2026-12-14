@@ -19,6 +19,12 @@ public sealed class PortalFunctions(DummyEngine engine, IConfiguration config)
             var expected = config["BackendServiceKey"] ?? "";
             if (expected.Length < 16 || !request.Headers.TryGetValues("X-Portal-Service-Key", out var keys) || !keys.Contains(expected, StringComparer.Ordinal)) return await Reply(request, new { error = "Internal service key required." }, HttpStatusCode.Unauthorized);
             var query = System.Web.HttpUtility.ParseQueryString(request.Url.Query);
+            if (request.Method == "GET" && path == "status") return await Reply(request, await engine.GetStatusAsync(token));
+            if (request.Method == "POST" && path == "auth/demo-login")
+            {
+                var input = await JsonSerializer.DeserializeAsync<DemoLoginRequest>(request.Body, Json, token) ?? throw new DemoException("Login payload required.");
+                return await Reply(request, await engine.AuthenticateAsync(input, token));
+            }
             if (request.Method == "GET" && path == "armory")
             {
                 int Number(string key, int fallback) => query[key] is null ? fallback : int.TryParse(query[key], out var n) ? n : throw new DemoException("Érvénytelen Armory-szűrés.");
@@ -29,6 +35,11 @@ public sealed class PortalFunctions(DummyEngine engine, IConfiguration config)
             string Header(string name) => request.Headers.TryGetValues(name, out var values) ? values.FirstOrDefault() ?? "" : "";
             var id = Header("X-Demo-Account"); var role = Header("X-Demo-Role"); if (id is not ("101" or "102" or "9001") || role == "admin" && id != "9001") return await Reply(request, new { error = "Invalid demo actor." }, HttpStatusCode.Forbidden);
             var actor = new PortalActor("family-auth", id, id == "9001" ? "SERVERADMIN" : id == "102" ? "FAMILYTEST" : "TESTACCOUNT", role == "admin");
+            if (request.Method == "POST" && path == "realms/check")
+            {
+                var input = await JsonSerializer.DeserializeAsync<RealmProbeRequest>(request.Body, Json, token) ?? throw new DemoException("Realm payload required.");
+                return await Reply(request, await engine.ProbeRealmsAsync(actor, input, token));
+            }
             if (request.Method == "GET" && path == "bootstrap") return await Reply(request, await engine.GetSnapshotAsync(actor, token));
             if (request.Method == "GET" && path == "characters")
             {

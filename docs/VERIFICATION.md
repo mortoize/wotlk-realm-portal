@@ -53,3 +53,19 @@ Valódi helyi kliensmédiával külön ellenőrizve: felszerelt M2 karakter, ön
 Friss képek: `.impeccable/review/expansion/` — magyar lista, angol ranglista és karakterlap, orosz mobil lista/karakterlap, német item, spanyol mobil armor, média nélküli mobil karakterlap. A képek és kliensfájlok ignoráltak, nem publikus csomagpayloadok. Részletek: [Armory és nyelvek](ARMORY-LOCALIZATION.md).
 
 A külön képi review végső dispositionje **ship** a dummy UI bővítésére: a korrekciós Verdict Pass az F1–F3 stat-/socketfordítás, itemmagyarázat és orosz mobil táblázatfelirat hibáit lezárta. Mind a nyolc friss képet ellenőrizte. Ez nem teljes akadálymentességi, anyanyelvi vagy éles integrációs tanúsítás, és nem merge-/release-elfogadás.
+
+## Functions-bekötés folytatása — 2026-12-14
+
+Helyi eredmény: **28/28 UI/API teszt, 0 hiba, 0 kihagyás, 0 flaky**, az exportált Playwright JSON riporttal is ellenőrizve. Release build: **0 warning / 0 error**. Mindkét konténer egészséges; a Web runtime-ban nincs `RealmPortal.Dummy.dll`. Öt katalógus, **551 egyező kulcs/nyelv**, azonos helyőrzőkkel. Az előző szakaszok eredményei történeti bizonyítékok.
+
+| Requirement | Evidence |
+| --- | --- |
+| Backend által ellenőrzött dummy identitás | `Functions owns dummy login identities and rejects invalid credentials` — három account, rossz kód/terület/szerep, hiányzó service key és hibás payload |
+| Státusz és admin realmpróba | `Functions status follows realm settings and probes never save or connect` — mentett státusz, szűk projekció, csak admin, hibás port/duplikáció/null és változatlan mentett konfiguráció |
+| Supportmegjegyzés | `support notes are admin-only and retained once in the Functions audit` — jogosultság, üres/túl hosszú adat, egyszeri naplózás, nincs játékosadat-szivárgás |
+| Kétfolyamatos UI | `public status and admin previews use the Functions backend` — readiness, frissítés, realmpróba és megjegyzésből megjelenő audit |
+| Backendkiesés | `missing Functions shows an error and never creates a local dummy session` — külön, valós Web folyamat elérhetetlen API-címmel; readiness 503, üres státusztábla, retry, játékos/admin hibajelzés és cookie hiánya |
+
+A kiesést a Web konfigurált HTTP célcímének elérhetetlensége hozza létre; nem böngészős route-mock és nem a futó közös stack leállítása. A 23 korábbi viselkedési ellenőrzés továbbra sikeres. A 3D és ikonút nem változott, új médiatanúsítás nem készült.
+
+Helyi képi ellenőrzés, mind megnyitva: `artifacts/functions-status-desktop.png`, `functions-status-mobile.png`, `functions-unavailable-mobile.png`, `functions-wiring-admin.png`. A publikus státusz desktop/390 px, az elérhetetlenség 390 px és az adminaudit desktop állapota a meglévő Dalaran rendszerben működik. A publikus tábla keskeny nézetben helyileg görgethető. Kizárólag célzott hardening/polish ellenőrzés, új arculat és új teljes finish review nélkül. Részletek: [Functions-bekötés](FUNCTIONS-WIRING.md).

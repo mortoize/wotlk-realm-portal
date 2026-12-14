@@ -1,7 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using RealmPortal.Contracts;
-using RealmPortal.Dummy;
 namespace RealmPortal.Web.Services;
 
 public sealed class HttpPortalBackend(HttpClient http, IConfiguration config) : IPortalBackend
@@ -14,9 +13,20 @@ public sealed class HttpPortalBackend(HttpClient http, IConfiguration config) : 
         if (actor is not null) { request.Headers.Add("X-Demo-Account", actor.AccountId); request.Headers.Add("X-Demo-Role", actor.IsAdmin ? "admin" : "player"); }
         if (payload is not null) request.Content = new StringContent(JsonSerializer.Serialize(payload, payload.GetType(), Json), System.Text.Encoding.UTF8, "application/json");
         using var response = await http.SendAsync(request, token);
-        if (!response.IsSuccessStatusCode) { var body = await response.Content.ReadAsStringAsync(token); string error; try { error = JsonDocument.Parse(body).RootElement.GetProperty("error").GetString() ?? "Backend hiba."; } catch (JsonException) { error = "A dummy Functions hibát jelzett."; } throw new DemoException(error, (int)response.StatusCode); }
-        return await response.Content.ReadFromJsonAsync<T>(Json, token) ?? throw new HttpRequestException("Üres Functions-válasz.");
+        if ((int)response.StatusCode >= 500) throw new HttpRequestException("The dummy Functions service failed.", null, response.StatusCode);
+        if (!response.IsSuccessStatusCode)
+        {
+            var error = "A dummy Functions hibát jelzett.";
+            try { using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token)); if (body.RootElement.ValueKind == JsonValueKind.Object && body.RootElement.TryGetProperty("error", out var value) && value.ValueKind == JsonValueKind.String) error = value.GetString() ?? error; }
+            catch (JsonException) { }
+            throw new DemoException(error, (int)response.StatusCode);
+        }
+        try { return await response.Content.ReadFromJsonAsync<T>(Json, token) ?? throw new HttpRequestException("Empty Functions response."); }
+        catch (JsonException e) { throw new HttpRequestException("Invalid Functions response.", e); }
     }
+    public Task<DemoLoginResponse> AuthenticateAsync(DemoLoginRequest q, CancellationToken t = default) => Send<DemoLoginResponse>("v1/auth/demo-login", payload: q, token: t);
+    public Task<PortalStatus> GetStatusAsync(CancellationToken t = default) => Send<PortalStatus>("v1/status", token: t);
+    public Task<RealmProbeResult> ProbeRealmsAsync(PortalActor a, RealmProbeRequest q, CancellationToken t = default) => Send<RealmProbeResult>("v1/realms/check", a, q, t);
     public Task<PortalSnapshot> GetSnapshotAsync(PortalActor a, CancellationToken t = default) => Send<PortalSnapshot>("v1/bootstrap", a, token: t);
     public Task<QuoteInfo> CreateQuoteAsync(PortalActor a, QuoteRequest q, CancellationToken t = default) => Send<QuoteInfo>("v1/quotes", a, q, t);
     public Task<CommandResult> ExecuteAsync(PortalActor a, CommandRequest q, CancellationToken t = default) => Send<CommandResult>("v1/commands", a, q, t);

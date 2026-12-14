@@ -543,6 +543,16 @@
     "Red": "Красный",
     "Synthetic item and stats; appearance reference is a separate client ItemID.": "Синтетический предмет и характеристики; ссылка на внешний вид — отдельный ItemID клиента.",
     "Critical Strike Rating": "Рейтинг критического удара",
-    "Synthetic Store item; no native purchase.": "Синтетический предмет Store; покупки на игровом сервере не происходит."
+    "Synthetic Store item; no native purchase.": "Синтетический предмет Store; покупки на игровом сервере не происходит.",
+    "A dummy Functions nem érhető el. Próbáld újra később.": "Демо-сервис Functions недоступен. Повторите попытку позже.",
+    "Web → HTTP Functions → dummy": "Web → HTTP Functions → dummy",
+    "Nem elérhető · minta": "Недоступно · демо",
+    "Betöltés…": "Загрузка…",
+    "Dummy megjegyzés mentése": "Сохранить демо-заметку",
+    "A megjegyzés 1–2000 karakter lehet.": "Заметка должна содержать от 1 до 2000 символов.",
+    "A dummy supportmegjegyzés a Functions naplójába került.": "Демо-заметка поддержки сохранена в журнале Functions.",
+    "A Functions ellenőrizte a realm-minta formátumát. Mentés és SOAP/SQL-kapcsolat nem történt.": "Functions проверил формат демо-реалмов. Данные не сохранены, соединения SOAP/SQL не выполнялись.",
+    "A válasz nem ismert. Újrapróbáláskor ugyanazt a kérésazonosítót használjuk.": "Результат неизвестен. Повторная попытка использует тот же ID запроса.",
+    "Érvényes realmnév, host és 1–65535 port szükséges.": "Укажите имя реалма, хост и порт от 1 до 65535."
   }
 }

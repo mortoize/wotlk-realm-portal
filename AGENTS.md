@@ -7,6 +7,7 @@ Self-hosted WotLK portal. Read docs/plan before changing behavior. This reposito
 - On Mortoize's workstation D:/WotLK/DEVELOPMENT_RULES.md is the common release policy.
 - Portal identity is the WotLK account. Do not introduce a separate web password or linked parent identity.
 - Web uses typed backend contracts. Only Functions will eventually access SOAP/SQL. The current backend is strictly dummy.
+- The Web always calls Functions over HTTP, including in development and demo login. Never add an in-process dummy fallback or a Web reference to RealmPortal.Dummy. Public status and readiness must reflect backend availability.
 - Keep admin routes, layout, authorization and data separate. Never send admin settings to player sessions.
 - No mandatory Azure, Service Bus, database, external media CDN or third container.
 - Never describe demo authentication, in-memory state, payment simulation or fake receipts as production integration.

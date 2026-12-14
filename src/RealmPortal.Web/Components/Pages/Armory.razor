@@ -18,7 +18,7 @@
 @code{
  private ArmoryQuery query=new();private ArmoryPage? data;private bool loading=true,error,ranking;private CancellationTokenSource? pending;
  protected override Task OnInitializedAsync()=>Load(query);
- private async Task Load(ArmoryQuery next){pending?.Cancel();pending?.Dispose();pending=new();var token=pending.Token;query=next;loading=true;error=false;try{var result=await Backend.GetArmoryAsync(next,token);if(!token.IsCancellationRequested)data=result;}catch(OperationCanceledException)when(token.IsCancellationRequested){}catch(Exception e)when(e is HttpRequestException or RealmPortal.Dummy.DemoException){if(!token.IsCancellationRequested)error=true;}finally{if(!token.IsCancellationRequested)loading=false;}}
+ private async Task Load(ArmoryQuery next){pending?.Cancel();pending?.Dispose();pending=new();var token=pending.Token;query=next;loading=true;error=false;try{var result=await Backend.GetArmoryAsync(next,token);if(!token.IsCancellationRequested)data=result;}catch(OperationCanceledException)when(token.IsCancellationRequested){}catch(Exception e)when(e is HttpRequestException or RealmPortal.Contracts.DemoException){if(!token.IsCancellationRequested)error=true;}finally{if(!token.IsCancellationRequested)loading=false;}}
  private async Task Search(ChangeEventArgs e){await Load(query with{Search=e.Value?.ToString()??"",Page=1});}
  private Task Filter(ArmoryQuery next)=>Load(next with{Page=1});private Task Page(int n)=>Load(query with{Page=n});private Task Clear()=>Load(new());
  private Task View(bool value){ranking=value;return Load(query with{Page=1,Sort=value?"ilvl":"name",Descending=value});}

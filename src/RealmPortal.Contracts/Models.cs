@@ -3,6 +3,16 @@ namespace RealmPortal.Contracts;
 
 /// <summary>Trusted Web caller identity; it represents the same WotLK account.</summary>
 public sealed record PortalActor(string AuthDomainId, string AccountId, string Name, bool IsAdmin);
+/// <summary>Demonstration credentials only; never a real WotLK password or MFA code.</summary>
+public sealed record DemoLoginRequest(string Account, string Code, string Area);
+/// <summary>Dummy identity verified by Functions; the Web owns the resulting session cookie.</summary>
+public sealed record DemoLoginResponse(PortalActor Account);
+/// <summary>Public synthetic service status without realm hosts, credentials or account data.</summary>
+public sealed record PortalStatus(string Service, string Mode, bool NativeConnections, RealmInfo[] Realms, DateTimeOffset CheckedAt);
+/// <summary>Proposed synthetic realm configuration, checked without saving or making connections.</summary>
+public sealed record RealmProbeRequest(RealmSettings[] Realms);
+/// <summary>Dummy probe result; this is never evidence of a SOAP or SQL connection.</summary>
+public sealed record RealmProbeResult(string Message, bool NativeConnections, RealmInfo[] Realms);
 /// <summary>A synthetic realm; never a live server connection.</summary>
 public sealed record RealmInfo(string Id, string Name, bool Online = true);
 /// <summary>A profession's demo learning state.</summary>
@@ -54,7 +64,7 @@ public sealed record AdminSnapshot(AdminSettings Settings, CharacterInfo[] Chara
 public sealed record PortalSnapshot(PortalActor Account, RealmInfo[] Realms, CharacterInfo[] Characters, ProductInfo[] Products, TradeOffer[] Offers, WalletInfo Wallet, RewardInfo Reward, OrderInfo[] Orders, LedgerLine[] Ledger, string CatalogVersion, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AdminSnapshot? Admin = null, string DefaultTheme = "dalaran");
 /// <summary>Bounded demo commands; this is not a native administration console.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<DemoOperation>))]
-public enum DemoOperation { TopUp, SetActivity, ClaimReward, ConfirmQuote, ResolveOrder, Unstuck, SaveSettings, CharacterAction, PreviewTransfer, ValidateTheme, ActivateTheme, ResetDemo }
+public enum DemoOperation { TopUp, SetActivity, ClaimReward, ConfirmQuote, ResolveOrder, Unstuck, SaveSettings, CharacterAction, PreviewTransfer, ValidateTheme, ActivateTheme, ResetDemo, SaveSupportNote }
 /// <summary>Demo operation payload with account authority supplied by the Web server.</summary>
 public sealed record CommandRequest(string RequestId, DemoOperation Operation, string? RealmId = null, string? CharacterId = null, string? Value = null, string? QuoteId = null, string? Amount = null, string? Reason = null, int? Level = null, FastForwardOptions? FastForward = null, AdminSettings? Settings = null, int? ExpectedRevision = null);
 /// <summary>Updated synthetic UI state after a command.</summary>
@@ -62,6 +72,9 @@ public sealed record CommandResult(string Message, PortalSnapshot Snapshot);
 /// <summary>The replaceable backend boundary used by the Web application.</summary>
 public interface IPortalBackend
 {
+    Task<DemoLoginResponse> AuthenticateAsync(DemoLoginRequest request, CancellationToken token = default);
+    Task<PortalStatus> GetStatusAsync(CancellationToken token = default);
+    Task<RealmProbeResult> ProbeRealmsAsync(PortalActor actor, RealmProbeRequest request, CancellationToken token = default);
     Task<PortalSnapshot> GetSnapshotAsync(PortalActor actor, CancellationToken token = default);
     Task<QuoteInfo> CreateQuoteAsync(PortalActor actor, QuoteRequest request, CancellationToken token = default);
     Task<CommandResult> ExecuteAsync(PortalActor actor, CommandRequest request, CancellationToken token = default);

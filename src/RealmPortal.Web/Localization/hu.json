@@ -543,6 +543,16 @@
     "Red": "Piros",
     "Synthetic item and stats; appearance reference is a separate client ItemID.": "Szintetikus item és statok; a megjelenési referencia külön kliens-ItemID.",
     "Critical Strike Rating": "Kritikus találati érték",
-    "Synthetic Store item; no native purchase.": "Szintetikus Store-item; natív vásárlás nem történik."
+    "Synthetic Store item; no native purchase.": "Szintetikus Store-item; natív vásárlás nem történik.",
+    "A dummy Functions nem érhető el. Próbáld újra később.": "A dummy Functions nem érhető el. Próbáld újra később.",
+    "Web → HTTP Functions → dummy": "Web → HTTP Functions → dummy",
+    "Nem elérhető · minta": "Nem elérhető · minta",
+    "Betöltés…": "Betöltés…",
+    "Dummy megjegyzés mentése": "Dummy megjegyzés mentése",
+    "A megjegyzés 1–2000 karakter lehet.": "A megjegyzés 1–2000 karakter lehet.",
+    "A dummy supportmegjegyzés a Functions naplójába került.": "A dummy supportmegjegyzés a Functions naplójába került.",
+    "A Functions ellenőrizte a realm-minta formátumát. Mentés és SOAP/SQL-kapcsolat nem történt.": "A Functions ellenőrizte a realm-minta formátumát. Mentés és SOAP/SQL-kapcsolat nem történt.",
+    "A válasz nem ismert. Újrapróbáláskor ugyanazt a kérésazonosítót használjuk.": "A válasz nem ismert. Újrapróbáláskor ugyanazt a kérésazonosítót használjuk.",
+    "Érvényes realmnév, host és 1–65535 port szükséges.": "Érvényes realmnév, host és 1–65535 port szükséges."
   }
 }

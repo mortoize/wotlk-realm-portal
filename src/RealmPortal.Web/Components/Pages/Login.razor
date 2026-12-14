@@ -10,6 +10,7 @@
 <label>@L["Minta WotLK account"] @if(Admin){<input name="account" value="SERVERADMIN" readonly/>}else{<select name="account"><option>TESTACCOUNT</option><option>FAMILYTEST</option></select>}</label>
 <label>@L["Minta ellenőrzőkód"]<input name="code" inputmode="numeric" autocomplete="off" placeholder="123456" required/></label><p>@L["Mintakód: 123456. Ez nem SRP6 vagy valódi MFA."]</p>
 @if(Nav.Uri.Contains("error=1")){<p class="error" role="alert">@L["Érvénytelen mintakód vagy account."]</p>}
+@if(Nav.Uri.Contains("error=backend")){<p class="error" role="alert">@L["A dummy Functions nem érhető el. Próbáld újra később."]</p>}
 <button type="submit" class="primary">@L["Belépés a mintafelületre"]</button></form>
 @if(Admin){<p class="note">@L["Külön adminjog, admincookie és adminmunkamenet; normál játékosfiókkal a védett adminoldalak nem érhetők el."]</p>}
 </section>

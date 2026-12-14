@@ -543,6 +543,16 @@
     "Red": "Rojo",
     "Synthetic item and stats; appearance reference is a separate client ItemID.": "Item y estadísticas sintéticos; la referencia de apariencia es un ItemID del cliente independiente.",
     "Critical Strike Rating": "Índice de golpe crítico",
-    "Synthetic Store item; no native purchase.": "Item sintético de la Store; no se realiza ninguna compra nativa."
+    "Synthetic Store item; no native purchase.": "Item sintético de la Store; no se realiza ninguna compra nativa.",
+    "A dummy Functions nem érhető el. Próbáld újra később.": "El servicio Functions de prueba no está disponible. Inténtalo más tarde.",
+    "Web → HTTP Functions → dummy": "Web → HTTP Functions → dummy",
+    "Nem elérhető · minta": "No disponible · demo",
+    "Betöltés…": "Cargando…",
+    "Dummy megjegyzés mentése": "Guardar nota de prueba",
+    "A megjegyzés 1–2000 karakter lehet.": "La nota debe tener entre 1 y 2000 caracteres.",
+    "A dummy supportmegjegyzés a Functions naplójába került.": "La nota de soporte de prueba se guardó en el registro de Functions.",
+    "A Functions ellenőrizte a realm-minta formátumát. Mentés és SOAP/SQL-kapcsolat nem történt.": "Functions validó el formato de los realms de prueba. No se guardó nada ni se realizó ninguna conexión SOAP/SQL.",
+    "A válasz nem ismert. Újrapróbáláskor ugyanazt a kérésazonosítót használjuk.": "El resultado es desconocido. El reintento usa el mismo ID de solicitud.",
+    "Érvényes realmnév, host és 1–65535 port szükséges.": "Indica el nombre del realm, el host y un puerto entre 1 y 65535."
   }
 }

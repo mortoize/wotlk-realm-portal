@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using RealmPortal.Contracts;
-using RealmPortal.Dummy;
 using RealmPortal.Web.Components;
 using RealmPortal.Web.Services;
 if (args.Length == 2 && args[0] == "--healthcheck") { using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(4) }; try { return (await http.GetAsync(args[1])).IsSuccessStatusCode ? 0 : 1; } catch (HttpRequestException) { return 1; } catch (TaskCanceledException) { return 1; } }
@@ -20,8 +19,10 @@ builder.Services.AddAuthentication("PortalSession").AddPolicyScheme("PortalSessi
  .AddCookie("PortalAdmin", o => { o.Cookie.Name = "rp.admin"; o.Cookie.HttpOnly = true; o.Cookie.SameSite = SameSiteMode.Strict; o.LoginPath = "/admin/login"; o.AccessDeniedPath = "/denied"; o.ExpireTimeSpan = TimeSpan.FromMinutes(30); });
 builder.Services.AddAuthorization(o => o.AddPolicy("PortalAdmin", p => p.AddAuthenticationSchemes("PortalAdmin").RequireAuthenticatedUser().RequireRole("Admin").RequireClaim("DemoMfa", "passed")));
 var protection = builder.Services.AddDataProtection().SetApplicationName("RealmPortal.Skeleton"); if (builder.Configuration["DataProtectionPath"] is { } keyPath) protection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
-if (builder.Configuration["Backend:Mode"] == "Http") builder.Services.AddHttpClient<IPortalBackend, HttpPortalBackend>(client => { client.BaseAddress = new Uri(builder.Configuration["Backend:BaseUrl"] ?? "http://localhost:17811/api/"); client.Timeout = TimeSpan.FromSeconds(12); });
-else builder.Services.AddSingleton<IPortalBackend, DummyEngine>();
+if (builder.Configuration["Backend:Mode"] != "Http") throw new InvalidOperationException("The Web requires the HTTP Functions backend. In-process dummy mode is not supported.");
+var backendUrl = new Uri((builder.Configuration["Backend:BaseUrl"] ?? "http://localhost:17811/api/").TrimEnd('/') + "/", UriKind.Absolute);
+if (backendUrl.Scheme is not ("http" or "https")) throw new InvalidOperationException("Backend:BaseUrl must be HTTP(S).");
+builder.Services.AddHttpClient<IPortalBackend, HttpPortalBackend>(client => { client.BaseAddress = backendUrl; client.Timeout = TimeSpan.FromSeconds(12); });
 builder.Services.AddSingleton<LocalMedia>();
 builder.Services.AddSingleton<TranslationCatalog>();
 builder.Services.AddScoped<UiText>();
@@ -39,12 +40,21 @@ app.MapPost("/culture", async (HttpContext context, IAntiforgery antiforgery) =>
     var target = form["returnUrl"].ToString(); return Results.LocalRedirect(!string.IsNullOrEmpty(target) && target.StartsWith('/') && !target.StartsWith("//") && !target.StartsWith("/\\") ? target : "/");
 }).AllowAnonymous();
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", mode = "dummy-ui", nativeConnections = false })).AllowAnonymous();
-app.MapPost("/auth/demo-login", async (HttpContext context, IAntiforgery antiforgery) =>
+app.MapGet("/health/ready", async (IPortalBackend backend, HttpContext context) =>
+{
+    try { var status = await backend.GetStatusAsync(context.RequestAborted); return Results.Ok(new { status = "ready", backend = status.Service, mode = status.Mode, nativeConnections = status.NativeConnections }); }
+    catch (Exception e) when (e is HttpRequestException or TaskCanceledException or DemoException) { return Results.Json(new { status = "unavailable", backend = "Functions" }, statusCode: 503); }
+}).AllowAnonymous();
+app.MapPost("/auth/demo-login", async (HttpContext context, IAntiforgery antiforgery, IPortalBackend backend, ILoggerFactory logs) =>
 {
     try { await antiforgery.ValidateRequestAsync(context); } catch (AntiforgeryValidationException) { return Results.BadRequest("Invalid antiforgery token."); }
     var form = await context.Request.ReadFormAsync(); var admin = form["area"] == "admin"; var name = form["account"].ToString().Trim().ToUpperInvariant();
-    if (form["code"] != "123456" || admin && name != "SERVERADMIN" || !admin && name is not ("TESTACCOUNT" or "FAMILYTEST")) return Results.LocalRedirect(admin ? "/admin/login?error=1" : "/login?error=1");
-    await context.SignOutAsync("PortalPlayer"); await context.SignOutAsync("PortalAdmin"); var scheme = admin ? "PortalAdmin" : "PortalPlayer"; var claims = new List<Claim> { new(ClaimTypes.Name, name), new("AccountId", admin ? "9001" : name == "TESTACCOUNT" ? "101" : "102"), new("AuthDomainId", "family-auth") }; if (admin) { claims.Add(new(ClaimTypes.Role, "Admin")); claims.Add(new("DemoMfa", "passed")); }
+    DemoLoginResponse verified;
+    try { verified = await backend.AuthenticateAsync(new(name, form["code"].ToString(), admin ? "admin" : "player"), context.RequestAborted); if (verified.Account is null || verified.Account.IsAdmin != admin || string.IsNullOrEmpty(verified.Account.AccountId)) throw new HttpRequestException("Invalid Functions identity response."); }
+    catch (DemoException) { return Results.LocalRedirect(admin ? "/admin/login?error=1" : "/login?error=1"); }
+    catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { logs.CreateLogger("DemoLogin").LogWarning(e, "Functions demo login unavailable"); return Results.LocalRedirect(admin ? "/admin/login?error=backend" : "/login?error=backend"); }
+    var account = verified.Account;
+    await context.SignOutAsync("PortalPlayer"); await context.SignOutAsync("PortalAdmin"); var scheme = admin ? "PortalAdmin" : "PortalPlayer"; var claims = new List<Claim> { new(ClaimTypes.Name, account.Name), new("AccountId", account.AccountId), new("AuthDomainId", account.AuthDomainId) }; if (admin) { claims.Add(new(ClaimTypes.Role, "Admin")); claims.Add(new("DemoMfa", "passed")); }
     await context.SignInAsync(scheme, new ClaimsPrincipal(new ClaimsIdentity(claims, scheme))); return Results.LocalRedirect(admin ? "/admin" : "/account");
 }).AllowAnonymous();
 app.MapPost("/auth/logout", async (HttpContext context, IAntiforgery antiforgery) => { try { await antiforgery.ValidateRequestAsync(context); } catch (AntiforgeryValidationException) { return Results.BadRequest("Invalid antiforgery token."); } await context.SignOutAsync("PortalPlayer"); await context.SignOutAsync("PortalAdmin"); return Results.LocalRedirect("/"); });

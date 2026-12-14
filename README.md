@@ -57,10 +57,13 @@ A PayPal a terv kötelező későbbi integrációja. A providerlista további je
 npm ci
 npm run build:client
 dotnet build RealmPortal.slnx
+docker compose -f compose.yaml -f compose.test.yaml up --build -d --wait functions
 dotnet run --project src/RealmPortal.Web --no-launch-profile --urls http://localhost:17812
 ```
 
-Ez az egyszerű fejlesztői mód ugyanazt a dummy motort a Web folyamatában futtatja. A valódi kétfolyamatos határt a Docker-indítás használja: **böngésző → Web → HTTP Functions → dummy engine**. A böngésző nem hívhat közvetlenül Functions adminvégpontot.
+Fejlesztéskor is kötelező a külön Functions host: **böngésző → Web → HTTP Functions → dummy engine**. A fenti parancs csak a Functions konténert indítja el a teszt override loopback 17811 portjával; a Web alapbeállítása ezt használja. A Web nem tartalmaz dummy motort és nincs helyi fallback. A belépés ellenőrzése, publikus státusz, Armory, wallet, ajánlatok, rendelések és adminműveletek mind a Functions API-jára mennek. A böngésző nem kap service key-t és nem hív közvetlenül Functions adminvégpontot.
+
+A `/health` a Web folyamat életjelzése; a `/health/ready` a Functions elérhetőségét is ellenőrzi, és kieséskor 503-at ad. A Docker Web healthcheck ezt a készenléti végpontot használja. Backend nélkül a publikus státusz és a belépés hibát jelez. Az admin realmpróba backendoldali formátumellenőrzés, a supportmegjegyzés a Functions memóriában élő auditjába kerül. Mindkettő továbbra is dummy.
 
 ```text
 src/RealmPortal.Web        Blazor Web App, server interactivity, cookie scope, UI

@@ -4,7 +4,6 @@ using System.Text.Json;
 using RealmPortal.Contracts;
 namespace RealmPortal.Dummy;
 
-public sealed class DemoException(string message, int statusCode = 400) : Exception(message) { public int StatusCode { get; } = statusCode; }
 /// <summary>Strictly synthetic, process-local UI backend. No native adapters or connection strings exist.</summary>
 public sealed partial class DummyEngine(TimeProvider? clock = null) : IPortalBackend
 {
