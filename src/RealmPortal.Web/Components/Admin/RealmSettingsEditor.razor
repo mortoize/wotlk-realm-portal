@@ -8,7 +8,7 @@
  <section class="section" @key="realm.Id"><h3>@(realm.Name.Length>0?realm.Name:realm.Id)</h3><div class="fields-pair">
   <label>RealmId<input @bind="realm.Id" readonly="@Session.IsNative"/></label><label>@L["Név"]<input @bind="realm.Name" maxlength="80"/></label>
   <label>SOAP host<input @bind="realm.Host"/></label><label>SOAP port<input type="number" @bind="realm.Port" min="1" max="65535"/></label>
-  @if(Session.IsNative){<label>@L["Kapcsolati account"]<input @bind="realm.Username" maxlength="16" autocomplete="off"/></label><label>@L[realm.HasCredentials?"Új jelszó · csak cseréhez":"Kapcsolati jelszó"]<input type="password" @bind="realm.Password" maxlength="16" autocomplete="new-password"/></label>}
+  @if(Session.IsNative){<label>@L["Kapcsolati account"]<input @bind="realm.Username" maxlength="17" autocomplete="off"/></label><label>@L[realm.HasCredentials?"Új jelszó · csak cseréhez":"Kapcsolati jelszó"]<input type="password" @bind="realm.Password" maxlength="16" autocomplete="new-password"/></label>}
  </div><label class="check"><input type="checkbox" @bind="realm.Enabled"/>@L[Session.IsNative?"Megjelenik az elérhető realmek között":"Elérhető a mintában"]</label></section>
 }
 <div class="actions">

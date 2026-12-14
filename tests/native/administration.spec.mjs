@@ -28,11 +28,11 @@ test('NativeAdminSettingsPersistWithRevisionConflictsAndPrivateCredentials',()=>
  const token=access(),settings=bootstrap(token).admin.settings;
  expect(settings.realms.find(r=>r.id==='1')).toMatchObject({username:'PORTALSOAP',hasCredentials:true});
  expect(JSON.stringify(settings)).not.toMatch(/SoapPassword|secretsKey|connectionString|"password"/i);
- const changed={...settings,prices:{...settings.prices,ff:'12345678901234567890'},automaticRewards:true};
+ const changed={...settings,realms:settings.realms.map(r=>r.id==='3'?{...r,username:'ABCDEFGHIJKLMNOPQ'}:r),prices:{...settings.prices,ff:'12345678901234567890'},automaticRewards:true};
  expect(command(token,{operation:'SaveSettings',settings:changed,reason:'Portal test pricing'}).status).toBe(200);
  const saved=bootstrap(token).admin.settings;expect(saved.prices.ff).toBe('12345678901234567890');expect(saved.automaticRewards).toBe(true);expect(saved.revision).toBe(settings.revision+1);
  expect(command(token,{operation:'SaveSettings',settings:changed}).status).toBe(409);
- for(const bad of [{...saved,prices:{...saved.prices,ff:'-1'}},{...saved,providers:saved.providers.map(p=>p.id==='paypal'?{...p,enabled:true}:p)},{...saved,realms:saved.realms.map(r=>({...r,soapHost:'169.254.169.254'}))}])expect(command(token,{operation:'SaveSettings',settings:bad}).status).toBe(400);
+ for(const bad of [{...saved,realms:saved.realms.map(r=>({...r,username:'ABCDEFGHIJKLMNOPQR'}))},{...saved,prices:{...saved.prices,ff:'-1'}},{...saved,providers:saved.providers.map(p=>p.id==='paypal'?{...p,enabled:true}:p)},{...saved,realms:saved.realms.map(r=>({...r,soapHost:'169.254.169.254'}))}])expect(command(token,{operation:'SaveSettings',settings:bad}).status).toBe(400);
  expect(bootstrap(token).admin.settings).toEqual(saved);
 });
 

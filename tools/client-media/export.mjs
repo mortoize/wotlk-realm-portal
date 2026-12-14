@@ -8,7 +8,8 @@ import {archiveChain} from './chain.js';
 const args=process.argv.slice(2);
 function value(key,fallback){const i=args.indexOf(key);return i<0?fallback:args[i+1];}
 const client=resolve(value('--client','')),output=resolve(value('--output','media/client'));
-if(!args.includes('--client')||output===client||output.startsWith(client+sep))throw Error('Use --client <own-client> and a separate --output directory.');
+const comparable=p=>process.platform==='win32'?p.toLowerCase():p;
+if(!args.includes('--client')||comparable(output)===comparable(client)||comparable(output).startsWith(comparable(client)+sep))throw Error('Use --client <own-client> and a separate --output directory.');
 const locale=value('--locale','enUS');
 const chain=await archiveChain(resolve(client,'Data'),locale);
 if(!chain.length)throw Error('No MPQ archives found in the selected client.');
