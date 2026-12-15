@@ -10,7 +10,11 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     environment:
+      Sessions__AdminIdleMinutes: ${PORTAL_ADMIN_IDLE_MINUTES:-480}
+      Sessions__PlayerIdleMinutes: ${PORTAL_PLAYER_IDLE_MINUTES:-1440}
+      Sessions__AbsoluteMinutes: ${PORTAL_ABSOLUTE_MINUTES:-10080}
       PortalConfigPath: /run/secrets/portal-functions.json
+      Security__StatePath: /data/portal-security
       PortalData__Provider: ${WOTLK_PORTAL_DATA_PROVIDER:-MySql}
       PortalData__ApplyMigrations: ${WOTLK_PORTAL_DATA_APPLY_MIGRATIONS:-false}
     depends_on:
@@ -22,6 +26,7 @@ services:
         read_only: true
         bind: {create_host_path: false}
       - /data/wotlk/env/dist/data-v20.0/dbc:/data/dbc:ro
+      - /data/wotlk/portal/security:/data/portal-security
       - type: bind
         source: /data/wotlk/portal/state
         target: /data/portal
@@ -42,6 +47,9 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     environment:
+      Sessions__AdminIdleMinutes: ${PORTAL_ADMIN_IDLE_MINUTES:-480}
+      Sessions__PlayerIdleMinutes: ${PORTAL_PLAYER_IDLE_MINUTES:-1440}
+      Sessions__AbsoluteMinutes: ${PORTAL_ABSOLUTE_MINUTES:-10080}
       ASPNETCORE_ENVIRONMENT: Production
       PortalWebConfigPath: /run/secrets/portal-web.json
       DataProtectionPath: /home/app/keys

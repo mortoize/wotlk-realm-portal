@@ -1,0 +1,78 @@
+@inject IPortalSecurity Security
+@implements IAsyncDisposable
+<section class="mail-test">
+    <h2>@L["Kapcsolat és tesztküldés"]</h2>
+    <div class="actions">
+        <button @onclick="Probe" disabled="@(busy||Busy||Pending)">@L["Kapcsolat ellenőrzése"]</button>
+        @if(Consent){<button @onclick="Connect" disabled="@(busy||Busy||Pending)">@L["Postafiók csatlakoztatása"]</button>}
+    </div>
+    @if(Consent){<p>@L[Settings.Connected?"Postafiók csatlakoztatva.":"OAuth esetén a beállítások mentése után csatlakoztasd a postafiókot."]</p>}
+    <EditForm Model="this" OnSubmit="Send" FormName="mail-test">
+        <fieldset class="fields" disabled="@(busy||Busy||Pending)">
+            <label>@L["Tesztlevél címzettje"]<input @bind="recipient" type="email" required/></label>
+            <label>@L["Tesztlevél nyelve"]<select @bind="language" aria-label="@L["Tesztlevél nyelve"]">@foreach(var item in L.Languages.Where(x=>new[]{"hu","en","de","es","ru"}.Contains(x.Code))){<option value="@item.Code">@L.LanguageName(item) · @item.Code</option>}</select></label>
+            <button class="primary" type="submit">@L[busy?"Kérés küldése…":Pending?"Tesztlevél feldolgozása…":"Tesztlevél küldése"]</button>
+        </fieldset>
+    </EditForm>
+    <div class="mail-test-feedback" aria-live="polite" aria-atomic="true" aria-busy="@(busy||Pending?"true":"false")">
+        @if(message.Length>0){<p class="notice @(error?"alert-error":"")" role="@(error?"alert":"status")">@L.Text(message)</p>}
+        @if(receipt is not null){<p><strong>@L[State(receipt.Status)]</strong>@if(receipt.Error.Length>0){<span> · @L.Text(receipt.Error)</span>}</p>}
+    </div>
+    <p><a href="/admin/mail/log">@L["Küldési napló megnyitása"]</a></p>
+    <p class="note">@L["Saját domain esetén ellenőrizd a provider által megadott SPF-, DKIM- és DMARC-beállításokat."]</p>
+</section>
+@code {
+    [Parameter,EditorRequired]public MailSettings Settings{get;set;}=new();
+    [Parameter,EditorRequired]public PortalActor Actor{get;set;}=default!;
+    [Parameter]public bool Busy{get;set;}
+    [Parameter]public EventCallback<string> OnAuthorize{get;set;}
+    private string recipient="",language="",message="";private bool busy,error,queued;private MailLogEntry? receipt;
+    private readonly CancellationTokenSource lifetime=new();private Task? tracking;
+    private bool Consent=>Settings.Provider is "microsoft365" or "gmail"&&Settings.Authentication=="oauth2"||Settings.Authentication is "microsoft-oauth" or "google-oauth";
+    private bool Pending=>queued&&(receipt is null||receipt.Status is "queued" or "processing");
+    protected override void OnInitialized()=>language=L.Language is "hu" or "en" or "de" or "es" or "ru"?L.Language:"en";
+    private Task Probe()=>Action(new("probe"));
+    private Task Connect()=>Action(new("oauth-start"));
+    private async Task Action(MailAction action)
+    {
+        if(busy||Busy)return;busy=true;error=false;message="Kapcsolat ellenőrzése…";
+        try{var r=await Security.MailAsync(Actor,action,lifetime.Token);message=r.Message;if(r.AuthorizationUrl is not null)await OnAuthorize.InvokeAsync(r.AuthorizationUrl);}
+        catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}
+        finally{busy=false;}
+    }
+    private async Task Send()
+    {
+        if(busy||Busy||Pending)return;busy=true;error=false;receipt=null;message="Tesztlevél kérése folyamatban…";
+        try
+        {
+            var r=await Security.MailAsync(Actor,new("test",recipient,language),lifetime.Token);
+            message="A tesztlevél várólistára került. Itt követheted az állapotát.";
+            if(r.MessageId is {} id){queued=true;tracking=Track(id,lifetime.Token);}
+        }
+        catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A küldési kérés eredménye nem ellenőrizhető. Nézd meg a küldési naplót.";}
+        finally{busy=false;}
+    }
+    private async Task Track(string id,CancellationToken token)
+    {
+        try
+        {
+            for(var attempt=0;attempt<45;attempt++)
+            {
+                var inbox=await Security.GetMailAsync(Actor,token);receipt=inbox.Messages.FirstOrDefault(x=>x.Id==id);
+                if(receipt is not null&&receipt.Status is not ("queued" or "processing"))
+                {
+                    error=receipt.Status is "failed" or "unknown" or "expired";
+                    message=receipt.Status switch{"accepted"=>"A szolgáltató átvette a tesztlevelet. Ellenőrizd a címzett postafiókját.","synthetic"=>"A Dummy tesztlevél elkészült. A naplóban olvasható; valódi levél nem ment ki.","unknown"=>"A küldés eredménye bizonytalan. Ellenőrizd a szolgáltató naplóját újraküldés előtt.","retry"=>"Átmeneti küldési hiba történt. Az újrapróbálás állapota a naplóban követhető.",_=>"A tesztlevél küldése nem sikerült. A részleteket a naplóban találod."};
+                    queued=false;await InvokeAsync(StateHasChanged);return;
+                }
+                await InvokeAsync(StateHasChanged);await Task.Delay(TimeSpan.FromSeconds(2),token);
+            }
+            message="A levél még feldolgozásra vár. A további állapotot a küldési naplóban követheted.";
+        }
+        catch(OperationCanceledException)when(token.IsCancellationRequested){return;}
+        catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message="Az állapot frissítése nem sikerült. Ellenőrizd a küldési naplót.";}
+        queued=false;if(!token.IsCancellationRequested)await InvokeAsync(StateHasChanged);
+    }
+    private static string State(string value)=>value switch{"queued"=>"Várakozik","processing"=>"Küldés alatt","accepted"=>"Szolgáltató átvette","synthetic"=>"Dummy tesztüzenet","retry"=>"Újrapróbálásra vár","unknown"=>"Bizonytalan eredmény","expired"=>"Lejárt",_=>"Sikertelen"};
+    public async ValueTask DisposeAsync(){lifetime.Cancel();if(tracking is not null)await tracking;lifetime.Dispose();}
+}

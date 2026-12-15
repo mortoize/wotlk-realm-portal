@@ -11,7 +11,7 @@ COPY src/ src/
 RUN --mount=type=cache,target=/root/.nuget/packages dotnet publish src/RealmPortal.Functions/RealmPortal.Functions.csproj -c Release --no-restore -o /app/functions /p:UseAppHost=false
 FROM mcr.microsoft.com/azure-functions/dotnet-isolated:4.1056.250-2-dotnet-isolated10.0 AS runtime
 WORKDIR /home/site/wwwroot
-RUN groupadd --gid 10001 portal && useradd --uid 10001 --gid 10001 --home-dir /home/portal --create-home portal && mkdir -p /home/site/wwwroot /home/LogFiles /azure-functions-host/Secrets && chown -R 10001:10001 /home/site /home/LogFiles /azure-functions-host/Secrets
+RUN groupadd --gid 10001 portal && useradd --uid 10001 --gid 10001 --home-dir /home/portal --create-home portal && mkdir -p /home/site/wwwroot /home/site/portal-security /home/LogFiles /azure-functions-host/Secrets && chown -R 10001:10001 /home/site /home/LogFiles /azure-functions-host/Secrets
 COPY --from=build --chown=10001:10001 /app/functions/ ./
 ENV AzureWebJobsScriptRoot=/home/site/wwwroot FUNCTIONS_WORKER_RUNTIME=dotnet-isolated AzureWebJobsSecretStorageType=files ASPNETCORE_URLS=http://0.0.0.0:8080 HOME=/home/portal AzureFunctionsJobHost__Logging__FileLoggingMode=never
 USER 10001:10001

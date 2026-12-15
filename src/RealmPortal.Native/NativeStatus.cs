@@ -14,7 +14,7 @@ public sealed partial class NativeBackend
         return realms.ToArray();
     }
     public async Task<PortalRuntime> GetRuntimeAsync(CancellationToken token=default)
-    {var settings=(await portalState.ReadConfiguration(token)).Settings;return new("native",true,options.RegistrationEnabled&&settings.RegistrationEnabled,await RealmNames(token),dbc.HasAchievements,settings.PortalTitle,options.EnableAdminActions,settings.Theme);}
+    {var settings=(await portalState.ReadConfiguration(token)).Settings;return new("native",true,options.RegistrationEnabled&&settings.RegistrationEnabled,await RealmNames(token),dbc.HasAchievements,settings.PortalTitle,options.EnableAdminActions,settings.Theme,security is not null&&(await security.GetPolicyAsync(token)).EmailRequired);}
     public async Task<PortalStatus> GetStatusAsync(CancellationToken token=default)
     {
         var realms=await RealmNames(token);
@@ -47,6 +47,6 @@ public sealed partial class NativeBackend
             admin=new(settings,[],[],audit,count,global,operations);
         }
         var paymentWallet=paymentService is not null?await paymentService.WalletAsync(actor,token):((WalletInfo Wallet,LedgerLine[] Ledger,RealmPortal.Native.Persistence.PortalPaymentRow[] Orders))(new("0","0","0"),[],[]);
-        return new(actor with{SessionToken=null},realms,own.ToArray(),[],[],paymentWallet.Wallet,new("unavailable",false,false,false,DateTimeOffset.MinValue),[],paymentWallet.Ledger,"azerothcore-native-v1",admin,(await portalState.ReadConfiguration(token)).Settings.Theme,runtime);
+        return new(actor with{SessionToken=null},realms,own.ToArray(),[],[],paymentWallet.Wallet,new("unavailable",false,false,false,DateTimeOffset.MinValue,(portal.Settings.Policies??new()).DailyRewardAmount),[],paymentWallet.Ledger,"azerothcore-native-v1",admin,(await portalState.ReadConfiguration(token)).Settings.Theme,runtime);
     }
 }

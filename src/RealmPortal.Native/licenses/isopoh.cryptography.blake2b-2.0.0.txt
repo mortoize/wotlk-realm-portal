@@ -1,0 +1,6 @@
+isopoh.cryptography.blake2b 2.0.0
+Source: https://www.nuget.org/packages/isopoh.cryptography.blake2b/2.0.0
+
+Isopoh.Cryptography.Argon2 by Michael Heyman is licensed
+under a Creative Commons Attributeion 4.0 International
+License, http://creativecommons.org/licenses/by/4.0/.

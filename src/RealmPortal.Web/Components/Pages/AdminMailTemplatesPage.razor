@@ -1,0 +1,33 @@
+@page "/admin/mail/templates"
+@attribute [Authorize(Policy="PortalAdmin")]
+@layout AdminLayout
+@using RealmPortal.Web.Components.Security
+@inject IPortalSecurity Security
+@inject AuthenticationStateProvider Authentication
+<PageTitle>@L["Levélsablonok"] · RealmPortal Admin</PageTitle>
+<PageHeading Title="@L["Levélsablonok"]" Description="@L["Magyar, angol, német, spanyol és orosz levélváltozatok külön szerkeszthetők."]"/>
+<MailNavigation/>
+@if(message.Length>0){<p role="@(error?"alert":"status")" class="notice @(error?"alert-error":"")">@L.Text(message)</p>}
+@if(data is null){<p>@L["A beállítások betöltése"]</p><button @onclick="Load" disabled="@busy">@L["Újrapróbálás"]</button>}
+else
+{
+    <div class="mail-administration">
+        <MailTemplateEditor Templates="@(data.Settings.Templates??[])" OnSave="Save" OnPreview="Preview" Busy="busy"/>
+        <p class="note">@L["Az előnézet a mentett sablont mutatja. A tesztlevél nyelve küldéskor választható."]</p>
+        @if(preview.Length>0){<section class="mail-template-preview"><h2>@L["Előnézet"]</h2><pre class="mail-preview">@preview</pre></section>}
+    </div>
+}
+@code {
+    private PortalActor? actor;private MailAdministration? data;private bool busy,error;private string message="",preview="";
+    protected override async Task OnInitializedAsync(){actor=SecurityIdentity.From((await Authentication.GetAuthenticationStateAsync()).User);await Load();}
+    private async Task Run(Func<Task> action)
+    {
+        if(busy)return;busy=true;error=false;
+        try{await action();}
+        catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}
+        finally{busy=false;}
+    }
+    private Task Load()=>Run(async()=>data=await Security.GetMailAsync(actor!));
+    private Task Save(MailTemplate[] templates)=>Run(async()=>{data=await Security.SaveMailAsync(actor!,new(data!.Settings with{Templates=templates}));message="A beállítások mentve.";});
+    private Task Preview(MailAction command)=>Run(async()=>{var r=await Security.MailAsync(actor!,command);preview=r.Preview??"";message=r.Message;});
+}

@@ -9,6 +9,10 @@ Két explicit backendmód van:
 
 Monster tesztpéldány: **https://wotlk.ovinet.hu/**; admin: **https://wotlk.ovinet.hu/admin/login**. Natív módban a meglévő játékaccountot kell használni; a dummy account és mintakód nem használható. [Natív működés és korlátok](docs/NATIVE-FOUNDATIONS.md), [adminisztráció és Armory-javítások](docs/NATIVE-ADMINISTRATION.md), [Monster overlay és célzott telepítés](deploy/monster/README.md).
 
+## Accountbiztonság és levélküldés
+
+Közös játék-/portál-TOTP, egyszer használatos recovery kódok, e-mail-igazolás és jelszó-helyreállítás, Microsoft 365/Gmail/SMTP levélküldés, öt nyelvű sablonok és védett telepítési varázsló: [beállítás és helyreállítás](docs/SECURITY-SETUP.md). A csomag saját MySQL-t és tartós Functions security volume-ot használ Native módban.
+
 ## Helyi dummy indítása Dockerrel
 
 Előfeltétel: Docker Engine/Desktop és Docker Compose v2.
@@ -32,7 +36,7 @@ docker compose logs --tail=80 web functions
 docker compose stop
 ```
 
-A dummy állapot a Functions folyamat memóriájában él; újraindításkor elvész. A játékos az Áttekintés → Világba lépés szimulálása alatt a saját dummy állapotát külön is visszaállíthatja. A `web-keys` volume csak a helyi cookie titkosítási kulcsait őrzi.
+A dummy állapot a Functions folyamat memóriájában él; újraindításkor elvész. A játékos az Áttekintés → Világba lépés szimulálása alatt a saját dummy állapotát külön is visszaállíthatja. A `web-keys` volume a cookie titkosítási kulcsait, a `functions-security` a privát telepítési kulcsokat őrzi. A Dummy TOTP-oldalak tesztjelszava `DemoPass123!`; valódi hitelesítő adatot itt ne használj.
 
 ## Mit lehet kattintani dummy módban?
 

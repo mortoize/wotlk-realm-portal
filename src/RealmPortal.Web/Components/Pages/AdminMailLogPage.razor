@@ -1,0 +1,23 @@
+@page "/admin/mail/log"
+@attribute [Authorize(Policy="PortalAdmin")]
+@layout AdminLayout
+@using RealmPortal.Web.Components.Security
+@inject IPortalSecurity Security
+@inject AuthenticationStateProvider Authentication
+<PageTitle>@L["Küldési napló"] · RealmPortal Admin</PageTitle>
+<PageHeading Title="@L["Küldési napló"]" Description="@L["A legutóbbi levelek feldolgozása és a szolgáltató válasza."]"/>
+<MailNavigation/>
+@if(error){<p role="alert" class="notice alert-error">@L.Text(message)</p>}
+@if(data is null){<p>@L["A beállítások betöltése"]</p><button @onclick="Load" disabled="@busy">@L["Újrapróbálás"]</button>}
+else{<div class="mail-administration"><MailLog Messages="data.Messages" OnRefresh="Load" Busy="busy" ShowTitle="false"/></div>}
+@code {
+    private PortalActor? actor;private MailAdministration? data;private bool busy,error;private string message="";
+    protected override async Task OnInitializedAsync(){actor=SecurityIdentity.From((await Authentication.GetAuthenticationStateAsync()).User);await Load();}
+    private async Task Load()
+    {
+        if(busy)return;busy=true;error=false;
+        try{data=await Security.GetMailAsync(actor!);}
+        catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){data=null;error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}
+        finally{busy=false;}
+    }
+}

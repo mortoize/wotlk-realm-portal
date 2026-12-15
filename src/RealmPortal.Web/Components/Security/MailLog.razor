@@ -1,0 +1,10 @@
+<section><div class="section-heading">@if(ShowTitle){<h2>@L["Küldési napló"]</h2>}<button @onclick="OnRefresh" disabled="@Busy">@L["Frissítés"]</button></div>
+@if(Messages.Count==0){<p class="empty">@L["Még nincs elküldésre váró levél. A tesztküldés eredménye itt jelenik meg."]</p>}
+else{<div class="table-scroll mail-log-scroll" tabindex="0" role="region" aria-label="@L["Küldési napló"]"><table><thead><tr><th>@L["Időpont"]</th><th>@L["Levél típusa"]</th><th>@L["Címzett"]</th><th>@L["Állapot"]</th><th>@L["Próbálkozások"]</th><th>@L["Részletek"]</th></tr></thead><tbody>@foreach(var m in Messages){<tr @key="m.Id"><td>@m.CreatedAt.UtcDateTime.ToString("g") UTC</td><td>@L[Kind(m.Kind)]</td><td>@m.Recipient</td><td>@L[State(m.Status)]</td><td>@m.Attempts</td><td>@if(m.Preview is not null){<details><summary>@L["Tesztlevél megnyitása"]</summary><pre class="mail-preview">@m.Preview</pre></details>}else{@L.Text(m.Error)}</td></tr>}</tbody></table></div>}
+<p class="note">@L["Az átvett levél még nem igazolt kézbesítés. Bizonytalan küldést nem ismétlünk meg automatikusan."]</p></section>
+@code{
+ [Parameter]public bool ShowTitle{get;set;}=true;
+ [Parameter]public IReadOnlyList<MailLogEntry> Messages{get;set;}=[];[Parameter]public bool Busy{get;set;}[Parameter]public EventCallback OnRefresh{get;set;}
+ private static string State(string s)=>s switch{"queued"=>"Várakozik","processing"=>"Küldés alatt","accepted"=>"Szolgáltató átvette","synthetic"=>"Dummy tesztüzenet","retry"=>"Újrapróbálásra vár","unknown"=>"Bizonytalan eredmény","expired"=>"Lejárt",_=>"Sikertelen"};
+ private static string Kind(string k)=>k switch{"verify-email"=>"E-mail-cím ellenőrzése","reset-password"=>"Jelszó-visszaállítás","email-changed"=>"E-mail-cím módosítva","password-changed"=>"Jelszó megváltozott","totp-changed"=>"TOTP-védelem megváltozott",_=>"Tesztlevél"};
+}

@@ -1,0 +1,9 @@
+@inject IPortalSecurity Security
+<section class="admin-totp-reset"><h2>@L["Másik account TOTP-helyreállítása"]</h2><p>@L["A visszaállítás a közös játék- és portálvédelmet érinti. A művelet a naplóba kerül."]</p>
+@if(message.Length>0){<p role="@(error?"alert":"status")" class="notice">@L.Text(message)</p>}
+<EditForm Model="this" OnSubmit="Reset" FormName="admin-totp-reset"><fieldset class="fields" disabled="@(busy||!RendererInfo.IsInteractive)"><label>@L["Cél account neve"]<input @bind="target" maxlength="17" pattern="[A-Za-z0-9_]{1,17}" autocomplete="off" required/></label><label>@L["Saját WotLK-jelszó"]<input @bind="password" type="password" maxlength="16" autocomplete="current-password" required/></label><label>@L["Saját friss TOTP-kód"]<input @bind="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required/></label><label class="check"><input type="checkbox" @bind="confirmed"/>@L["Ellenőriztem a cél account nevét, és visszaállítom a TOTP-védelmét."]</label><button type="submit" disabled="@(!confirmed)" class="primary">@L["Account TOTP-védelmének visszaállítása"]</button></fieldset></EditForm></section>
+@code{
+ [Parameter,EditorRequired]public PortalActor Actor{get;set;}=default!;
+ private string target="",password="",code="",message="";private bool confirmed,busy,error;
+ private async Task Reset(){if(busy||!confirmed)return;busy=true;error=false;try{var r=await Security.SecurityAsync(Actor,new(SecurityAction.ResetAccountTotp,password,code,TargetAccount:target,Language:L.Language));message=r.Message;password="";code="";confirmed=false;}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}finally{busy=false;}}
+}

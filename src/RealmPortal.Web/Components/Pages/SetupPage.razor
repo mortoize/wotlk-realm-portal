@@ -1,0 +1,58 @@
+@page "/setup"
+@attribute [AllowAnonymous]
+@layout PublicLayout
+@inject IPortalSecurity Security
+@using RealmPortal.Web.Components.Security
+<PageTitle>@L["Portál beállítása"] · RealmPortal</PageTitle>
+<div class="setup-page"><PageHeading Title="@L["Portál beállítása"]" Description="@L["Kapcsold a portált a saját WotLK szerveredhez, és védd az első admint."]"/>
+@if(message.Length>0){<p class="notice @(error?"alert-error":"")" role="@(error?"alert":"status")">@L.Text(message)</p>}
+@if(status?.Complete==true){<section><h2>@L["A telepítés elkészült"]</h2><p>@L["A telepítési hozzáférés lezárult. A további beállításokat az admin felületen végezheted."]</p><a class="button primary" href="/admin/login" data-enhance-nav="false">@L["Admin belépés"]</a></section>}
+else if(status?.Authorized!=true)
+{
+ <section class="setup-owner"><h2>@L["Üzemeltetői hozzáférés igazolása"]</h2><p>@L["A telepítési kulcsot a saját Functions konténerben futtatott parancs adja meg. Csak az üzemeltető fér hozzá."]</p><pre class="setup-command">docker compose exec functions dotnet RealmPortal.Functions.dll --setup-token</pre>
+ <EditForm Model="this" OnSubmit="Unlock" FormName="setup-owner"><fieldset class="fields" disabled="@(busy||!RendererInfo.IsInteractive)"><label>@L["Egyszer használatos telepítési kulcs"]<input @bind="owner" type="password" autocomplete="off" spellcheck="false" maxlength="64" required/></label><button class="primary" type="submit">@L["Beállítás folytatása"]</button></fieldset></EditForm></section>
+}
+else
+{
+ <div class="setup-workspace"><nav class="setup-steps" aria-label="@L["Telepítési lépések"]">@foreach(var item in Steps){<button class="@(step==item.Key?"is-current":"")" aria-current="@(step==item.Key?"step":null)" @onclick="()=>step=item.Key" disabled="@busy">@L[item.Title]<span>@L[StepState(item.Key)]</span></button>}</nav>
+ <div class="setup-content">
+ @if(codes is{Length:>0}){<RecoveryCodesPanel Codes="codes" AccountName="bootstrapAccount" LoginUrl="/admin/login"/><button @onclick="AfterCodes">@L["Tovább az alapbeállításokhoz"]</button>}
+ else if(enrollment is not null){<TotpEnrollmentPanel Enrollment="enrollment" OnConfirm="Confirm" Busy="busy"/>}
+ else if(step=="connections")
+ {<div class="setup-checks">@foreach(var check in status.Checks.Where(x=>x.Key is "database" or "wotlk" or "realms" or "totp-key")){<p class="setup-check" data-state="@check.State"><strong>@L[CheckName(check.Key)] · @L[State(check.State)]</strong><span>@L.Text(check.Message)</span></p>}</div>
+ @if(status.Mode=="Native"){<details open="@(status.Checks.Any(x=>x.Key is "database" or "wotlk" or "realms" or "totp-key"&&x.State!="ready"))"><summary>@L["Kapcsolatok megadása"]</summary><SetupConnectionsForm OnSave="Execute" Busy="busy"/></details>}
+ <p>@L["A portál sémáját az ellenőrzött saját adatbázisban hozzuk létre vagy frissítjük."]</p><div class="actions"><button class="primary" @onclick="Initialize" disabled="@busy">@L["Portál adatbázisának inicializálása"]</button><button @onclick="Refresh" disabled="@busy">@L["Újraellenőrzés"]</button><button @onclick="GoAdmin" disabled="@(busy||status.Checks.Any(x=>x.Required&&x.Key is "database" or "wotlk" or "realms" or "totp-key"&&x.State!="ready"))">@L["Tovább"]</button></div>}
+ else if(step=="admin")
+ {
+  @if(status.HasHumanAdmin is null)
+  {<section role="status"><h2>@L["Admin"]</h2><p>@L["Az admin létezése még nem ellenőrizhető."]</p><p>@L["Állítsd be és ellenőrizd a WotLK auth kapcsolatot."]</p><div class="actions"><button class="primary" @onclick="GoConnections" disabled="@busy">@L["Adatbázis és WotLK"]</button><button @onclick="Refresh" disabled="@busy">@L["Újraellenőrzés"]</button></div></section>}
+  else{<SetupFirstAdminForm Existing="@(status.HasHumanAdmin==true)" OnSubmit="BeginAdmin" Busy="busy"/>}
+ }
+ else if(step=="basics")
+ {<h2>@L["A portál alapbeállításai"]</h2><EditForm Model="this" OnSubmit="Basics" FormName="setup-basics"><fieldset class="fields" disabled="@busy"><label>@L["Szerver neve"]<input @bind="title" maxlength="100" required/></label><label>@L["Portál publikus címe"]<input @bind="publicUrl" type="url" placeholder="https://portal.example" required/></label><label>@L["Sablon"]<select @bind="theme"><option value="dalaran">Dalaran</option><option value="icecrown">Icecrown</option><option value="chronicle">Chronicle</option></select></label><label>@L["Időzóna"]<select @bind="zone">@foreach(var z in RewardTimeZones.Ids){<option value="@z">@z</option>}</select></label><button class="primary" type="submit">@L["Alapbeállítások mentése"]</button></fieldset></EditForm>}
+ else if(step=="mail"){<h2>@L["Levélküldés beállítása"]</h2><p>@L["Jelentkezz be a védett adminnal, majd válassz levélküldőt. A telepítés valódi levélküldő nélkül is befejezhető."]</p><p><a class="button primary" href="/admin/mail" target="_blank" rel="noopener">@L["Levélküldés beállítása külön lapon"]</a></p><button @onclick="GoFinish">@L["Tovább az összesítéshez"]</button>}
+ else{<h2>@L["Telepítés összesítése"]</h2><div class="setup-checks">@foreach(var check in status.Checks){<p class="setup-check" data-state="@check.State"><strong>@L[CheckName(check.Key)] · @L[State(check.State)]</strong><span>@L.Text(check.Message)</span></p>}</div><p class="note">@L["Őrizd meg a portál adatbázisának és a security volume-nak a mentését. A titkosítási kulcs elvesztése helyreállítást igényel."]</p><div class="actions"><button @onclick="Refresh" disabled="@busy">@L["Újraellenőrzés"]</button><button class="primary" @onclick="Complete" disabled="@(busy||status.Checks.Any(x=>x.Required&&x.State!="ready"))">@L["Telepítés befejezése"]</button></div>}
+ </div></div>
+}
+</div>
+@code{
+ private SetupStatus? status;private TotpEnrollment? enrollment;private string[]? codes;private string bootstrapAccount="";private string owner="",step="connections",message="",bootstrap="",title="",publicUrl="",theme="dalaran",zone="Europe/Budapest";private bool busy,error;
+ private static (string Key,string Title)[] Steps=[("connections","Adatbázis és WotLK"),("admin","Admin és TOTP"),("basics","Alapbeállítások"),("mail","Levélküldés"),("finish","Összesítés")];
+ protected override async Task OnInitializedAsync(){try{status=await Security.GetSetupAsync("");}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){message="A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";error=true;}}
+ private async Task Run(Func<Task> action){if(busy)return;busy=true;error=false;try{await action();}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}finally{busy=false;}}
+ private Task Unlock()=>Run(async()=>{status=await Security.GetSetupAsync(owner);if(!status.Authorized){error=true;message="Érvényes telepítési kulcs szükséges.";}else step=status.NextStep is "database" or "wotlk" or "realms" or "totp-key"?"connections":status.NextStep is "admin" or "protection"?"admin":status.NextStep=="address"?"basics":"finish";});
+ private Task Refresh()=>Run(async()=>status=await Security.GetSetupAsync(owner));
+ private Task Execute(SetupCommand command)=>Run(async()=>{var r=await Security.SetupAsync(owner,command);status=r.Status;message=r.Message;enrollment=r.Enrollment;codes=r.RecoveryCodes;if(command.Action=="basics")step="mail";if(command.Action=="admin-existing")step="basics";if(command.Action=="admin-confirm")bootstrap="";});
+ private Task BeginAdmin(SetupCommand command){bootstrap=command.BootstrapConnection;bootstrapAccount=command.Account;return Execute(command);}
+ private Task Confirm(string code)=>Execute(new("admin-confirm",Code:code,ChallengeId:enrollment?.ChallengeId??"",BootstrapConnection:bootstrap));
+ private void AfterCodes(){codes=null;step="basics";}
+ private void GoAdmin()=>step="admin";
+ private void GoConnections()=>step="connections";
+ private void GoFinish()=>step="finish";
+ private Task Initialize()=>Execute(new("initialize"));
+ private Task Complete()=>Execute(new("complete"));
+ private Task Basics()=>Execute(new("basics",PublicBaseUrl:publicUrl,PortalTitle:title,Theme:theme,TimeZone:zone));
+ private string StepState(string key)=>key switch{"connections"=>status!.Checks.Where(x=>x.Key is "database" or "wotlk" or "realms" or "totp-key").All(x=>x.State=="ready")?"Kész":"Beállítandó","admin"=>status!.Checks.Any(x=>x.Key=="protection"&&x.State=="ready")?"Kész":"Beállítandó","basics"=>status!.Checks.Any(x=>x.Key=="address"&&x.State=="ready")?"Kész":"Beállítandó","mail"=>"Választható",_=>"Ellenőrzés"};
+ private static string CheckName(string key)=>key switch{"database"=>"Portál adatbázisa","wotlk"=>"WotLK kapcsolat","realms"=>"Realmek","admin"=>"Admin","protection"=>"TOTP-védelem","totp-key"=>"TOTP master key","mail"=>"Levélküldés",_=>"Portál címe"};
+ private static string State(string value)=>value switch{"ready"=>"Kész","missing"=>"Hiányzik","unavailable"=>"Nem érhető el",_=>"Választható"};
+}

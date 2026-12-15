@@ -1,0 +1,10 @@
+@inject Microsoft.JSInterop.IJSRuntime JS
+@implements IAsyncDisposable
+@code {
+    private SessionActivityInterop? activity;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if(firstRender){activity=new(JS);await activity.StartAsync();}
+    }
+    public async ValueTask DisposeAsync(){if(activity is not null)await activity.DisposeAsync();}
+}

@@ -23,6 +23,40 @@ namespace RealmPortal.Native.Persistence.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("RealmPortal.Native.AccountProfileRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<string>("Avatar")
+                        .IsRequired()
+                        .HasColumnType("mediumtext");
+
+                    b.Property<string>("Bio")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("varchar(5)");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("portal_profiles", (string)null);
+                });
+
             modelBuilder.Entity("RealmPortal.Native.Persistence.PortalAuditRow", b =>
                 {
                     b.Property<long>("Id")
@@ -126,6 +160,11 @@ namespace RealmPortal.Native.Persistence.Migrations
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Policies", "RealmPortal.Native.Persistence.PortalConfigurationRow.Policies#PortalPolicies", b1 =>
                         {
                             b1.IsRequired();
+
+                            b1.Property<int>("DailyRewardAmount")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int")
+                                .HasDefaultValue(1);
 
                             b1.Property<bool>("IncludeDiscoveryRecipes")
                                 .HasColumnType("tinyint(1)");
@@ -579,6 +618,25 @@ namespace RealmPortal.Native.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("portal_wallets", (string)null);
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Security.SecurityDocumentRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("portal_security", (string)null);
                 });
 #pragma warning restore 612, 618
         }

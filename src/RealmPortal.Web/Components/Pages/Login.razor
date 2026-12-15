@@ -21,10 +21,13 @@ else
  <label>@L["Minta WotLK account"] @if(Admin){<input name="account" value="SERVERADMIN" readonly/>}else{<select name="account"><option>TESTACCOUNT</option><option>FAMILYTEST</option></select>}</label>
  <label>@L["Minta ellenőrzőkód"]<input name="code" inputmode="numeric" autocomplete="off" placeholder="123456" required/></label><p>@L["Mintakód: 123456. Ez nem SRP6 vagy valódi MFA."]</p>
 }
+ <details><summary>@L["Elveszett az authenticatorom"]</summary><label>@L["Egyszer használatos recovery kód"]<input name="recoveryCode" autocomplete="off" spellcheck="false" maxlength="20"/></label><p class="note">@L["A jelszavad és egy recovery kód új TOTP-párosítást tesz lehetővé."]</p></details>
 @if(Nav.Uri.Contains("error=1")){<p class="error" role="alert">@L[Runtime.IsNative?"Érvénytelen account, jelszó vagy ellenőrzőkód.":"Érvénytelen mintakód vagy account."]</p>}
 @if(Nav.Uri.Contains("error=backend")){<p class="error" role="alert">@L[Runtime.IsNative?"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.":"A dummy Functions nem érhető el. Próbáld újra később."]</p>}
 <button type="submit" class="primary">@L[Runtime.IsNative?"Belépés":"Belépés a mintafelületre"]</button></form>
+@if(Runtime.IsNative){<p><a href="/forgot-password">@L["Elfelejtettem a jelszavamat"]</a></p>}
 @if(!Admin&&Runtime.Runtime?.RegistrationEnabled==true){<p><a href="/register">@L["Új WotLK account létrehozása"]</a></p>}
 @if(Admin){<p class="note">@L["Külön adminjog, admincookie és adminmunkamenet; normál játékosfiókkal a védett adminoldalak nem érhetők el."]</p>}
+@if(Admin){<p><a href="/setup">@L["Üzemeltetői beállítás"]</a></p>}
 </section>
 @code {private bool Admin=>new Uri(Nav.Uri).AbsolutePath.StartsWith("/admin",StringComparison.Ordinal);protected override Task OnInitializedAsync()=>Runtime.LoadAsync();}

@@ -134,11 +134,11 @@ public sealed class PortalPersistenceTests
     public async Task MySqlPortalStateReopensAndDoesNotAliasReturnedSettings()
     {
         await Reset(); var store = new MySqlPortalDocumentStore(Native, Options());
-        await store.UpdateAsync(d => d.Settings = d.Settings with { Prices = new(d.Settings.Prices) { ["ff"] = "999" }, Policies = new(RewardTimeZone: "Europe/Budapest", RewardResetHour: 4, ProfessionTargetSkill: 375) }, Token);
+        await store.UpdateAsync(d => d.Settings = d.Settings with { Prices = new(d.Settings.Prices) { ["ff"] = "999" }, Policies = new(RewardTimeZone: "Europe/Budapest", RewardResetHour: 4, ProfessionTargetSkill: 375, DailyRewardAmount:7) }, Token);
         var state = await store.ReadAsync(token: Token); state.Settings.Prices["ff"] = "lost";
         var reopened = await new MySqlPortalDocumentStore(Native, Options()).ReadAsync(true, Token);
         Assert.Equal("999", reopened.Settings.Prices["ff"]); Assert.Equal("Europe/Budapest", reopened.Settings.Policies!.RewardTimeZone);
-        Assert.Equal(4, reopened.Settings.Policies.RewardResetHour); Assert.Equal(375, reopened.Settings.Policies.ProfessionTargetSkill);
+        Assert.Equal(4, reopened.Settings.Policies.RewardResetHour); Assert.Equal(375, reopened.Settings.Policies.ProfessionTargetSkill);Assert.Equal(7,reopened.Settings.Policies.DailyRewardAmount);
         Assert.Empty(reopened.Receipts); Assert.Empty(reopened.Audit);
     }
 

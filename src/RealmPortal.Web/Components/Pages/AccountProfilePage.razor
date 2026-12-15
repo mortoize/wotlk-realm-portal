@@ -1,0 +1,52 @@
+@page "/account/profile"
+@page "/admin/profile"
+@attribute [Authorize]
+@layout ContextLayout
+@inject IPortalProfiles Profiles
+@inject AuthenticationStateProvider Authentication
+@inject PortalSession Session
+<PageTitle>@L["Profil"] · RealmPortal</PageTitle>
+<PageHeading Title="@L["Profil"]" Description="@L["Ezek az adatok opcionálisak, és a portálhoz tartoznak."]"/>
+@if(message.Length>0){<p class="notice @(error?"alert-error":"")" role="@(error?"alert":"status")">@L.Text(message)</p>}
+@if(profile is null){<p>@L["Adatok betöltése…"]</p><button @onclick="Load" disabled="@busy">@L["Újrapróbálás"]</button>}
+else
+{
+ <div class="profile-page">
+ <section class="profile-identity"><div class="profile-avatar">@if(profile.Avatar.Length>0){<img src="@profile.Avatar" alt="@L["Profilkép"]" width="128" height="128"/>}else{<span aria-label="@L["Nincs profilkép"]">@(actor!.Name[..Math.Min(2,actor.Name.Length)])</span>}</div><h2>@actor!.Name</h2><p>WotLK account</p><p class="note">@L["A megjelenített név nem módosítja a játékbeli accountnevet."]</p></section>
+ <EditForm Model="this" OnSubmit="Save" FormName="account-profile" class="profile-form">
+ <fieldset class="fields" disabled="@busy">
+  <label>@L["Megjelenített név"]<input maxlength="60" autocomplete="nickname" @bind:get="profile.DisplayName" @bind:set="SetName" @bind:event="oninput"/></label>
+  <label>@L["Bemutatkozás"]<textarea rows="4" maxlength="500" @bind:get="profile.Bio" @bind:set="SetBio" @bind:event="oninput"></textarea></label>
+  <label>@L["Alapértelmezett nyelv"]<select @bind:get="profile.Language" @bind:set="SetLanguage" aria-label="@L["Alapértelmezett nyelv"]">@foreach(var language in L.Languages){<option value="@language.Code">@L.LanguageName(language) · @language.Code</option>}</select></label>
+  <p class="note">@L["A mentett nyelv a következő bejelentkezéstől alapértelmezett. A felső nyelvválasztóval azonnal is válthatsz."]</p>
+  <label>@L["Avatar feltöltése"]<InputFile OnChange="Avatar" accept="image/jpeg,image/png,image/webp"/></label>
+  <p class="note">@L["JPEG, PNG vagy WebP, legfeljebb 2 MB. Mentéskor legfeljebb 256 × 256 képpontos JPEG készül."]</p>
+  @if(profile.Avatar.Length>0){<button type="button" @onclick="RemoveAvatar">@L["Avatar eltávolítása"]</button>}
+  <button type="submit" class="primary">@L[busy?"Mentés…":"Profil mentése"]</button>
+ </fieldset></EditForm>
+ <p class="profile-security"><a href="@(actor!.IsAdmin?"/admin/security":"/account/security")">@L["E-mail és fiókbiztonság kezelése"]</a></p>
+ </div>
+}
+@code{
+ private PortalActor? actor;private AccountProfile? profile;private bool busy,error;private string message="";
+ private void SetName(string? value){profile=profile! with{DisplayName=value??string.Empty};Edited();}
+ private void SetBio(string? value){profile=profile! with{Bio=value??string.Empty};Edited();}
+ private void SetLanguage(string? value){profile=profile! with{Language=value??L.Language};Edited();}
+ private void Edited(){message="";error=false;}
+ private void RemoveAvatar(){profile=profile! with{Avatar=string.Empty};Edited();}
+ protected override async Task OnInitializedAsync(){actor=SecurityIdentity.From((await Authentication.GetAuthenticationStateAsync()).User);await Load();}
+ private Task Load()=>Run(async()=>{profile=await Profiles.GetProfileAsync(actor!);if(profile.Revision==0)profile=profile with{Language=L.Language};});
+ private Task Save()=>Run(async()=>{profile=await Profiles.SaveProfileAsync(actor!,profile!);Session.UpdateProfile(profile);message="A profil mentve.";});
+ private Task Avatar(InputFileChangeEventArgs e)=>Run(async()=>
+ {
+     var source=e.File;if(source.Size>2*1024*1024||source.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))throw new DemoException("JPEG, PNG vagy WebP képet válassz, legfeljebb 2 MB méretben.");
+     var converted=await source.RequestImageFileAsync("image/jpeg",256,256);await using var stream=converted.OpenReadStream(128*1024);using var memory=new MemoryStream();await stream.CopyToAsync(memory);
+     profile=profile! with{Avatar="data:image/jpeg;base64,"+Convert.ToBase64String(memory.ToArray())};message="Az avatar előnézete elkészült. A Profil mentése gombbal véglegesítheted.";
+ });
+ private async Task Run(Func<Task> action)
+ {
+     if(busy)return;busy=true;error=false;message="";
+     try{await action();}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException or IOException or InvalidOperationException or Microsoft.JSInterop.JSException){error=true;message=e is DemoException?e.Message:"A profil művelete nem sikerült. Próbáld újra.";}
+     finally{busy=false;}
+ }
+}

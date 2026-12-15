@@ -1,0 +1,30 @@
+@inject Microsoft.JSInterop.IJSRuntime JS
+@inject PortalRuntimeState Runtime
+@implements IAsyncDisposable
+<section class="recovery-codes" aria-labelledby="recovery-title"><h2 id="recovery-title">@L["Mentsd el a recovery kódokat"]</h2><p>@L["Mindegyik kód egyszer használható, a jelszavaddal együtt. Ezt a listát később nem mutatjuk meg újra."]</p>
+<ul class="recovery-code-list">@foreach(var code in Codes){<li @key="code"><code>@(code)</code></li>}</ul>
+<button type="button" @onclick="Download" disabled="@(exporting||!RendererInfo.IsInteractive)">@L[exporting?"Letöltés…":"Recovery kódok letöltése · TXT"]</button>
+@if(message.Length>0){<p role="@(failed?"alert":"status")">@L[message]</p>}
+<label class="check"><input type="checkbox" @bind="saved"/>@L["A recovery kódokat biztonságos helyre mentettem."]</label>
+@if(saved){<p><a class="button primary" href="@LoginUrl" data-enhance-nav="false">@L["Új belépés friss TOTP-kóddal"]</a></p>}
+</section>
+@code{
+ [Parameter,EditorRequired]public IReadOnlyList<string> Codes{get;set;}=[];
+ [Parameter]public string LoginUrl{get;set;}="/login";
+ [Parameter]public string AccountName{get;set;}="";
+ private bool saved,exporting,failed;private string message="";private RecoveryDownloadInterop? download;private IReadOnlyList<string>? previous;
+ protected override void OnParametersSet(){if(!ReferenceEquals(previous,Codes)){previous=Codes;saved=false;message="";}}
+ private async Task Download()
+ {
+     if(exporting)return;exporting=true;failed=false;
+     try
+     {
+         download??=new(JS);
+         var content=Runtime.Title+"\r\n"+L["WotLK account"]+": "+AccountName+"\r\n\r\n"+string.Join("\r\n",Codes)+"\r\n\r\n"+L["Mindegyik kód egyszer használható, a jelszavaddal együtt. Ezt a listát később nem mutatjuk meg újra."]+"\r\n";
+         await download.DownloadAsync(content);message="A TXT-fájl letöltése elindult.";
+     }
+     catch(Microsoft.JSInterop.JSException){failed=true;message="A letöltés nem sikerült. Próbáld újra.";}
+     finally{exporting=false;}
+ }
+ public async ValueTask DisposeAsync(){if(download is not null)await download.DisposeAsync();}
+}

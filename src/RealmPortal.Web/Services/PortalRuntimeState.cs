@@ -5,7 +5,7 @@ public sealed class PortalRuntimeState(IPortalBackend backend,IConfiguration con
 {
     private Task? loading;
     public PortalRuntime? Runtime { get; private set; }
-    public bool IsNative=>Runtime?.NativeConnections??configuration.GetValue("Portal:Native",false);
+    public bool IsNative=>Runtime?.Mode.Equals("native",StringComparison.OrdinalIgnoreCase)==true||configuration.GetValue("Portal:Native",false);
     public string Title=>Runtime?.PortalTitle??configuration["Portal:Title"]??"RealmPortal";
     public bool Error { get; private set; }
     public void Apply(PortalRuntime runtime){Runtime=runtime;Error=false;}

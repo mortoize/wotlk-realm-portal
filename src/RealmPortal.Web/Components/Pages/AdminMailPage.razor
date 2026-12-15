@@ -1,0 +1,27 @@
+@page "/admin/mail"
+@attribute [Authorize(Policy="PortalAdmin")]
+@layout AdminLayout
+@using RealmPortal.Web.Components.Security
+@inject IPortalSecurity Security
+@inject PortalSession Session
+@inject AuthenticationStateProvider Authentication
+@inject NavigationManager Nav
+<PageTitle>@L["Levélküldés és biztonság"] · RealmPortal Admin</PageTitle>
+<PageHeading Title="@L["Levélküldés és biztonság"]" Description="@L["Választható levélküldő, accountvédelem és ellenőrizhető küldési napló."]"/>
+<MailNavigation/>
+@if(message.Length>0){<p class="notice @(error?"alert-error":"")" role="@(error?"alert":"status")">@L.Text(message)</p>}
+@if(data is null){<p>@L["A beállítások betöltése"]</p><button @onclick="Load" disabled="@busy">@L["Újrapróbálás"]</button><p><a href="/admin/security">@L["Saját TOTP-védelem beállítása"]</a></p>}
+else
+{
+ <div class="mail-administration"><MailSettingsForm Settings="data.Settings" OnSave="Save" Busy="busy"/>
+ <MailTestPanel Settings="data.Settings" Actor="actor!" Busy="busy" OnAuthorize="Authorize"/>
+ </div>
+}
+@code{
+ private MailAdministration? data;private PortalActor? actor;private string message="";private bool busy,error;
+ protected override async Task OnInitializedAsync(){actor=SecurityIdentity.From((await Authentication.GetAuthenticationStateAsync()).User);await Load();if(Nav.Uri.Contains("oauth=connected",StringComparison.Ordinal))message="A küldő postafiók csatlakoztatva. Ellenőrizd tesztlevéllel.";if(Nav.Uri.Contains("oauth=failed",StringComparison.Ordinal)){message="A postafiók engedélyezése sikertelen vagy lejárt. Indítsd újra a csatlakoztatást.";error=true;}}
+ private async Task Run(Func<Task> action){if(busy)return;busy=true;error=false;try{await action();}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}finally{busy=false;}}
+ private Task Load()=>Run(async()=>{if(actor is not null)data=await Security.GetMailAsync(actor);});
+ private Task Save(MailSettingsUpdate update)=>Run(async()=>{data=await Security.SaveMailAsync(actor!,update);message="A beállítások mentve.";var protection=await Security.GetSecurityAsync(actor!);if(protection.TotpRequired&&!protection.TotpEnabled)Nav.NavigateTo("/admin/security",forceLoad:true);});
+ private void Authorize(string url)=>Nav.NavigateTo(url,forceLoad:true);
+}

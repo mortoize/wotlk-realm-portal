@@ -10,17 +10,30 @@ using MySqlConnector;
 using Microsoft.Extensions.Logging;
 namespace RealmPortal.Functions;
 
-public sealed class PortalFunctions(IPortalBackend engine, IConfiguration config, ILogger<PortalFunctions> logger)
+public sealed class PortalFunctions(PortalEngineHost host, IConfiguration config, ILogger<PortalFunctions> logger)
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web){RespectNullableAnnotations=true,MaxDepth=32};
     [Function("PortalDummy")]
     public async Task<HttpResponseData> Run([HttpTrigger(AuthorizationLevel.Anonymous, "get", "post", Route = "v1/{*path}")] HttpRequestData request, string path, CancellationToken token)
     {
         try
         {
-            if (request.Method == "GET" && path == "health") return await Reply(request, engine is NativeBackend ? (object)new { status = "healthy", mode = "native", check = "liveness" } : new { status = "healthy", mode = "dummy", nativeConnections = false });
+            if (request.Method == "GET" && path == "health") return await Reply(request,host.Mode=="Native"?(object)new { status = "healthy", mode = "native", check = "liveness" }:new{status="healthy",mode="dummy",nativeConnections=false});
             var expected = config["BackendServiceKey"] ?? "";
             if (expected.Length < 16 || !request.Headers.TryGetValues("X-Portal-Service-Key", out var keys) || !keys.Contains(expected, StringComparer.Ordinal)) return await Reply(request, new { error = "Internal service key required." }, HttpStatusCode.Unauthorized);
+            if(path=="setup")
+            {
+                var owner=request.Headers.TryGetValues("X-Portal-Setup-Token",out var ownerValues)?ownerValues.FirstOrDefault()??"":"";
+                if(request.Method=="GET")return await Reply(request,await host.Setup.GetAsync(owner,token));
+                var input=await JsonSerializer.DeserializeAsync<SetupCommand>(request.Body,Json,token)??throw new DemoException("Érvénytelen telepítési kérés.");return await Reply(request,await host.Setup.ExecuteAsync(owner,input,token));
+            }
+            if(path=="security/email"&&request.Method=="POST"){var input=await JsonSerializer.DeserializeAsync<PublicEmailRequest>(request.Body,Json,token)??throw new DemoException("Érvénytelen e-mail-kérés.");return await Reply(request,await host.Security.PublicEmailAsync(input,token));}
+            if(path=="runtime"&&request.Method=="GET"&&host.Mode=="Native")
+            {
+                try{return await Reply(request,await(await host.GetEngineAsync(token)).GetRuntimeAsync(token));}
+                catch(Exception e)when(e is MySqlException or DemoException or DbUpdateException){return await Reply(request,new PortalRuntime("native",false,false,[],PortalTitle:host.Native.PortalTitle,SetupRequired:!host.Installation.Read().Complete));}
+            }
+            var engine=await host.GetEngineAsync(token);
             if(request.Method=="POST"&&path.StartsWith("payments/webhook/",StringComparison.Ordinal))
             {
                 if(engine is not IPortalPayments payments)throw new DemoException("Ez a fizetési megoldás még nem érhető el.",501);
@@ -33,6 +46,12 @@ public sealed class PortalFunctions(IPortalBackend engine, IConfiguration config
             if (request.Method == "POST" && path is "auth/demo-login" or "auth/login")
             {
                 var input = await JsonSerializer.DeserializeAsync<DemoLoginRequest>(request.Body, Json, token) ?? throw new DemoException("Login payload required.");
+                if(host.Mode=="Dummy")
+                {
+                    var account=await host.Accounts.FindAsync(input.Account,token);
+                    if(account?.Totp is not null)
+                    {var restricted=await host.Security.CheckLoginAsync(account.Id.ToString(),input.Code,input.RecoveryCode,token);var login=await engine.AuthenticateAsync(input with{Code="123456"},token);return await Reply(request,login with{Account=login.Account with{SecurityOnly=restricted}});}
+                }
                 return await Reply(request, await engine.AuthenticateAsync(input, token));
             }
             if (request.Method == "POST" && path == "auth/register")
@@ -51,6 +70,15 @@ public sealed class PortalFunctions(IPortalBackend engine, IConfiguration config
             PortalActor actor;
             if(engine is NativeBackend native){var authorization=Header("Authorization");actor=await native.ResolveSessionAsync(authorization.StartsWith("Bearer ",StringComparison.Ordinal)?authorization[7..]:null,token);}
             else {var id = Header("X-Demo-Account"); var role = Header("X-Demo-Role"); if (id is not ("101" or "102" or "9001") || role == "admin" && id != "9001") return await Reply(request, new { error = "Invalid demo actor." }, HttpStatusCode.Forbidden); actor = new PortalActor("family-auth", id, id == "9001" ? "SERVERADMIN" : id == "102" ? "FAMILYTEST" : "TESTACCOUNT", role == "admin");}
+            if(host.Mode=="Dummy"&&Header("X-Demo-Security-Only")=="true")actor=actor with{SecurityOnly=true};
+            if(path=="security"&&request.Method=="GET")return await Reply(request,await host.Security.GetAsync(actor,token));
+            if(path=="security/actions"&&request.Method=="POST"){var input=await JsonSerializer.DeserializeAsync<SecurityCommand>(request.Body,Json,token)??throw new DemoException("Érvénytelen biztonsági kérés.");return await Reply(request,await host.Security.ExecuteAsync(actor,input,token));}
+            if(actor.SecurityOnly&&path is not ("auth/session" or "auth/logout"))throw new DemoException("Előbb fejezd be a TOTP párosítását.",403);
+            if(path=="profile"&&request.Method=="GET")return await Reply(request,await host.Profiles.GetProfileAsync(actor,token));
+            if(path=="profile"&&request.Method=="POST"){var input=await JsonSerializer.DeserializeAsync<AccountProfile>(request.Body,Json,token)??throw new DemoException("Érvénytelen profil.");return await Reply(request,await host.Profiles.SaveProfileAsync(actor,input,token));}
+            if(path=="security/mail"&&request.Method=="GET")return await Reply(request,await host.Security.GetMailAsync(actor,token));
+            if(path=="security/mail/settings"&&request.Method=="POST"){var input=await JsonSerializer.DeserializeAsync<MailSettingsUpdate>(request.Body,Json,token)??throw new DemoException("Érvénytelen levélküldő-beállítás.");return await Reply(request,await host.Security.SaveMailAsync(actor,input,token));}
+            if(path=="security/mail/actions"&&request.Method=="POST"){var input=await JsonSerializer.DeserializeAsync<MailAction>(request.Body,Json,token)??throw new DemoException("Érvénytelen levélküldési kérés.");return await Reply(request,await host.Security.MailAsync(actor,input,token));}
             if(path=="payments"||path.StartsWith("payments/",StringComparison.Ordinal))
             {
                 if(engine is not IPortalPayments payments)throw new DemoException("Ez a fizetési megoldás még nem érhető el.",501);
@@ -79,13 +107,15 @@ public sealed class PortalFunctions(IPortalBackend engine, IConfiguration config
                 return await Reply(request, await engine.SearchCharactersAsync(actor, characterQuery.GetValueOrDefault("q", ""), characterQuery.GetValueOrDefault("realm", "all"), token));
             }
             if (request.Method == "POST" && path == "quotes") { var input = await JsonSerializer.DeserializeAsync<QuoteRequest>(request.Body, Json, token) ?? throw new DemoException("Quote payload required."); return await Reply(request, await engine.CreateQuoteAsync(actor, input, token)); }
-            if (request.Method == "POST" && path == "commands") { var input = await JsonSerializer.DeserializeAsync<CommandRequest>(request.Body, Json, token) ?? throw new DemoException("Command payload required."); return await Reply(request, await engine.ExecuteAsync(actor, input, token)); }
+            if (request.Method == "POST" && path == "commands") { var input = await JsonSerializer.DeserializeAsync<CommandRequest>(request.Body, Json, token) ?? throw new DemoException("Command payload required.");return await Reply(request,await engine.ExecuteAsync(actor,input,token)); }
             return await Reply(request, new { error = "Not found." }, HttpStatusCode.NotFound);
         }
         catch (DemoException e) { return await Reply(request, new { error = e.Message }, (HttpStatusCode)e.StatusCode); }
-        catch(HttpRequestException){return await Reply(request,new{error="A fizetési szolgáltató jelenleg nem érhető el."},HttpStatusCode.ServiceUnavailable);}
+        catch(RealmPortal.Native.Security.MailDeliveryException e){return await Reply(request,new{error=e.Message},e.Status=="failed"?HttpStatusCode.Conflict:HttpStatusCode.ServiceUnavailable);}
+        catch(HttpRequestException){return await Reply(request,new{error="A szolgáltatás jelenleg nem érhető el. Próbáld újra később."},HttpStatusCode.ServiceUnavailable);}
         catch(TaskCanceledException){return await Reply(request,new{error="A szolgáltatás jelenleg nem érhető el. Próbáld újra később."},HttpStatusCode.ServiceUnavailable);}
         catch (JsonException) { return await Reply(request, new { error = "Invalid JSON payload." }, HttpStatusCode.BadRequest); }
+        catch(System.Security.Cryptography.CryptographicException){return await Reply(request,new{error="A titkosított beállítás nem olvasható. Az üzemeltető ellenőrizze a kulcsot."},HttpStatusCode.ServiceUnavailable);}
         catch(DbUpdateException e){logger.LogWarning(e,"Portal data update failed");return await Reply(request,new{error="A portáladatok mentése nem sikerült. Próbáld újra később."},HttpStatusCode.ServiceUnavailable);}
         catch(MySqlException e){logger.LogWarning(e,"Native database request failed");return await Reply(request,new{error="Az adatbázis jelenleg nem érhető el."},HttpStatusCode.ServiceUnavailable);}
     }

@@ -1,9 +1,9 @@
 @page "/status"
 @attribute [AllowAnonymous]
-@layout PublicLayout
+@layout ContextLayout
 @inject PortalRuntimeState Runtime
 <PageTitle>@L["Szerverstátusz"] · @Runtime.Title</PageTitle>
-<h1>@L["Szerverstátusz"]</h1><p class="note">@L[Runtime.IsNative?"A realmjeink aktuális állapota.":"A jelzések szimuláltak. Nem történik SOAP- vagy SQL-kapcsolatpróba."]</p>
+<PageHeading Title="@L["Szerverstátusz"]" Description="@L[Runtime.IsNative?"A realmjeink aktuális állapota.":"A jelzések szimuláltak. Nem történik SOAP- vagy SQL-kapcsolatpróba."]"/>
 @inject IPortalBackend Backend
 @inject ILogger<Status> Logger
 @implements IDisposable

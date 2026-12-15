@@ -3,15 +3,17 @@ using System.Text.Json;
 using RealmPortal.Contracts;
 namespace RealmPortal.Web.Services;
 
-public sealed class HttpPortalBackend(HttpClient http, IConfiguration config) : IPortalBackend, IPortalPayments, IPortalOperations
+public sealed partial class HttpPortalBackend(HttpClient http, IConfiguration config) : IPortalBackend, IPortalPayments, IPortalOperations, IPortalSecurity
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private async Task<T> Send<T>(string route, PortalActor? actor = null, object? payload = null, CancellationToken token = default)
+    private async Task<T> Send<T>(string route, PortalActor? actor = null, object? payload = null, CancellationToken token = default,string? ownerToken=null)
     {
         using var request = new HttpRequestMessage(payload is null ? HttpMethod.Get : HttpMethod.Post, route);
         request.Headers.Add("X-Portal-Service-Key", config["Backend:ServiceKey"] ?? "local-ui-skeleton-only");
+        if(!string.IsNullOrEmpty(ownerToken))request.Headers.Add("X-Portal-Setup-Token",ownerToken);
         if(actor?.SessionToken is {} access)request.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",access);
         if (actor is not null) { request.Headers.Add("X-Demo-Account", actor.AccountId); request.Headers.Add("X-Demo-Role", actor.IsAdmin ? "admin" : "player"); }
+        if(actor?.SecurityOnly==true)request.Headers.Add("X-Demo-Security-Only","true");
         if (payload is not null) request.Content = new StringContent(JsonSerializer.Serialize(payload, payload.GetType(), Json), System.Text.Encoding.UTF8, "application/json");
         using var response = await http.SendAsync(request, token);
         if ((int)response.StatusCode >= 500) throw new HttpRequestException("The dummy Functions service failed.", null, response.StatusCode);
