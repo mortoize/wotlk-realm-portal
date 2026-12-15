@@ -23,3 +23,5 @@ Automatizált, ideiglenes tesztaccounttal `PORTAL_EXPLORE_ACCOUNT`, `PORTAL_EXPL
 Helyi forrásból a `PORTAL_EXPLORE_MANAGED=true` elindítja a Webet a 17812-es loopback porton; ehhez a Dummy Functionsnek a megszokott 17811-en futnia kell. A szokásos `npm test` nem indítja ezt az interaktív bejárást.
 
 Jelentés: `artifacts/exploration/results.json`, képek: `artifacts/exploration/captures`, HTML: `npm run explore:report`. Ezek ignorált helyi munkafájlok. A bejárás nem teljes biztonsági vagy hozzáférhetőségi tanúsítás; a mentést és natív műveleteket a külön regressziók igazolják.
+
+A natív regresszió külön `artifacts/native-playwright` kimeneti könyvtárat használ; a normál UI-tesztek és az explorer riportjait nem törli. A két natív operátori fixture-t használó futást továbbra is egymás után indítsd, mert közös az ideiglenes accountok takarítása.
