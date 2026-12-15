@@ -12,6 +12,21 @@ async function quote(request, fields) {
 }
 test.beforeEach(async ({ request }) => { if (url) expect((await cmd(request, 'ResetDemo')).ok()).toBe(true); });
 
+test('PublicEmailTokenFieldReachesTheHandlerInsteadOfBindingInvocationCancellation',async({request})=>{
+ const publicHeaders={'X-Portal-Service-Key':headers['X-Portal-Service-Key']};
+ for(const token of ['', '0'.repeat(64)]){
+  const response=await request.post(`${url}/security/email`,{headers:publicHeaders,data:{action:'inspect',account:'',token,password:'',confirmPassword:'',language:'hu',code:'',invocation:'business-data',cancellationToken:'business-data'}});
+  expect(response.status()).toBe(409);
+  expect(await response.json()).toEqual({error:'Az ellenőrző hivatkozás érvénytelen vagy lejárt.'});
+ }
+});
+
+test('ForgotPasswordAcceptsTheEmptyTokenSerializedByTheWeb',async({request})=>{
+ const response=await request.post(`${url}/security/email`,{headers:{'X-Portal-Service-Key':headers['X-Portal-Service-Key']},data:{action:'forgot-password',account:'MISSINGUSER',token:'',password:'',confirmPassword:'',language:'hu',code:''}});
+ expect(response.status()).toBe(200);
+ expect(await response.json()).toEqual({message:'Ha az accounthoz tartozik ellenőrzött e-mail-cím, elküldjük a helyreállítás lépéseit.',status:null,enrollment:null,recoveryCodes:null});
+});
+
 test('Functions owns dummy login identities and rejects invalid credentials',async({request})=>{
  const login=async(data,h=headers)=>request.post(`${url}/auth/demo-login`,{headers:h,data});
  for(const [account,area,id,isAdmin] of [['TESTACCOUNT','player','101',false],['FAMILYTEST','player','102',false],['SERVERADMIN','admin','9001',true]]){

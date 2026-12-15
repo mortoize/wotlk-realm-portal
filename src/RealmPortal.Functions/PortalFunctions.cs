@@ -14,8 +14,11 @@ public sealed class PortalFunctions(PortalEngineHost host, IConfiguration config
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web){RespectNullableAnnotations=true,MaxDepth=32};
     [Function("PortalDummy")]
-    public async Task<HttpResponseData> Run([HttpTrigger(AuthorizationLevel.Anonymous, "get", "post", Route = "v1/{*path}")] HttpRequestData request, string path, CancellationToken token)
+    public async Task<HttpResponseData> Run([HttpTrigger(AuthorizationLevel.Anonymous, "get", "post", Route = "v1/{*path}")] HttpRequestData request, string path, FunctionContext invocation)
     {
+        // HTTP binding data may contain a business field named "token". Read
+        // cancellation from the invocation so the host cannot bind that field to it.
+        var token=invocation.CancellationToken;
         try
         {
             if (request.Method == "GET" && path == "health") return await Reply(request,host.Mode=="Native"?(object)new { status = "healthy", mode = "native", check = "liveness" }:new{status="healthy",mode="dummy",nativeConnections=false});
