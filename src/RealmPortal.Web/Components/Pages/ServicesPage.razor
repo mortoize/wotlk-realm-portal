@@ -3,10 +3,38 @@
 @inherits PortalPage
 <PageTitle>@L["Szolgáltatások · RealmPortal"]</PageTitle>
 <PageHeading Title="@L["Szolgáltatások"]" Description="@L["Karakter LVLUP, receptek, szakmák és karakterhez kötött műveletek."]"/>
+@if(Session.IsNative&&Session.Data is {} current){<p><a href="/wallet">@L["Elérhető"]: @Session.Format(current.Wallet.Available) SHARD</a></p>}
 <CharacterSelector/>
-<div class="fields"><label>@L["Szolgáltatás"]<select @bind="kind" @bind:after="Session.ClearQuote"><option value="ff">Karakter LVLUP · FastForward</option><option value="recipes">@L["Minden hiányzó recept"]</option><option value="profession">@L["Szakmahúzás minden recepttel"]</option><option value="rename">@L["Névváltoztatás"]</option><option value="customize">@L["Kinézet megváltoztatása"]</option><option value="dm">@L["Dungeon Master hozzáférés"]</option><option value="pb">@L["Playerbots hozzáférés"]</option></select></label></div>
-@if(kind=="ff"){<FastForwardForm Character="Session.Selected" AccountName="@(Session.Actor?.Name??"")" Busy="Session.Busy" OnSubmit="FastForward" OnChanged="Session.ClearQuote"/>}
-else if(kind is "recipes" or "profession"){<ProfessionForm @key="kind" Character="Session.Selected" RecipesOnly="@(kind=="recipes")" Busy="Session.Busy" OnSubmit="Profession" OnChanged="Session.ClearQuote"/>}
-else{<p class="note">@L["A natív karakterválasztó vagy modul jogosultsági folyamata még nincs bekötve. A dummy rendelési állapot végigkattintható."]</p><button class="primary" @onclick="Basic" disabled="@(Session.Selected is null||Session.Busy)">@L["Tételes ajánlat kérése"]</button>}
+<div class="fields"><label>@L["Szolgáltatás"]<select @bind="kind" @bind:after="Session.ClearQuote">
+@foreach(var choice in choices){<option value="@choice.Key">@L.Text(choice.Value)</option>}
+</select></label></div>
+@if(Unavailable is {} why){<p class="notice" role="status">@L.Text(why)</p>}
+<fieldset class="service-selection" disabled="@(Session.Busy||Unavailable is not null||Session.IsNative&&!stateKnown)">
+@if(kind=="ff"){<FastForwardForm Character="Session.Selected" AccountName="@(Session.Actor?.Name??"")" Busy="@(Session.Busy||Unavailable is not null||Session.IsNative&&!stateKnown)" OnSubmit="FastForward" OnChanged="Session.ClearQuote"/>}
+else if(kind is "recipes" or "profession"){if(Session.IsNative&&Unavailable is not null){<button class="primary" disabled>@L["Tételes ajánlat kérése"]</button>}else{<ProfessionForm @key="kind" Character="Session.Selected" RecipesOnly="@(kind=="recipes")" Busy="Session.Busy" OnSubmit="Profession" OnChanged="Session.ClearQuote"/>}}
+else
+{
+ <p class="note">@L[kind is "dm" or "pb"?"A hozzáférés a kiválasztott realmen a teljes WotLK accountra érvényes.":"A következő belépéskor a karakterválasztón fejezheted be a módosítást."]</p>
+ @if(BlockReason is {} reason){<p class="notice" role="status">@L.Text(reason)</p>}
+ <button class="primary" @onclick="Basic" disabled="@(Session.Busy||BlockReason is not null)">@L["Tételes ajánlat kérése"]</button>
+}
+</fieldset>
+@if(Session.IsNative&&!stateKnown)
+{
+ @if(stateError){<p class="notice alert-error" role="alert">@L["A karakter állapota nem ellenőrizhető. Próbáld újra."]</p><button @onclick="RefreshState" disabled="@(checking||Session.Busy)">@L["Karakterállapot újraellenőrzése"]</button>}
+ else{<p class="note" role="status">@L["A karakter állapotának ellenőrzése…"]</p>}
+}
 <QuotePanel/>
-@code{private string kind="ff";private Task FastForward(FastForwardOptions options)=>Session.CreateQuoteAsync(new("ff",Session.RealmId,options.Mode=="prepare"?null:Session.CharacterId,FastForward:options));private Task Profession(ProfessionOptions options)=>Session.CreateQuoteAsync(new(kind,Session.RealmId,Session.CharacterId,Profession:options));private Task Basic()=>Session.CreateQuoteAsync(new(kind,Session.RealmId,Session.CharacterId));}
+@code{
+ private string kind="ff";private bool stateKnown,stateError,checking;private readonly CancellationTokenSource poll=new();private Task? polling;
+ private static readonly Dictionary<string,string> choices=new(){["ff"]="Karakter LVLUP · FastForward",["recipes"]="Minden hiányzó recept",["profession"]="Szakmahúzás minden recepttel",["rename"]="Névváltoztatás",["customize"]="Kinézet megváltoztatása",["race"]="Race Change",["faction"]="Faction Change",["dm"]="Dungeon Master hozzáférés",["pb"]="Playerbots hozzáférés"};
+ private string? Unavailable=>Session.IsNative?(Session.Data?.PlayerServices?.FirstOrDefault(x=>x.Kind==kind) is {Available:true}?null:Session.Data?.PlayerServices?.FirstOrDefault(x=>x.Kind==kind)?.Reason??"Ez a szolgáltatás jelenleg nem érhető el."):null;
+ private string? BlockReason=>kind is "dm" or "pb"?null:Session.Selected is not {} c?"Válassz karaktert.":c.Online?"Ehhez a művelethez lépj ki a karakterrel a játékból.":c.IsBot?"Ez a művelet játékoskarakterhez használható.":c.PendingServiceFlags!=0?"A karakteren már várakozik karakterváltoztatás. Előbb fejezd be a játékban.":null;
+ protected override Task OnAfterRenderAsync(bool first){if(first)polling=Poll();return Task.CompletedTask;}
+ private async Task Poll(){try{while(!poll.IsCancellationRequested){if(Session.IsNative&&!Session.Busy)await InvokeAsync(RefreshState);await Task.Delay(TimeSpan.FromSeconds(5),poll.Token);}}catch(OperationCanceledException)when(poll.IsCancellationRequested){}}
+ private async Task RefreshState(){if(checking||Session.Busy)return;checking=true;try{var known=await Session.RefreshCharacterStatesAsync(poll.Token);if(poll.IsCancellationRequested)return;stateKnown=known;stateError=!known;if(!known)Session.ClearQuote();}finally{checking=false;}StateHasChanged();}
+ private Task FastForward(FastForwardOptions options)=>Session.CreateQuoteAsync(new("ff",Session.RealmId,options.Mode=="prepare"?null:Session.CharacterId,FastForward:options));
+ private Task Profession(ProfessionOptions options)=>Session.CreateQuoteAsync(new(kind,Session.RealmId,Session.CharacterId,Profession:options));
+ private Task Basic()=>Session.CreateQuoteAsync(new(kind,Session.RealmId,kind is "dm" or "pb"?null:Session.CharacterId));
+ public override async ValueTask DisposeAsync(){poll.Cancel();if(polling is not null)await polling;poll.Dispose();await base.DisposeAsync();}
+}

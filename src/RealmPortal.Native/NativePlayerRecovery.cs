@@ -13,6 +13,7 @@ public sealed partial class NativeBackend
    var doc=await portalState.Read(token);var key=actor.AccountId+":"+request.RequestId;var hash=NativeRequestFingerprint.Hash(request);
    if(doc.Receipts.TryGetValue(key,out var prior)){if(prior.ActorId!=actor.AccountId||prior.Hash!=hash)throw new DemoException("Eltérő ismételt kérés.",409);return new(prior.Message,await GetSnapshotAsync(actor,token));}
    var character=(await Characters(realm," AND c.guid=@guid AND c.account=@owner","c.guid",1,p=>{p.AddWithValue("@guid",guid);p.AddWithValue("@owner",actor.AccountId);},token)).FirstOrDefault()?.Private??throw new DemoException("A karakter nem található.",404);
+   if(playerServices is not null&&await playerServices.ActiveCharacterAsync(request.RealmId!,character.Id,token))throw new DemoException("A karakterhez folyamatban lévő szolgáltatásrendelés tartozik.",409);
    if(character.IsBot)throw new DemoException("Ez a művelet játékoskarakterhez használható.",403);
    CharacterActionRules.Validate("unstuck",character);
    if(request.ExpectedRevision!=character.Revision)throw new DemoException("A célkarakter állapota megváltozott. Ellenőrizd újra.",409);

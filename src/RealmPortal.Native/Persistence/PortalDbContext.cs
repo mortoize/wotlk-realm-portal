@@ -6,6 +6,8 @@ namespace RealmPortal.Native.Persistence;
 public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) : DbContext(options)
 {
     public DbSet<AccountProfileRow> Profiles=>Set<AccountProfileRow>();
+    public DbSet<PortalServiceQuoteRow> ServiceQuotes=>Set<PortalServiceQuoteRow>();
+    public DbSet<PortalServiceOrderRow> ServiceOrders=>Set<PortalServiceOrderRow>();
     public DbSet<RealmPortal.Native.Security.SecurityDocumentRow> SecurityDocuments => Set<RealmPortal.Native.Security.SecurityDocumentRow>();
     public DbSet<PortalConfigurationRow> Configurations => Set<PortalConfigurationRow>();
     public DbSet<PortalRealmRow> Realms => Set<PortalRealmRow>();
@@ -25,6 +27,23 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.UseCollation("utf8mb4_bin");
+        model.Entity<PortalServiceQuoteRow>(b=>
+        {
+            b.ToTable("portal_service_quotes");b.HasKey(x=>x.Id);b.Property(x=>x.Id).HasMaxLength(32);
+            b.Property(x=>x.ActorKey).HasMaxLength(128);b.Property(x=>x.QuoteJson).HasColumnType("longtext");
+            b.Property(x=>x.Context).HasColumnType("longtext");b.HasIndex(x=>new{x.ActorKey,x.ExpiresTicks});
+        });
+        model.Entity<PortalServiceOrderRow>(b=>
+        {
+            b.ToTable("portal_service_orders");b.HasKey(x=>x.Id);b.Property(x=>x.Id).HasMaxLength(32);
+            b.Property(x=>x.ActorKey).HasMaxLength(128);b.Property(x=>x.ActorId).HasMaxLength(32);b.Property(x=>x.ActorName).HasMaxLength(17);
+            b.Property(x=>x.RequestId).HasMaxLength(100);b.Property(x=>x.RequestHash).HasMaxLength(64);b.Property(x=>x.QuoteId).HasMaxLength(32);
+            b.Property(x=>x.RealmId).HasMaxLength(32);b.Property(x=>x.Kind).HasMaxLength(32);b.Property(x=>x.CharacterId).HasMaxLength(32);
+            b.Property(x=>x.Target).HasMaxLength(120);b.Property(x=>x.Price).HasMaxLength(60);b.Property(x=>x.Status).HasMaxLength(32);
+            b.Property(x=>x.Message).HasMaxLength(1000);b.Property(x=>x.NativeRequestId).HasMaxLength(64);b.Property(x=>x.NativeOperationId).HasMaxLength(128);
+            b.Property(x=>x.ActiveTargetKey).HasMaxLength(160);b.HasIndex(x=>x.ActiveTargetKey).IsUnique();b.HasIndex(x=>x.QuoteId).IsUnique();
+            b.HasIndex(x=>new{x.ActorKey,x.RequestId}).IsUnique();b.HasIndex(x=>new{x.ActorKey,x.CreatedTicks});
+        });
         model.Entity<AccountProfileRow>(b=>{b.ToTable("portal_profiles");b.HasKey(x=>x.Id);b.Property(x=>x.Id).HasMaxLength(128);b.Property(x=>x.DisplayName).HasMaxLength(60);b.Property(x=>x.Bio).HasMaxLength(500);b.Property(x=>x.Language).HasMaxLength(5);b.Property(x=>x.Avatar).HasColumnType("mediumtext");b.Property(x=>x.Revision).IsConcurrencyToken();});
         model.Entity<RealmPortal.Native.Security.SecurityDocumentRow>(b=>{b.ToTable("portal_security");b.HasKey(x=>x.Id);b.Property(x=>x.Id).HasMaxLength(64);b.Property(x=>x.Revision).IsConcurrencyToken();b.Property(x=>x.Ciphertext).HasColumnType("longtext");});
         model.Entity<PortalConfigurationRow>(b =>

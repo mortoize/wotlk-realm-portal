@@ -59,7 +59,9 @@ public sealed partial class NativeBackend
     }
     public async Task<QuoteInfo> CreateQuoteAsync(PortalActor actor,QuoteRequest request,CancellationToken token=default)
     {
-        actor=await GetSessionAsync(actor,token);var realm=await AdminRealm(actor,request.RealmId,token);
+        actor=await GetSessionAsync(actor,token);
+        if(request.Kind!="admin-character")return playerServices is not null?await playerServices.QuoteAsync(actor,request,token):throw NotConnected();
+        var realm=await AdminRealm(actor,request.RealmId,token);
         if(request.Kind!="admin-character"||request.AdminAction is not {} action)throw NotConnected();
         if((action.Reason?.Length??0)>500)throw new DemoException("Az indok legfeljebb 500 karakter lehet.");
         action=action with{Reason=action.Reason?.Trim()??""};request=request with{AdminAction=action};
@@ -129,7 +131,18 @@ public sealed partial class NativeBackend
     }
     private async Task<CommandResult> ExecuteCore(PortalActor actor,CommandRequest request,CancellationToken token)
     {
-        actor=await GetSessionAsync(actor,token);if(!options.EnableAdminActions)throw NotConnected();
+        actor=await GetSessionAsync(actor,token);
+        if(request.Operation is DemoOperation.ConfirmQuote or DemoOperation.RefreshServiceOrder or DemoOperation.CancelServiceOrder)
+        {
+            if(playerServices is null)throw NotConnected();
+            var message=await playerServices.ExecuteAsync(actor,request,token);return new(message,await GetSnapshotAsync(actor,token));
+        }
+        if(request.Operation==DemoOperation.SettleServiceOrder)
+        {
+            if(playerServices is null)throw NotConnected();
+            var realms=await AdminRealms(actor,token);var message=await playerServices.SettleAsync(actor,request,realms.Select(r=>r.Id.ToString(CultureInfo.InvariantCulture)).ToArray(),token);return new(message,await GetSnapshotAsync(actor,token));
+        }
+        if(!options.EnableAdminActions)throw NotConnected();
         if(request.Operation==DemoOperation.Unstuck)return await PlayerUnstuck(actor,request,token);
         if(!actor.IsAdmin)throw new DemoException("Adminjog szükséges.",403);
         NativeAdminCommands.RequestKey(request.RequestId);var scope=await AdminRealms(actor,token);var global=await GlobalAdmin(actor,token);
@@ -143,7 +156,7 @@ public sealed partial class NativeBackend
         if(request.Operation==DemoOperation.ResolveOrder)
         {
             var operationKey=request.Value??"";if(!state.Receipts.TryGetValue(operationKey,out var original)||original.NativeJobId is null)throw new DemoException("Ez a művelet nem kérdezhető le automatikusan.",409);
-            var realm=await AdminRealm(actor,original.RealmId,token);var reply=await Soap(realm,"ff status --request-id "+NativeAdminCommands.RequestKey(original.NativeJobId)+" --format json",token);using var json=FastForwardReply(reply,true);
+            var realm=await AdminRealm(actor,original.RealmId,token);var reply=await Soap(realm,"ff status "+NativeAdminCommands.RequestKey(original.NativeJobId)+" --format json",token);using var json=FastForwardReply(reply,true);
             var root=json.RootElement.TryGetProperty("job",out var job)?job:json.RootElement;
             var status=root.TryGetProperty("status",out var nativeStatus)?nativeStatus.GetString()??original.Status:original.Status;
             if(status is not ("reserved" or "queued" or "applying" or "relocating" or "completed" or "failed" or "cancelled" or "expired"))status="unknown";

@@ -1,0 +1,6 @@
+<div class="header-appearance"><label>@L["Megjelenési sablon"]<select value="@Theme" @onchange="Changed" aria-label="@L["Megjelenési sablon"]"><option value="dalaran">Dalaran</option><option value="icecrown">Icecrown</option><option value="chronicle">Chronicle</option></select></label><button type="button" @onclick="OnRefresh" disabled="@Busy">@L["Adatok frissítése"]</button></div>
+@code{
+ [Parameter]public string Theme{get;set;}="dalaran";[Parameter]public bool Busy{get;set;}
+ [Parameter]public EventCallback<string> ThemeChanged{get;set;}[Parameter]public EventCallback OnRefresh{get;set;}
+ private Task Changed(ChangeEventArgs e)=>ThemeChanged.InvokeAsync(e.Value?.ToString()??"dalaran");
+}

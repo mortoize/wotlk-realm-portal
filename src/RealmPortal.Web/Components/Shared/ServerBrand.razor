@@ -1,0 +1,2 @@
+<div class="brand"><a href="/" class="server-home">@Title</a>@if(Admin){<span>@L["Adminisztráció"]</span>}</div>
+@code{[Parameter,EditorRequired]public string Title{get;set;}="";[Parameter]public bool Admin{get;set;}}

@@ -59,9 +59,9 @@ public sealed class MySqlPaymentRepository(PortalDataOptions options):IPaymentRe
  public async Task<(WalletInfo Wallet,LedgerLine[] Ledger,PortalPaymentRow[] Orders)> WalletAsync(string actorKey,CancellationToken token)
  {
   await using var db=Context();await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,token);
-  var wallet=await db.Wallets.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==actorKey,token);var total=wallet?.Total??"0";var held=wallet?.NeedsReview==true?total:"0";
+  var wallet=await db.Wallets.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==actorKey,token);var total=wallet?.Total??"0";var serviceHolds=(await db.ServiceOrders.AsNoTracking().Where(x=>x.ActorKey==actorKey&&x.ActiveTargetKey!=null).Select(x=>x.Price).ToArrayAsync(token)).Aggregate(BigInteger.Zero,(sum,p)=>sum+BigInteger.Parse(p,CultureInfo.InvariantCulture));var held=wallet?.NeedsReview==true?total:serviceHolds.ToString(CultureInfo.InvariantCulture);
   var ledger=(await db.Ledger.AsNoTracking().Where(x=>x.ActorKey==actorKey).OrderByDescending(x=>x.AtTicks).ThenBy(x=>x.Id).Take(50).ToArrayAsync(token)).Select(x=>new LedgerLine(x.Label,x.Amount,x.PaymentId,new DateTimeOffset(x.AtTicks,TimeSpan.Zero))).ToArray();
   var orders=await db.Payments.AsNoTracking().Where(x=>x.ActorKey==actorKey).OrderByDescending(x=>x.CreatedTicks).ThenBy(x=>x.Id).Take(20).ToArrayAsync(token);await tx.CommitAsync(token);
-  return(new(total,held,wallet?.NeedsReview==true?"0":total),ledger,orders);
+  return(new(total,held,wallet?.NeedsReview==true?"0":(BigInteger.Parse(total,CultureInfo.InvariantCulture)-serviceHolds).ToString(CultureInfo.InvariantCulture)),ledger,orders);
  }
 }

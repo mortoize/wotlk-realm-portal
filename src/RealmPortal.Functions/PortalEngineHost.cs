@@ -59,7 +59,7 @@ public sealed class PortalEngineHost
             try{await documents.InitializeAsync(token);}
             catch(InvalidOperationException){throw new DemoException("A portál beállítása még nem teljes. Az üzemeltető folytathatja a beállítást.",503);}
             var paymentOptions=new RealmPortal.Native.Payments.PaymentOptions();configuration.GetSection("Payments").Bind(paymentOptions);
-            engine=new NativeBackend(Native,store:documents,payments:new RealmPortal.Native.Payments.MySqlPaymentRepository(Data),gateways:new RealmPortal.Native.Payments.PaymentGatewayFactory(new HttpClient(new SocketsHttpHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(40)}),paymentOptions:paymentOptions,security:Security);
+            engine=new NativeBackend(Native,store:documents,payments:new RealmPortal.Native.Payments.MySqlPaymentRepository(Data),gateways:new RealmPortal.Native.Payments.PaymentGatewayFactory(new HttpClient(new SocketsHttpHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(40)}),paymentOptions:paymentOptions,security:Security,data:Data);
             return engine;
         }
         finally{gate.Release();}

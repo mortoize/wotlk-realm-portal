@@ -7,6 +7,20 @@ namespace RealmPortal.Native.Tests;
 [Collection("PortalMySql")]
 public sealed class NativeAccountSecurityTests
 {
+    [Fact]public async Task NativeFirstEmailConfirmationUpdatesEmailWithCasAndPreservesRegistrationMail()
+    {
+        var s=await Setup();var salt=System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+        var account=await s.Accounts.CreateAsync("FIRSTEMAIL",salt,WotlkCredentials.Verifier("FIRSTEMAIL",SecurityTestContext.Password,salt),"",null,false,token:Token);
+        var actor=new PortalActor("test",account.Id.ToString(),account.Name,false);var store=new MemorySecurityStore();
+        await store.UpdateAsync(d=>{d.Mail=new("smtp",Host:"smtp.example.test",FromAddress:"sender@example.test",PublicBaseUrl:"https://portal.example.test");return true;},Token);
+        var service=new AccountSecurityService(store,s.Accounts,new SecurityClock(),"Family",new RecordingMailTransport());
+        await service.ExecuteAsync(actor,new(SecurityAction.ChangeEmail,SecurityTestContext.Password,Email:"first@example.test"),Token);
+        Assert.Equal("",(await s.Accounts.FindIdAsync(actor.AccountId,Token))!.Email);
+        var token=System.Text.RegularExpressions.Regex.Match((await store.ReadAsync(Token)).Outbox.Last().Text,@"token=([A-F0-9]{64})").Groups[1].Value;
+        await service.PublicEmailAsync(new("confirm",Token:token),Token);
+        await using var c=new MySqlConnection(s.Connection);await c.OpenAsync(Token);await using var query=new MySqlCommand("SELECT email,reg_mail FROM account WHERE id=@id",c);query.Parameters.AddWithValue("@id",account.Id);await using var row=await query.ExecuteReaderAsync(Token);Assert.True(await row.ReadAsync(Token));Assert.Equal("first@example.test",row.GetString(0));Assert.Equal("",row.GetString(1));
+        Assert.False(await s.Accounts.ChangeEmailAsync(account,"stale@example.test",Token));
+    }
     [Theory]
     [InlineData(false,1440)]
     [InlineData(true,480)]

@@ -23,19 +23,19 @@ else
  @if(status.TotpEnabled&&!status.EnrollmentOnly){<label>@L["Jelenlegi TOTP-kód"]<input @bind="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"/></label><details><summary>@L["Recovery kód használata"]</summary><label>@L["Egyszer használatos recovery kód"]<input @bind="recovery" autocomplete="off" spellcheck="false" maxlength="20"/></label></details>}
  <div class="actions"><button class="primary" type="submit">@L[status.TotpEnabled?"Authenticator cseréje":"TOTP beállítása"]</button>
  @if(status.TotpEnabled&&!status.EnrollmentOnly){<button type="button" @onclick="Regenerate">@L["Új recovery kódok"]</button>@if(!status.TotpRequired){<button type="button" @onclick="Disable">@L["TOTP kikapcsolása"]</button>}}</div>
- @if(!status.EnrollmentOnly){<hr/><h2>@L["E-mail-cím"]</h2><p>@(status.Email.Length>0?status.Email:L["Nincs megadva"]) · @L[status.EmailVerified?"Ellenőrzött":"Nincs ellenőrizve"]</p>
- <label>@L["Új e-mail-cím"]<input @bind="email" type="email" autocomplete="email" maxlength="255"/></label><div class="actions"><button type="button" @onclick="ChangeEmail">@L["Címcsere megerősítése"]</button><button type="button" @onclick="VerifyEmail" disabled="@(status.Email.Length==0||status.EmailVerified)">@L["Ellenőrző levél kérése"]</button></div>}
  </fieldset></EditForm>
+ @if(!status.EnrollmentOnly&&actor is not null){<AccountEmailPanel Actor="actor" Status="status" OnUpdated="EmailUpdated"/>}
  @if(status.CanManageAccounts&&actor is not null){<AdminTotpReset Actor="actor"/>}
  @if(!status.EnrollmentOnly){<p><a href="@(actor?.IsAdmin==true?"/admin":"/account")">@L["Vissza az áttekintéshez"]</a></p>}
 }
 </div>
 @code{
  private PortalActor? actor;private AccountSecurity? status;private TotpEnrollment? enrollment;private string[]? codes;
- private string password="",code="",recovery="",email="",message="";private bool busy,error,forbidden;
+ private string password="",code="",recovery="",message="";private bool busy,error,forbidden;
  protected override async Task OnInitializedAsync(){var auth=await Authentication.GetAuthenticationStateAsync();actor=SecurityIdentity.From(auth.User);forbidden=new Uri(Nav.Uri).AbsolutePath.StartsWith("/admin",StringComparison.Ordinal)&&!actor.IsAdmin;if(!forbidden)await Load();}
  private async Task Load(){if(actor is null||busy)return;busy=true;try{status=await Security.GetSecurityAsync(actor);error=false;}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}finally{busy=false;}}
  private async Task Execute(SecurityAction action,string nextCode="")
- {if(actor is null||busy)return;busy=true;error=false;try{var r=await Security.SecurityAsync(actor,new(action,password,nextCode.Length>0?nextCode:code,enrollment?.ChallengeId??"",email,RecoveryCode:recovery,Language:L.Language));message=r.Message;status=r.Status??status;enrollment=r.Enrollment;codes=r.RecoveryCodes;password="";code="";recovery="";}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}finally{busy=false;}}
- private Task Begin()=>Execute(SecurityAction.BeginTotp);private Task Confirm(string value)=>Execute(SecurityAction.ConfirmTotp,value);private Task Regenerate()=>Execute(SecurityAction.RegenerateRecovery);private Task Disable()=>Execute(SecurityAction.DisableTotp);private Task VerifyEmail()=>Execute(SecurityAction.VerifyEmail);private Task ChangeEmail()=>Execute(SecurityAction.ChangeEmail);
+ {if(actor is null||busy)return;busy=true;error=false;try{var r=await Security.SecurityAsync(actor,new(action,password,nextCode.Length>0?nextCode:code,enrollment?.ChallengeId??"",RecoveryCode:recovery,Language:L.Language));message=r.Message;status=r.Status??status;enrollment=r.Enrollment;codes=r.RecoveryCodes;password="";code="";recovery="";}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}finally{busy=false;}}
+ private void EmailUpdated(AccountSecurity value)=>status=value;
+ private Task Begin()=>Execute(SecurityAction.BeginTotp);private Task Confirm(string value)=>Execute(SecurityAction.ConfirmTotp,value);private Task Regenerate()=>Execute(SecurityAction.RegenerateRecovery);private Task Disable()=>Execute(SecurityAction.DisableTotp);
 }

@@ -1,7 +1,7 @@
 namespace RealmPortal.Contracts;
 
 public sealed record SecurityPolicy(bool AdminTotpRequired=true, bool PlayerTotpRequired=false, bool EmailRequired=false);
-public sealed record AccountSecurity(bool TotpEnabled, bool TotpRequired, bool EnrollmentOnly, int RecoveryCodesRemaining, string Email, bool EmailVerified, SecurityPolicy Policy, bool CanManageAccounts=false);
+public sealed record AccountSecurity(bool TotpEnabled, bool TotpRequired, bool EnrollmentOnly, int RecoveryCodesRemaining, string Email, bool EmailVerified, SecurityPolicy Policy, bool CanManageAccounts=false, string PendingEmail="",DateTimeOffset? PendingEmailExpiresAt=null,bool EmailVerificationAvailable=false);
 public enum SecurityAction { BeginTotp, ConfirmTotp, DisableTotp, RegenerateRecovery, VerifyEmail, ChangeEmail, ResetAccountTotp }
 public sealed record SecurityCommand(SecurityAction Action, string Password="", string Code="", string ChallengeId="", string Email="", string TargetAccount="", string RecoveryCode="", string Language="hu");
 public sealed record TotpEnrollment(string ChallengeId, string Secret, string Uri, string QrSvg, DateTimeOffset ExpiresAt);

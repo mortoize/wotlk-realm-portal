@@ -26,7 +26,7 @@ public sealed partial class AccountSecurityService
     private string Link(SecurityDocument d,string token)=>d.Mail.PublicBaseUrl.TrimEnd('/')+"/account/email#token="+Uri.EscapeDataString(token);
     private async Task RequestVerification(GameSecurityAccount a,string email,string language,CancellationToken token)
     {
-        email=Email(email,true);var access=SecurityProtector.RandomToken();await store.UpdateAsync(d=>{RealSender(d);if(!Attempt(d,"email:"+a.Key,5))throw new DemoException("Túl sok levélkérés. Próbáld később.",429);var id=SecurityProtector.Hash(access);d.Challenges[id]=new(){Id=id,Kind="email",ActorKey=a.Key,Fingerprint=a.CredentialFingerprint,Payload=JsonSerializer.Serialize(new EmailChange(email,a.Email,Language(language))),ExpiresAt=Now.AddHours(24)};Queue(d,"verify-email",email,Link(d,access),language,expires:Now.AddHours(24));return true;},token);
+        email=Email(email,true);var access=SecurityProtector.RandomToken();await store.UpdateAsync(d=>{RealSender(d);if(!Attempt(d,"email:"+a.Key,5))throw new DemoException("Túl sok levélkérés. Próbáld később.",429);foreach(var old in d.Challenges.Where(x=>x.Value.ActorKey==a.Key&&x.Value.Kind=="email").Select(x=>x.Key).ToArray())d.Challenges.Remove(old);var id=SecurityProtector.Hash(access);d.Challenges[id]=new(){Id=id,Kind="email",ActorKey=a.Key,Fingerprint=a.CredentialFingerprint,Payload=JsonSerializer.Serialize(new EmailChange(email,a.Email,Language(language))),ExpiresAt=Now.AddHours(24)};Queue(d,"verify-email",email,Link(d,access),language,expires:Now.AddHours(24));return true;},token);
     }
     public async Task<RegistrationResult> RegisterAsync(RegistrationRequest q,CancellationToken token=default)
     {

@@ -38,8 +38,7 @@ test('DailyRewardAdminAmountAndRoleShellStayUsableAcrossThemesAndWidths',async({
    for(const width of [1440,768,390]){await page.setViewportSize({width,height:1000});await capture(page,`${path.includes('security')?'admin-security':'admin-status'}-${width}`);}
   }
   await page.setViewportSize({width:1440,height:1000});await login(page);await page.goto('/account/security');await expect(page.getByRole('navigation',{name:'Játékos navigáció',exact:true})).toBeVisible();
-  await page.locator('details.demo > summary').click();
-  for(const theme of ['dalaran','icecrown','chronicle']){await page.getByRole('combobox',{name:'Sablon',exact:true}).selectOption(theme);await expect(page.locator('.portal')).toHaveAttribute('data-template',theme);await capture(page,`player-security-${theme}`);await page.setViewportSize({width:390,height:1000});await capture(page,`player-security-${theme}-mobile`);await page.setViewportSize({width:1440,height:1000});}
+  for(const theme of ['dalaran','icecrown','chronicle']){await page.getByRole('combobox',{name:'Megjelenési sablon',exact:true}).selectOption(theme);await expect(page.locator('.portal')).toHaveAttribute('data-template',theme);await capture(page,`player-security-${theme}`);await page.setViewportSize({width:390,height:1000});await capture(page,`player-security-${theme}-mobile`);await page.setViewportSize({width:1440,height:1000});}
   await page.goto('/status');await expect(page.getByRole('navigation',{name:'Játékos navigáció',exact:true})).toBeVisible();await page.setViewportSize({width:390,height:1000});await expect(page.getByRole('button',{name:'Menü',exact:true})).toBeVisible();await capture(page,'player-status-mobile');
  }finally{expect((await request.post(api+'/commands',{headers:admin,data:{requestId:randomUUID(),operation:'SaveSettings',settings:original}})).status()).toBe(200);}
 });

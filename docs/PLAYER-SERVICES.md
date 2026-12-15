@@ -1,0 +1,36 @@
+# Native játékos-szolgáltatások
+
+A portálfiók a WotLK account. A Web kizárólag Functions HTTP-hívásokat végez; a Functions ellenőrzi az aktuális accountot, a saját karaktert, a realm- és szolgáltatásbeállításokat, az ajánlatot és az elérhető SHARD-ot.
+
+| Szolgáltatás | Teljesítés |
+|---|---|
+| Rename / Customize / Race Change / Faction Change | Saját, offline, nem bot karakter. A megfelelő `at_login` jelző SOAP-on kérhető; SQL-visszaolvasással igazoljuk az engedélyezést. A játékos a következő belépéskor fejezi be a változtatást. Már függő változtatás mellett nem rendelhető újabb. |
+| FastForward Apply | Saját offline karakter, engedélyezett class/spec, 60/70/80 és gear kombináció; szintcsökkentés nélkül. Előnézeti plan hash, majd tartós natív request ID. A SHARD a natív `completed` állapotig foglalásban marad. |
+| FastForward Prepare | A saját accounthoz és kiválasztott class-hoz tartozó foglalás a következő megfelelő új karakterhez. A natív modul köti a karakterhez az első belépéskor. A foglalás létrejötte még nem teljesítés. |
+| Dungeon Master / Playerbots hozzáférés | Realmhez kötött accountjog, a meglévő `access` parancsok tartós műveleti nyugtájával. Aktív modul szükséges; meglévő hozzáférés, GM bypass vagy explicit helyi tiltás mellett nem indítunk vásárlást. A változatlan grant nem számlázható. |
+| Saját Unstuck | Meglévő ingyenes folyamat, homebind/nagyváros és szükség esetén revive. Függő fizetős karakterművelettel nem ütközhet. |
+
+A recipe- és profession-csomag látható, de még nem rendelhető: a telepített modulokban nincs hozzá a portál számára megfelelő, tartós, biztonságosan ellenőrizhető végrehajtó. Store, Trade, account-összevonás és karaktertranszfer nem része ennek a bekötési körnek. A core-t és modulokat ez a csomag nem módosítja.
+
+## Árazás, ajánlat és pénztárca
+
+- A szolgáltatások meglévő admin kapcsolói és árai érvényesek; nem engedélyezünk vagy árazunk át automatikusan semmit. A FastForward árát a level/gear mátrix adja.
+- Az ajánlat öt percig él, saját accounthoz, karakterállapothoz, csomaghoz és beállításrevízióhoz kötött. Száz egyidejű, még érvényes ajánlat felett új ajánlat csak lejárat után kérhető. A régi, rendeléshez nem használt ajánlatok takaríthatók; a rendelésekhez tartozók megmaradnak.
+- Az ajánlat egyszer használható. Ugyanaz a request ID és tartalom az eredeti rendelést adja vissza; eltérő tartalom 409. A felület szolgáltatás-, realm- vagy karakterváltás után eldobja a korábbi kérés későn érkező ajánlatát is.
+- A SHARD egész számot ábrázoló decimális string, a számítás `BigInteger`. Foglaláskor a teljes egyenleg nem változik. A foglalás nem költhető el újra, és egy célkarakteren egyszerre egy portálrendelés lehet aktív.
+- A fizetés jóváírása és a szolgáltatás levonása ugyanazt a pénztárcasort zárolja. `completed` állapot, negatív ledger és a foglalás feloldása egyetlen saját MySQL-tranzakcióban történik. Igazolt `failed/cancelled/expired` esetén levonás nélkül szabadul fel a foglalás.
+- SOAP-timeout, hiányzó/eltérő nyugta vagy folyamatmegszakadás nem siker és nem biztos hiba: a foglalás megmarad, vak újraküldés nélkül. A natív FF-foglalás visszavonása is natív nyugtát igényel; nem keverjük a még el nem indított helyi SHARD-foglalással.
+
+## Állapot és egyeztetés
+
+A játékos a **Műveleteim** oldalon ellenőrzi a saját rendeléseit. FF esetén a modul engedélyezett állapotai visszavonhatók; egy megkezdett karakterváltoztatás vagy moduleljárás nem kap hamis „visszavonva” visszajelzést. A lekérdezés akkor is elérhető marad, ha közben a szolgáltatás értékesítése szünetel.
+
+Az **Admin → Szolgáltatásrendelések** csak az aktuális GM-joggal elérhető realmeket mutatja. Bizonytalan rendelés kézi lezárásához a teljesítést ellenőrizni kell; a felület külön visszaigazolást kér. A kézi egyeztetés legalább három perccel az utolsó állapotváltozás után lehetséges, és kizárólag a pénzügyi állapotot rendezi. Nem ismétel natív műveletet. A tényleges GM neve és az opcionális indok a műveleti naplóba kerül.
+
+## Saját EF-adatok és telepítés
+
+A hatodik migráció, `20261215141817_PlayerServiceOrders`, kizárólag a saját `realmportal` sémában hozza létre a `portal_service_quotes` és `portal_service_orders` táblát. A meglévő `portal_wallets`, `portal_ledger`, `portal_receipts` és `portal_audit` közös, tranzakciós használatban marad. A portálkonfiguráció gyökérsorán sorosítunk a meglévő dokumentumtár íróival. Nincs új natív SQL-írási jog, core-/modul- vagy új konténerigény.
+
+Az operátor az ötödik migrációról készített EF SQL-t futtatja, meglévő mentés és sémarevízió-ellenőrzés után. A futó saját adatfelhasználónak továbbra is CRUD jog elegendő; DDL-jog nem szükséges. A két portálimage az eredeti stackben és hálózatban cserélhető, a natív szolgáltatások újraindítása nélkül.
+
+A tesztek izolált MySQL-ben vizsgálják a foglalási/levonási versenyeket, az ismétlést, a tulajdonost, a lejáratot, a nyugták célhoz kötését és az adminhatókört. A böngészős native-shaped HTTP fixture a Web működését bizonyítja; nem bizonyít élő játékbeli teljesítést. Az élő elfogadás külön, a felhasználó saját tesztje marad.

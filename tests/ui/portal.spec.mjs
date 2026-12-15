@@ -109,9 +109,7 @@ test('admin autocomplete exact target and preview invalidation', async ({ page }
 test('all three templates fit five viewport widths', async ({ page }) => {
   await login(page); await page.getByRole('link', { name: 'Store · tárgybolt', exact: true }).click();
   for (const theme of ['dalaran', 'icecrown', 'chronicle']) {
-    await page.getByText('Megjelenés és mintaadatok', { exact: true }).click();
-    await page.getByRole('combobox', { name: 'Sablon', exact: true }).selectOption(theme);
-    await page.getByText('Megjelenés és mintaadatok', { exact: true }).click();
+    await page.getByRole('combobox', { name: 'Megjelenési sablon', exact: true }).selectOption(theme);
     for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

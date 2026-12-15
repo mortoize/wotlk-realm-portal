@@ -1,0 +1,7 @@
+@page "/admin/orders"
+@attribute [Authorize(Roles="Admin")]
+@layout AdminLayout
+@inherits PortalPage
+<PageTitle>@L["Szolgáltatásrendelések"]</PageTitle>
+<PageHeading Title="@L["Szolgáltatásrendelések"]" Description="@L["A saját adminjoggal elérhető realmek rendelései és a bizonytalan eredmények egyeztetése."]"/>
+<OrdersList Orders="@(Session.Data?.Admin?.Orders??[])" AdminView="true"/>
