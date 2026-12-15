@@ -9,6 +9,17 @@ public sealed class FirstEmailTests
 {
     private static CancellationToken Token=>TestContext.Current.CancellationToken;
     private static string Link(SecurityDocument d)=>Regex.Match(d.Outbox.Last().Text,@"token=([A-F0-9]{64})").Groups[1].Value;
+    [Fact]public async Task InspectFirstEmailLinkLeavesItUsableForExplicitConfirmation()
+    {
+        var s=new SecurityTestContext();s.Accounts.Seed(1,"ALICE",SecurityTestContext.Password,email:"");await s.ConfigureMail();
+        await s.Service.ExecuteAsync(s.Alice,new(SecurityAction.ChangeEmail,SecurityTestContext.Password,Email:"first@example.test"),Token);
+        var pending=await s.Store.ReadAsync(Token);var token=Link(pending);
+        for(var i=0;i<2;i++)Assert.Equal("verify",(await s.Service.PublicEmailAsync(new("inspect",Token:token),Token)).Message);
+        Assert.Equal(pending.Revision,(await s.Store.ReadAsync(Token)).Revision);Assert.Equal("",(await s.Accounts.FindIdAsync("1",Token))!.Email);
+        await s.Service.PublicEmailAsync(new("confirm",Token:token),Token);
+        Assert.Equal("first@example.test",(await s.Accounts.FindIdAsync("1",Token))!.Email);Assert.True((await s.Service.GetAsync(s.Alice,Token)).EmailVerified);
+        await Assert.ThrowsAsync<DemoException>(()=>s.Service.PublicEmailAsync(new("confirm",Token:token),Token));
+    }
     [Fact]public async Task FirstOwnEmailStaysPendingAcrossReloadUntilOneTimeConfirmation()
     {
         var s=new SecurityTestContext();s.Accounts.Seed(1,"ALICE",SecurityTestContext.Password,email:"");await s.ConfigureMail();
