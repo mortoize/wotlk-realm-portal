@@ -1,0 +1,95 @@
+Agility
+Alchemy
+Armor
+Armor Penetration Rating
+Attack Power
+Back
+Binds when equipped
+Binds when picked up
+Binds when used
+Blacksmithing
+Block Rating
+Block Value
+Blue
+BoE
+BoP
+BoU
+Chest
+Class
+Common
+Cooking
+Critical Strike Rating
+Defense Rating
+Dodge Rating
+Enchanting
+Engineering
+Epic
+Expertise Rating
+Feet
+Finger 1
+Finger 2
+First Aid
+Fishing
+Gem socket
+Hands
+Haste Rating
+Head
+Health
+Health Regeneration
+Herbalism
+Hit Rating
+Inscription
+Intellect
+Jewelcrafting
+Leatherworking
+Legendary
+Legs
+Main Hand
+Mana
+Mana Regeneration
+Meta
+Mining
+Neck
+Not bound
+Off Hand
+Parry Rating
+Prismatic
+Quest Item
+Ranged
+Ranged Attack Power
+Rare
+Red
+Resilience
+Shirt
+Shoulder
+Shoulders
+Skill
+Skinning
+Spell Penetration
+Spell Power
+Spirit
+Stamina
+Stats
+Strength
+Tabard
+Tailoring
+Talent
+Trinket 1
+Trinket 2
+Uncommon
+Waist
+Wrist
+Yellow
+Achievement Points
+Item Level
+Requires Level
+Faction
+Level
+Spec
+Equipment
+Professions
+Achievements
+Race Change
+Faction Change
+Character Transfer
+Account Merge

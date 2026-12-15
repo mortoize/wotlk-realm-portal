@@ -1,0 +1,9 @@
+<h2>FastForward LVLUP</h2>
+<p class="note">@L["Minden támogatott szint és gear önálló SHARD-árat kap. A Prepare és Apply ugyanazt a profilárat használja; a spec nem módosítja az árat."]</p>
+<div class="table-wrap ff-price-matrix"><table><thead><tr><th>@L["Célszint"]</th><th>Normal</th><th>Heroic</th><th>Pre-raid</th></tr></thead><tbody>
+@foreach(var level in new[]{60,70,80}){<tr><th scope="row">@level</th>@foreach(var gear in new[]{"normal","heroic","pre-raid"}){<td>@if(level==60&&gear=="heroic"){<span>@L["Nem támogatott"]</span>}else{var key=ServicePricing.Key(level,gear);<label><span class="visually-hidden">FastForward @level @gear · SHARD</span><input value="@Prices[key]" @onchange="e=>OnPriceChanged.InvokeAsync(new(key,e.Value?.ToString()??string.Empty))" inputmode="numeric" maxlength="60"/></label>}</td>}</tr>}
+</tbody></table></div>
+@code {
+ [Parameter,EditorRequired]public IReadOnlyDictionary<string,string> Prices{get;set;}=default!;
+ [Parameter]public EventCallback<KeyValuePair<string,string>> OnPriceChanged{get;set;}
+}

@@ -1,7 +1,28 @@
-@inherits PortalPage
+@inherits AdminSettingsEditor
 @inject IPortalBackend Backend
 @inject ILogger<RealmSettingsEditor> Logger
-<h2>@L["Realmek"]</h2><p class="note">@L["Adminból szerkeszthető SOAP-címek; a skeleton kizárólag memóriában tárolja és nem használja őket kapcsolódásra. Jelszó vagy secret nem adható meg."]</p>
-@foreach(var realm in realms){<section class="section" @key="realm.Id"><div class="fields-pair"><label>RealmId<input @bind="realm.Id"/></label><label>@L["Név"]<input @bind="realm.Name"/></label><label>SOAP host<input @bind="realm.Host"/></label><label>SOAP port<input type="number" @bind="realm.Port" min="1" max="65535"/></label></div><label class="check"><input type="checkbox" @bind="realm.Enabled"/>@L["Elérhető a mintában"]</label></section>}
-<div class="actions"><button @onclick="Add">@L["Realm hozzáadása"]</button><button @onclick="Check" disabled="@(checking||Session.Busy)">@L["Dummy kapcsolatpróba"]</button><button class="primary" @onclick="Save" disabled="@(checking||Session.Busy)">@L["Realmbeállítások mentése"]</button></div>@if(result is not null){<p class="notice">@result</p>}
-@code{private AdminSettings? original;private List<RealmForm> realms=[];private string? result;private bool checking;protected override void OnParametersSet(){var s=Session.Data!.Admin!.Settings;if(!ReferenceEquals(original,s)){original=s;realms=s.Realms.Select(x=>new RealmForm{Id=x.Id,Name=x.Name,Host=x.SoapHost,Port=x.SoapPort,Enabled=x.Enabled}).ToList();}}private void Add()=>realms.Add(new(){Id="realm-"+(realms.Count+1),Name="Új minta realm",Host="worldserver",Port=7878,Enabled=true});private async Task Check(){checking=true;try{var reply=await Backend.ProbeRealmsAsync(Session.Actor!,new(realms.Select(x=>new RealmSettings(x.Id,x.Name,x.Host,x.Port,x.Enabled)).ToArray()));result=L[reply.Message];}catch(DemoException e){result=L[e.Message];}catch(Exception e)when(e is HttpRequestException or TaskCanceledException){Logger.LogWarning(e,"Functions realm probe unavailable");result=L["A dummy Functions nem érhető el. Próbáld újra később."];}finally{checking=false;}}private async Task Save()=>await Session.CommandAsync(DemoOperation.SaveSettings,settings:original! with{Realms=realms.Select(x=>new RealmSettings(x.Id,x.Name,x.Host,x.Port,x.Enabled)).ToArray()},reason:"Realm konfiguráció · dummy");private sealed class RealmForm{public string Id{get;set;}="";public string Name{get;set;}="";public string Host{get;set;}="";public int Port{get;set;}public bool Enabled{get;set;}}}
+<h2>@L["Realmek"]</h2>
+<p class="note">@L[Session.IsNative?"Csak az előkészített realmek állíthatók. A kapcsolatpróba a mentett beállításokat használja; az üres jelszómező megtartja a korábbi jelszót.":"Adminból szerkeszthető SOAP-címek; a skeleton kizárólag memóriában tárolja és nem használja őket kapcsolódásra. Jelszó vagy secret nem adható meg."]</p>
+@foreach(var realm in realms)
+{
+ <section class="section" @key="realm.Id"><h3>@(realm.Name.Length>0?realm.Name:realm.Id)</h3><div class="fields-pair">
+  <label>RealmId<input @bind="realm.Id" readonly="@Session.IsNative"/></label><label>@L["Név"]<input @bind="realm.Name" maxlength="80"/></label>
+  <label>SOAP host<input @bind="realm.Host"/></label><label>SOAP port<input type="number" @bind="realm.Port" min="1" max="65535"/></label>
+  @if(Session.IsNative){<label>@L["Kapcsolati account"]<input @bind="realm.Username" maxlength="17" autocomplete="off"/></label><label>@L[realm.HasCredentials?"Új jelszó · csak cseréhez":"Kapcsolati jelszó"]<input type="password" @bind="realm.Password" maxlength="16" autocomplete="new-password"/></label>}
+ </div><label class="check"><input type="checkbox" @bind="realm.Enabled"/>@L[Session.IsNative?"Megjelenik az elérhető realmek között":"Elérhető a mintában"]</label></section>
+}
+<div class="actions">
+ @if(!Session.IsNative){<button @onclick="Add">@L["Realm hozzáadása"]</button>}
+ <button @onclick="Check" disabled="@(checking||Session.Busy)">@L[Session.IsNative?"Mentett kapcsolat ellenőrzése":"Dummy kapcsolatpróba"]</button>
+ <button class="primary" @onclick="Save" disabled="@(checking||Session.Busy)">@L["Realmbeállítások mentése"]</button>
+</div>
+@if(result is not null){<p class="notice" role="status">@L.Text(result)</p>}
+@code {
+ private AdminSettings? original;private List<RealmForm> realms=[];private string? result;private bool checking;
+ protected override void OnParametersSet(){var s=Settings;if(!ReferenceEquals(original,s)){original=s;realms=s.Realms.Select(x=>new RealmForm{Id=x.Id,Name=x.Name,Host=x.SoapHost,Port=x.SoapPort,Enabled=x.Enabled,Username=x.Username,HasCredentials=x.HasCredentials}).ToList();}}
+ private void Add()=>realms.Add(new(){Id="realm-"+(realms.Count+1),Name="Új minta realm",Host="worldserver",Port=7878,Enabled=true});
+ private RealmSettings[] Values()=>realms.Select(x=>new RealmSettings(x.Id,x.Name,x.Host,x.Port,x.Enabled,x.Username,x.HasCredentials)).ToArray();
+ private async Task Check(){checking=true;try{var values=Session.IsNative?original!.Realms:Values();var reply=await Backend.ProbeRealmsAsync(Session.Actor!,new(values));result=reply.Message;}catch(DemoException e){result=e.Message;}catch(Exception e)when(e is HttpRequestException or TaskCanceledException){Logger.LogWarning(e,"Realm probe unavailable");result="A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}finally{checking=false;}}
+ private async Task Save(){var credentials=realms.Where(r=>r.Password.Length>0).Select(r=>new RealmCredentialUpdate(r.Id,r.Password)).ToArray();await Session.CommandAsync(DemoOperation.SaveSettings,settings:original! with{Realms=Values()},credentials:credentials,reason:"Realm konfiguráció");}
+ private sealed class RealmForm{public string Id{get;set;}="";public string Name{get;set;}="";public string Host{get;set;}="";public int Port{get;set;}public bool Enabled{get;set;}public string Username{get;set;}="";public string Password{get;set;}="";public bool HasCredentials{get;set;}}
+}

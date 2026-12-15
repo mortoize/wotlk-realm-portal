@@ -1,0 +1,60 @@
+﻿@inherits PortalPage
+<section class="section native-character-actions">
+ <div class="fields-pair">
+  <label>@L["Művelet"]<select @bind="action" @bind:after="Clear">
+   @foreach(var entry in Actions){<option value="@entry.Key">@L[entry.Value]</option>}
+  </select></label>
+  <label>@L["Adminisztrátori indok"]<textarea @bind="reason" @bind:event="oninput" @bind:after="Clear" rows="2" maxlength="500" placeholder="@L["Nem kötelező"]"></textarea></label>
+ </div>
+ @if(action=="ff")
+ {
+  <FastForwardForm Character="Character" AccountName="@account" AccountEditable="true" OnAccountChanged="AccountChanged" Busy="@(Session.Busy||!StateKnown)" OnSubmit="PreviewFastForward" OnChanged="Clear" ButtonText="FastForward művelet ellenőrzése"/>
+ }
+ else
+ {
+  @if(action=="level"){<label class="compact-field">@L["Új szint"]<input type="number" @bind="level" @bind:after="Clear" min="1" max="80"/></label>}
+  <p class="note">@L[action is "kick"?"A karakternek a világban kell lennie.":action=="revive"?"A halott karakter online és offline is feltámasztható.":action=="level"?"A szintbeállítás önmagában nem ad felszerelést vagy talentprofilt.":"Ehhez a művelethez a karakternek ki kell lépnie a világból."]</p>
+  <div class="actions"><button class="primary" @onclick="()=>Preview(null)" disabled="@(Character is null||Session.Busy||!StateKnown||BlockReason is not null)">@L["Művelet ellenőrzése"]</button></div>
+ }
+ @if(BlockReason is not null&&action!="ff"){<p class="notice" role="status">@L[BlockReason]</p>}
+ @if(Character?.IsBot==true){<p class="note">@L["Botkarakter · FastForward nem indítható rá."]</p>}
+ @if(quote is not null)
+ {
+  <section class="preview" aria-label="@L["Megerősítés"]">
+   <h2>@L["Megerősítés"] · @L.Text(quote.Name)</h2>
+   <p><strong>@quote.Target</strong> · @Session.Data?.Realms.FirstOrDefault(r=>r.Id==quote.RealmId)?.Name</p>
+   <ul>@foreach(var line in quote.Details){<li>@Detail(line)</li>}</ul>
+   <p>@L["Indok"]: @quote.Request.AdminAction?.Reason</p>
+   <p class="small">@L["Az előnézet 5 percig érvényes. A megváltozott karaktert újra ellenőrizni kell."]</p>
+   <div class="actions"><button class="primary" @onclick="Confirm" disabled="@(Session.Busy||!StateKnown||CharacterActionRules.BlockReason(action,Character,quote.Request.FastForward?.Mode) is not null)">@L["Művelet végrehajtása"]</button><button @onclick="Clear">@L["Mégse"]</button></div>
+  </section>
+ }
+ @if(Character is {IsBot:false}){<p class="section"><a href="@($"/armory/{Character.RealmId}/{Character.Id}")">@L["Publikus Armory-karakterlap"]</a></p>}
+</section>
+@code {
+ [Parameter] public bool StateKnown{get;set;}=true;
+ [Parameter] public CharacterInfo? Character{get;set;}
+ [Parameter] public EventCallback OnCompleted{get;set;}
+ private static readonly Dictionary<string,string> Actions=new(){["unstuck"]="Unstuck",["ff"]="FastForward LVLUP",["level"]="Egyszerű GM-szintbeállítás",["rename"]="Névváltoztatási jelző",["customize"]="Kinézet jelző",["race"]="Fajváltási jelző",["faction"]="Frakcióváltási jelző",["revive"]="Feltámasztás",["kick"]="Kapcsolat bontása"};
+ private string? BlockReason=>CharacterActionRules.BlockReason(action,Character);
+ private string action="unstuck",reason="",account="",target="";private int? revision;
+ private int level=80;
+ private QuoteInfo? quote;
+ protected override void OnParametersSet(){var key=Character?.RealmId+":"+Character?.Id;var nextRevision=Character?.Revision;var changedRevision=revision!=nextRevision;revision=nextRevision;if(key!=target){target=key;level=Character?.Level??80;account=Character?.AccountId??"";Clear();}else if(changedRevision)Clear();}
+ private void Clear(){quote=null;Session.ClearQuote();}
+ private void AccountChanged(string value){account=value;Clear();}
+ private string Detail(string value){foreach(var suffix in new[]{" felszerelési hely"," talentbeállítás"})if(value.EndsWith(suffix,StringComparison.Ordinal)&&int.TryParse(value[..^suffix.Length],out var count))return L.Format("{0}"+suffix,count);return L.Text(value);}
+ private Task PreviewFastForward(FastForwardOptions options)=>Preview(options);
+ private async Task Preview(FastForwardOptions? options)
+ {
+  quote=null;
+  await Session.CreateQuoteAsync(new("admin-character",Session.RealmId,Character?.Id,FastForward:options,AdminAction:new(action,level,reason.Trim(),options?.Mode=="apply"?Character?.AccountId??account:account)));
+  quote=Session.Quote;
+ }
+ private async Task Confirm()
+ {
+  if(quote is not {} pending)return;
+  if(await Session.CommandAsync(DemoOperation.CharacterAction,quote:pending.Id,reason:pending.Request.AdminAction?.Reason))
+  {Clear();await OnCompleted.InvokeAsync();}
+ }
+}

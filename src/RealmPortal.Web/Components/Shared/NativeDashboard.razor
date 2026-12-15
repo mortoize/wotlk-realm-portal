@@ -1,0 +1,2 @@
+@inherits PortalPage
+<section class="section"><h2>@L["Karaktereid"]</h2>@foreach(var character in Session.OwnCharacters){<CharacterRow Character="character" ReadOnly="true"/>}@if(Session.OwnCharacters.Count==0){<p class="note">@L["Ezen a realmen nincs karaktered. Új karaktert a játékban hozhatsz létre."]</p>}</section>

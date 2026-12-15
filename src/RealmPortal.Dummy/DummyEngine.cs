@@ -15,7 +15,8 @@ public sealed partial class DummyEngine(TimeProvider? clock = null) : IPortalBac
     private readonly Dictionary<string, (string Payload, string Message)> requests = new();
     private readonly List<CharacterInfo> characters = DemoSeed.Characters().ToList();
     private readonly List<AuditLine> audit = [];
-    private AdminSettings settings = DemoSeed.Settings();
+    private AdminSettings settings = CompleteSettings(DemoSeed.Settings());
+    private static AdminSettings CompleteSettings(AdminSettings value)=>value with{Prices=ServicePricing.Complete(value.Prices),Services=ServicePricing.CompleteServices(value.Services)};
     private int nextOrder = 1;
     private sealed class AccountState
     {

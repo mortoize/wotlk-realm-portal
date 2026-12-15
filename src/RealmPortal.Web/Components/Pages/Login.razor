@@ -4,14 +4,27 @@
 @attribute [ExcludeFromInteractiveRouting]
 @layout PublicLayout
 @inject NavigationManager Nav
+@inject PortalRuntimeState Runtime
 <PageTitle>@(Admin?L["Admin belépés"]:L["Belépés"]) · RealmPortal</PageTitle>
-<section class="login"><h1>@(Admin?L["Adminisztrátori belépés"]:L["WotLK account belépés"])</h1><p class="note">@L["A portálfiók a WotLK accountod. Ebben a skeletonban a hitelesítés is kizárólag demo; valódi jelszót ne adj meg."]</p>
-<form method="post" action="/auth/demo-login" data-enhance="false" class="fields"><AntiforgeryToken/><input type="hidden" name="area" value="@(Admin?"admin":"player")"/>
-<label>@L["Minta WotLK account"] @if(Admin){<input name="account" value="SERVERADMIN" readonly/>}else{<select name="account"><option>TESTACCOUNT</option><option>FAMILYTEST</option></select>}</label>
-<label>@L["Minta ellenőrzőkód"]<input name="code" inputmode="numeric" autocomplete="off" placeholder="123456" required/></label><p>@L["Mintakód: 123456. Ez nem SRP6 vagy valódi MFA."]</p>
-@if(Nav.Uri.Contains("error=1")){<p class="error" role="alert">@L["Érvénytelen mintakód vagy account."]</p>}
-@if(Nav.Uri.Contains("error=backend")){<p class="error" role="alert">@L["A dummy Functions nem érhető el. Próbáld újra később."]</p>}
-<button type="submit" class="primary">@L["Belépés a mintafelületre"]</button></form>
+<section class="login"><h1>@(Admin?L["Adminisztrátori belépés"]:L["WotLK account belépés"])</h1><p class="note">@L[Runtime.IsNative?"Ugyanazt az accountot és jelszót használd, mint a játékban.":"A portálfiók a WotLK accountod. Ebben a skeletonban a hitelesítés is kizárólag demo; valódi jelszót ne adj meg."]</p>
+@if(Nav.Uri.Contains("registered=1")){<p class="notice" role="status">@L["A WotLK account elkészült. Most már bejelentkezhetsz."]</p>}
+<form method="post" action="@(Runtime.IsNative?"/auth/login":"/auth/demo-login")" data-enhance="false" class="fields"><AntiforgeryToken/><input type="hidden" name="area" value="@(Admin?"admin":"player")"/>
+@if(Runtime.IsNative)
+{
+ <label>@L["WotLK account"]<input name="account" maxlength="17" autocomplete="username" autocapitalize="none" spellcheck="false" required/></label>
+ <label>@L["Jelszó"]<input name="password" type="password" maxlength="16" autocomplete="current-password" required/></label>
+ <label>@L["TOTP-kód, ha be van állítva"]<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"/></label>
+ @if(Admin){<p class="note">@L["Az adminbelépéshez érvényes GM-jog szükséges."]</p>}
+}
+else
+{
+ <label>@L["Minta WotLK account"] @if(Admin){<input name="account" value="SERVERADMIN" readonly/>}else{<select name="account"><option>TESTACCOUNT</option><option>FAMILYTEST</option></select>}</label>
+ <label>@L["Minta ellenőrzőkód"]<input name="code" inputmode="numeric" autocomplete="off" placeholder="123456" required/></label><p>@L["Mintakód: 123456. Ez nem SRP6 vagy valódi MFA."]</p>
+}
+@if(Nav.Uri.Contains("error=1")){<p class="error" role="alert">@L[Runtime.IsNative?"Érvénytelen account, jelszó vagy ellenőrzőkód.":"Érvénytelen mintakód vagy account."]</p>}
+@if(Nav.Uri.Contains("error=backend")){<p class="error" role="alert">@L[Runtime.IsNative?"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.":"A dummy Functions nem érhető el. Próbáld újra később."]</p>}
+<button type="submit" class="primary">@L[Runtime.IsNative?"Belépés":"Belépés a mintafelületre"]</button></form>
+@if(!Admin&&Runtime.Runtime?.RegistrationEnabled==true){<p><a href="/register">@L["Új WotLK account létrehozása"]</a></p>}
 @if(Admin){<p class="note">@L["Külön adminjog, admincookie és adminmunkamenet; normál játékosfiókkal a védett adminoldalak nem érhetők el."]</p>}
 </section>
-@code {private bool Admin=>new Uri(Nav.Uri).AbsolutePath.StartsWith("/admin",StringComparison.Ordinal);}
+@code {private bool Admin=>new Uri(Nav.Uri).AbsolutePath.StartsWith("/admin",StringComparison.Ordinal);protected override Task OnInitializedAsync()=>Runtime.LoadAsync();}

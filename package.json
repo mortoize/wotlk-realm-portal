@@ -9,7 +9,10 @@
     "test:api": "playwright test tests/api",
     "build:client": "node scripts/build-client.mjs",
     "check:locales": "node scripts/check-locales.mjs",
-    "pretest": "npm run check:locales && npm run build:client"
+    "pretest": "npm run check:locales && npm run build:client",
+    "explore": "playwright test --config playwright.explore.config.mjs",
+    "explore:ui": "playwright test --config playwright.explore.config.mjs --ui",
+    "explore:report": "playwright show-report artifacts/exploration/report"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

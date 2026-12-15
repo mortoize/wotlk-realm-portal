@@ -1,1 +1,12 @@
-<Solution><Folder Name="/src/"><Project Path="src/RealmPortal.Contracts/RealmPortal.Contracts.csproj"/><Project Path="src/RealmPortal.Dummy/RealmPortal.Dummy.csproj"/><Project Path="src/RealmPortal.Functions/RealmPortal.Functions.csproj"/><Project Path="src/RealmPortal.Web/RealmPortal.Web.csproj"/></Folder></Solution>
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RealmPortal.Contracts/RealmPortal.Contracts.csproj"/>
+    <Project Path="src/RealmPortal.Dummy/RealmPortal.Dummy.csproj"/>
+    <Project Path="src/RealmPortal.Native/RealmPortal.Native.csproj"/>
+    <Project Path="src/RealmPortal.Functions/RealmPortal.Functions.csproj"/>
+    <Project Path="src/RealmPortal.Web/RealmPortal.Web.csproj"/>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RealmPortal.Native.Tests/RealmPortal.Native.Tests.csproj"/>
+  </Folder>
+</Solution>

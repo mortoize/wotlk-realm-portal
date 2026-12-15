@@ -1,0 +1,2 @@
+<button type="button" class="column-sort" @onclick="()=>OnSort.InvokeAsync(SortKey)">@L[Name]<span aria-hidden="true">@(Query.Sort==SortKey?Query.Descending?"↓":"↑":"↕")</span></button>
+@code{[Parameter]public string Name{get;set;}="";[Parameter]public string SortKey{get;set;}="";[Parameter]public ArmoryQuery Query{get;set;}=new();[Parameter]public EventCallback<string> OnSort{get;set;}}

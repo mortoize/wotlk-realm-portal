@@ -59,7 +59,7 @@ test('service key, player/admin boundary and public armory projection', async ({
   expect(player).not.toHaveProperty('admin'); expect(player.characters.map(c => c.accountId)).toEqual(['101', '101', '101']);
   expect((await cmd(request, 'SaveSettings', { settings: {} })).status()).toBe(403);
   const armory = await (await request.get(`${url}/armory`, { headers })).json();
-  expect(Object.keys(armory.rows[0]).sort()).toEqual(['achievementPoints','averageItemLevel','classKey','faction','guild','honorableKills','id','level','name','online','race','realmId','spec']);
+  expect(Object.keys(armory.rows[0]).sort()).toEqual(['achievementPoints','averageItemLevel','classKey','faction','guild','honorableKills','id','isBot','level','name','online','race','realmId','spec']);
 });
 
 test('top-up is exact, idempotent and rejects a conflicting retry', async ({ request }) => {
@@ -97,7 +97,8 @@ test('daily reward once, free recovery, unknown hold and admin reconciliation', 
   await cmd(request,'ResolveOrder',{quoteId:order.id,value:'unknown'});
   const unknown=await (await cmd(request,'ResolveOrder',{quoteId:order.id,value:'success'})).json();
   expect(unknown.snapshot.orders[0].status).toBe('unknown'); expect(unknown.snapshot.wallet.held).toBe('8');
-  expect((await cmd(request,'ResolveOrder',{quoteId:order.id,value:'failed'},admin)).status()).toBe(400);
+  expect((await cmd(request,'ResolveOrder',{quoteId:order.id,value:'invalid'},admin)).status()).toBe(400);
+  expect((await cmd(request,'ResolveOrder',{quoteId:order.id,value:'failed'},admin)).status()).toBe(200);
   expect((await cmd(request,'ResolveOrder',{quoteId:order.id,value:'failed',reason:'Dummy egyeztetés'},admin)).ok()).toBe(true);
   const end=await (await request.get(`${url}/bootstrap`,{headers})).json();expect(end.wallet).toEqual({total:'25',held:'0',available:'25'});
 });
@@ -118,7 +119,7 @@ test('recipe fulfillment charges once, and concurrent packages cannot reserve tw
   for(let i=0;i<2;i++){
     const result=await (await cmd(request,'ResolveOrder',{quoteId:order.id,value:'success'})).json();
     expect(result.snapshot.wallet).toEqual({total:'21',held:'0',available:'21'});
-    expect(result.snapshot.characters.find(c=>c.id==='p1').professions.find(p=>p.key==='alchemy')).toEqual({key:'alchemy',name:'Alchemy',rank:450,knownRecipes:5,secondary:false});
+    expect(result.snapshot.characters.find(c=>c.id==='p1').professions.find(p=>p.key==='alchemy')).toEqual({key:'alchemy',name:'Alchemy',rank:450,knownRecipes:5,secondary:false,maxRank:450,recipes:null});
     expect(result.snapshot.ledger.filter(l=>l.reference===order.id)).toHaveLength(1);
   }
   expect((await quote(request,fields)).status()).toBe(400);

@@ -1,1 +1,1 @@
-export {icon as load} from '/js/viewer.js';
+export {icon as load,iconPath as loadPath} from '/js/viewer.js';

@@ -3,7 +3,7 @@ namespace RealmPortal.Dummy;
 
 public static class DemoSeed
 {
-    public static CharacterInfo[] Characters() => [.. CoreCharacters(), .. ArmoryResidents()];
+    public static CharacterInfo[] Characters() => [.. CoreCharacters(), .. ArmoryResidents(), new("demo-bot","103","lady","Clockworkbot","mage",80,"Frost",false,"Dalaran","Stormwind","Dalaran","0",[],IsBot:true)];
     private static CharacterInfo[] CoreCharacters() => [
      new("p1","101","lady","Testpal","paladin",80,"Protection",false,"Goldshire · Hearthstone","Stormwind","Goldshire","2500",[new("alchemy","Alchemy",450,2),new("mining","Mining",450,1),new("cooking","Cooking",300,1,true)]),
   new("m1","101","lady","Frostbyte","mage",70,"Fire",true,"Dalaran · Hearthstone","Stormwind","Dalaran","800",[new("enchanting","Enchanting",300,1),new("tailoring","Tailoring",375,2)]),

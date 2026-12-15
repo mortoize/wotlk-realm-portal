@@ -1,0 +1,19 @@
+@if(Builds.Length==0){<p class="empty">@L["A talentrészletek még nem érhetők el."]</p>}
+else
+{
+ <div class="spec-build-switch" role="group" aria-label="@L["Talent build kiválasztása"]">@foreach(var build in Builds){<button class="spec-build" aria-pressed="@(Build==build?"true":"false")" @onclick="()=>Choose(build.Group)"><strong>@L.Format("{0}. build",build.Group+1) · @build.Name</strong><span>@build.Distribution · @L[build.Active?"Aktív Spec":"Inaktív Spec"]</span></button>}</div>
+ @if(Build is {} current)
+ {
+  @if(current.Trees is not {Length:>0}){<p class="note">@current.Distribution</p>}
+  else
+  {
+   <div class="talent-tree-switch" role="group" aria-label="@L["Talentfa kiválasztása"]">@foreach(var tree in current.Trees){<button aria-pressed="@(TreeId==tree.Id?"true":"false")" @onclick="()=>ChooseTree(tree.Id)">@tree.Name · @tree.Points</button>}</div><div class="talent-browser"><div class="talent-readout">@if(selected is {} detail){<section class="talent-inspect" aria-live="polite"><GameIcon Path="@detail.Icon"/><div><h3>@detail.Name</h3><p>Rank @detail.Rank / @detail.MaxRank · SpellID @detail.SpellId</p>@if(detail.RequiresTalentId!=0){var dependency=current.Trees.SelectMany(t=>t.Nodes).FirstOrDefault(n=>n.Id==detail.RequiresTalentId);<p>@L["Előfeltétel"]: @(dependency?.Name??detail.RequiresTalentId.ToString()) · Rank @detail.RequiresRank</p>}</div></section>}else{<p class="note">@L["Csak olvasható talentfák. Válassz egy talentet a részletekhez."]</p>}</div><div class="talent-trees">@foreach(var tree in current.Trees){<section class="talent-tree @(TreeId==tree.Id?"mobile-selected":"")" @key="tree.Id"><header><h2>@tree.Name</h2><span>@tree.Points</span></header><div class="talent-tree-nodes" aria-label="@tree.Name">@foreach(var node in tree.Nodes){<button @key="node.Id" class="talent-node talent-row-@node.Row talent-col-@node.Column @(node.Rank>0?"learned":"unlearned")" aria-pressed="@(selected?.Id==node.Id?"true":"false")" aria-label="@($"{node.Name}: {node.Rank}/{node.MaxRank}")" @onclick="()=>selected=node"><GameIcon Path="@node.Icon"/><span class="talent-rank">@node.Rank/@node.MaxRank</span><span class="talent-node-name">@node.Name</span></button>}</div></section>}</div></div>
+
+  }
+  <section class="glyph-section"><h2>Glyphs</h2>@if(current.Glyphs is not {Length:>0}){<p class="note">@L["Nincs mentett glyph."]</p>}else{<ul class="game-records">@foreach(var glyph in current.Glyphs){<li @key="glyph.Id"><GameIcon Path="@glyph.Icon"/><div><strong>@glyph.Name</strong><small>@glyph.Type · GlyphID @glyph.Id</small></div></li>}</ul>}</section>
+ }
+}
+@code{
+ [Parameter,EditorRequired]public TalentBuild[] Builds{get;set;}=[];private int? group,treeId;private int? TreeId=>treeId??Build?.Trees?.OrderByDescending(t=>t.Points).FirstOrDefault()?.Id;private TalentNode? selected;private TalentBuild? Build=>Builds.FirstOrDefault(b=>b.Group==group)??Builds.FirstOrDefault(b=>b.Active)??Builds.FirstOrDefault();
+ private void Choose(int value){group=value;selected=null;treeId=null;}private void ChooseTree(int value){treeId=value;selected=null;}
+}

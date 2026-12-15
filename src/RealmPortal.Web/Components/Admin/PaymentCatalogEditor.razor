@@ -1,0 +1,14 @@
+@inherits AdminSettingsEditor
+<section class="section payment-catalog-editor"><h2>@L["Pénznem és SHARD-csomagok"]</h2>
+<div class="fields"><label>@L["Fizetés pénzneme"]<select @bind="currency">@foreach(var iso in PaymentRules.Currencies){<option>@iso</option>}</select></label><p class="note">@L["A pénznemváltás az új rendelésekre érvényes. A csomagárak nem váltódnak át automatikusan; a meglévő rendelés megőrzi az árát és pénznemét."]</p></div>
+@foreach(var row in rows){<fieldset class="payment-package-fields" @key="row.Id"><legend>@row.Name</legend><div class="fields-pair"><label>@L["Csomag neve"]<input @bind="row.Name" maxlength="100"/></label><label>@L["SHARD mennyisége"]<input @bind="row.Shards" inputmode="numeric" maxlength="60"/></label><label>@L["Csomag ára"] · @currency<input @bind="row.Amount" inputmode="decimal" maxlength="20"/></label><label class="check"><input type="checkbox" @bind="row.Enabled"/>@L["Vásárolható csomag"]</label></div><button @onclick="()=>rows.Remove(row)" disabled="@Session.Busy">@L["Csomag törlése"]</button></fieldset>}
+@if(rows.Count==0){<p class="note">@L["Még nincs SHARD-csomag. A Dummy feltöltéshez nem kell csomag."]</p>}
+<div class="actions"><button @onclick="Add" disabled="@(Session.Busy||rows.Count>=40)">@L["Új SHARD-csomag"]</button><button class="primary" @onclick="Save" disabled="@Session.Busy">@L["Fizetési katalógus mentése"]</button></div>
+@if(error is not null){<p class="validation-message" role="alert">@L[error]</p>}</section>
+@code{
+ private AdminSettings? original;private string currency="EUR";private string? error;private List<PackageForm> rows=[];
+ protected override void OnParametersSet(){if(ReferenceEquals(original,Settings))return;original=Settings;currency=Settings.Payments?.Currency??"EUR";rows=(Settings.Payments?.Packages??[]).Select(p=>new PackageForm{Id=p.Id,Name=p.Name,Shards=p.Shards,Amount=p.Amount,Enabled=p.Enabled}).ToList();error=null;}
+ private void Add()=>rows.Add(new(){Id="pack-"+Guid.NewGuid().ToString("N")[..10],Name=L["SHARD-csomag"]});
+ private async Task Save(){error=null;var value=new PaymentCatalogSettings(currency,rows.Select(x=>new ShardPackage(x.Id,x.Name.Trim(),x.Shards,x.Amount.Replace(',','.'),x.Enabled)).ToArray());try{PaymentRules.Validate(value);}catch(DemoException e){error=e.Message;return;}await Session.CommandAsync(DemoOperation.SaveSettings,settings:Settings with{Payments=value},reason:"Fizetési katalógus");}
+ private sealed class PackageForm{public string Id{get;set;}="";public string Name{get;set;}="";public string Shards{get;set;}="10";public string Amount{get;set;}="0";public bool Enabled{get;set;}}
+}

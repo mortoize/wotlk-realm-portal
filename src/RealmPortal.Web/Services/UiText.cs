@@ -6,12 +6,14 @@ public sealed record UiLanguage(string Code, string Culture, string Name, Dictio
 public sealed class TranslationCatalog
 {
     public IReadOnlyDictionary<string, UiLanguage> Languages { get; }
+    public IReadOnlySet<string> GameTerms { get; }
     public TranslationCatalog(IWebHostEnvironment environment)
     {
         var files = Directory.GetFiles(Path.Combine(environment.ContentRootPath, "Localization"), "*.json");
         var languages = files.Select(f => JsonSerializer.Deserialize<UiLanguage>(File.ReadAllText(f), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!).ToDictionary(l => l.Code, StringComparer.Ordinal);
         foreach (var language in languages.Values) _ = CultureInfo.GetCultureInfo(language.Culture);
         Languages = languages;
+        GameTerms = File.ReadAllLines(Path.Combine(environment.ContentRootPath,"Localization","game-terms.txt")).Where(s=>s.Length>0).ToHashSet(StringComparer.Ordinal);
     }
 }
 public sealed class UiText(TranslationCatalog catalog)
@@ -23,6 +25,7 @@ public sealed class UiText(TranslationCatalog catalog)
     public string Text(string? key)
     {
         if (string.IsNullOrEmpty(key)) return "";
+        if(Language=="hu"&&catalog.GameTerms.Contains(key))return key;
         if (catalog.Languages[Language].Text.TryGetValue(key, out var text)) return text;
         return catalog.Languages["en"].Text.GetValueOrDefault(key, key);
     }

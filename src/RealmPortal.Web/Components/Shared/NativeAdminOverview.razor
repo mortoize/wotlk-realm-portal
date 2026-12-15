@@ -1,0 +1,10 @@
+@inherits PortalPage
+@if(Session.Data?.Admin is {} admin)
+{
+ <p>@L["Válassz pontos karaktert a keresőben, ellenőrizd a műveletet, majd erősítsd meg. Minden végrehajtáshoz indok tartozik."]</p>
+ <div class="actions"><a class="action-link" href="/admin/characters">@L["Karakterkezelés"]</a><a href="/admin/operations">@L["Műveleti napló"]</a></div>
+ <section class="section"><h2>@L["Portálbeállítások"]</h2><p>@L["Szolgáltatások, árazás, fizetési módok, realmek, napi jutalom és arculat."]</p>
+ @if(!admin.CanManageSettings){<p class="note">@L["A portálbeállításokhoz globális GM-jog szükséges."]</p>}
+ <div class="actions"><a href="/admin/services">@L["Szolgáltatások"]</a><a href="/admin/realms">@L["Realmek"]</a><a href="/admin/appearance">@L["Arculat"]</a></div></section>
+ <section class="section"><h2>@L["Hatókör"]</h2><p>@string.Join(" · ",Session.Data.Realms.Select(r=>r.Name)) · @admin.CharacterCount @L["karakter"]</p></section>
+}
