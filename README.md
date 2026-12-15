@@ -146,3 +146,5 @@ A játékprotokoll-próba valódi authserver SRP6 challenge/proof és realm list
 A portál saját adatainak konfigurációja: [EF Core/MySQL DAL, séma és import](docs/PORTAL-DATA.md). Monster a meglévő SQL-szerver külön `realmportal` adatbázisát használja, új SQL-konténer nélkül. A `PortalData` provider/connection/migration beállításai a Docker-konfiguráció részei; a titkok privát konfigurációban maradnak.
 
 Külön kézzel indítható bejárás: `npm run explore:ui` vagy `npm run explore`. Valódi menükattintás, billentyűzet, vissza/előre, asztali/mobil formok és WoW-terminológia, mentés/végrehajtás nélkül. [Indítás, célcím és jelentés](docs/PLAYWRIGHT-EXPLORATION.md).
+
+Payment első kör: [Dummy, PayPal, Stripe; pénznem, csomagok és webhookok](docs/PAYMENTS.md). A botláthatóság Admin → Armory alatt állítható, alapból kikapcsolt. A karakter- és árazási szabályok részletei: [Natív adminisztráció](docs/NATIVE-ADMINISTRATION.md).

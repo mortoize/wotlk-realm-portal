@@ -4,7 +4,7 @@ A portál neve külön beállítás, Monsteren **Mortoize's WotLK teszt szervere
 
 ## Karakterkezelés
 
-A szerveroldali autocomplete névre/accountnévre legalább két karakterrel, pontos numerikus GUID-ra egy számjeggyel is keres; legfeljebb 12 találatot ad. Adminban a botkarakter is kezelhető, külön jelöléssel. A publikus Armory listájából, darabszámából, kereséséből, ranglistájából és közvetlen karakterlapjáról a Playerbots `playerbots_account_type` 1/2 típusú accountjai és a konfigurált további botaccountok kimaradnak.
+A szerveroldali autocomplete névre/accountnévre legalább két karakterrel, pontos numerikus GUID-ra egy számjeggyel is keres; legfeljebb 12 találatot ad. Adminban a botkarakter is kezelhető, külön jelöléssel. A publikus Armory listájából, darabszámából, kereséséből, ranglistájából és közvetlen karakterlapjáról a Playerbots `playerbots_account_type` 1/2 típusú accountjai és a konfigurált további botaccountok alapértelmezésben kimaradnak. Az Admin → Armory `ShowArmoryBots` beállítása mind az öt publikus útvonalra hat. A név/account keresés case insensitive.
 
 Módosítás előtt pontos realm/karakter, 3–500 karakteres indok és öt percig érvényes, szerveren tárolt előnézet szükséges. Megváltozott karakterverzió új előnézetet kér. A végrehajtás a befagyasztott célból és paraméterekből készül; a megerősítés nem írhatja át a célt vagy a parancsot.
 
@@ -12,8 +12,9 @@ Módosítás előtt pontos realm/karakter, 3–500 karakteres indok és öt perc
 |---|---|---|
 | Névváltoztatás, kinézet, faj, frakció | `character rename/customize/changerace/changefaction` | Offline; következő belépéskori jelző |
 | Egyszerű GM-szintbeállítás | `character level NAME 1..80` | Nem helyettesíti a FastForward gear/talent profilját |
-| Unstuck | `unstuck NAME inn`; homebind nélkül `tele name NAME CITY` | Offline; faj szerinti kezdő nagyváros a tartalék |
-| Kick, revive | `kick`, `revive` | A karakter a világban van |
+| Unstuck | `unstuck NAME inn`; homebind nélkül `tele name NAME CITY` | Offline; faj szerinti kezdő nagyváros a tartalék. Halott célnál natív revive is fut |
+| Kick | `kick` | A karakter a világban van |
+| Revive | `revive` | Halott karakter, online vagy offline; nincs már függő feltámasztás |
 | FastForward Apply | `ff preview`, majd `ff apply` | Jelenlegi karakter; megfelelő kaszt/spec, nincs szintcsökkentés és botcél |
 | FastForward Prepare | `ff reserve ACCOUNT --class ...` | Létező account név vagy ID; a következő megfelelő új karakterhez foglalás |
 
@@ -25,7 +26,7 @@ Minden kérés accounttal együtt egyedi azonosítót és tartós nyugtát kap. 
 
 Globális GM szerkesztheti a szolgáltatáskatalógust, egész SHARD-árakat, Store/Trade szabályokat, providerállapotot, napi jutalomszabályt, előkészített realmeket, portálnevet, regisztráció engedélyezését, beépített sablont és supportmegjegyzést. A beállítás mentése verzióellenőrzött; párhuzamos admin módosítása 409-et ad. A realmre szóló GM csak saját realmje karaktereit és műveleteit kezelheti; globális konfigurációt nem menthet. A jogot minden kérés újra ellenőrzi.
 
-A szolgáltatások árazása/engedélyezése előkészítő konfiguráció. A játékos vásárlás, Store/Trade, SHARD-ledger, aktivitási jutalmazás, recept- és szakmaszolgáltatás még nem teljesít natív műveletet. Külső fizetési provider nem aktiválható; a Dummy tesztbeállítása menthető, valódi checkout nincs. A theme-manifest ellenőrizhető/tárolható, tetszőleges külső kódot vagy assetet nem tölt be.
+A szolgáltatások árazása/engedélyezése előkészítő konfiguráció. A fizetős játékosszolgáltatások, Store/Trade, aktivitási jutalmazás, recept- és szakmaszolgáltatás még nem teljesít natív játékműveletet. A saját MySQL SHARD-wallet és payment ledger működik: Dummy, PayPal és Stripe konfigurálható, saját merchantadatokkal. Részletek: [Payments](PAYMENTS.md). A theme-manifest ellenőrizhető/tárolható, tetszőleges külső kódot vagy assetet nem tölt be.
 
 ## Privát üzemeltetési konfiguráció
 
@@ -50,3 +51,12 @@ A közös adminbeállítás-oldal explicit útvonalparamétert használ: a menü
 A [kliensmédia-exportáló](../tools/client-media/README.md) a saját kliensből, read-only olvasással készít privát csomagot. Monster meglévő Web-kötete használja, nincs harmadik konténer vagy CDN. Kliensadat nincs a repositoryban vagy a publikus image-ekben.
 
 A natív regresszió külön RP tesztaccountot és a core `pdump copy` parancsával másolt, külön karaktert használ. Módosítás csak ezen történik; meglévő játékoskaraktert nem ír. Cleanup előtt a saját teszt FastForward-jobokat megszakítja, a másolatot a core törli, majd a saját ideiglenes accountot takarítja. Az eredeti identitások, GM-jogok, image-ek, konfigurációk és hálózat külön megőrzési ellenőrzést kapnak.
+
+
+## Karakterállapot és profilárak — 2026-12-15
+
+A közös `CharacterActionRules` szabály a gomboknál és a végrehajtás előtti friss céladaton is érvényesül. Az admin kijelölt célja 5 másodpercenként frissül; sikertelen frissítéskor a művelet tiltott. A játékos saját karakterlistája 10 másodpercenként frissül. A backend az online/offline állapot mellett a health/playerFlags és a függő feltámasztás jelzőjét is olvassa.
+
+A játékos saját Unstuckja ingyenes, ellenőrzi a tulajdonost, botbesorolást, offline állapotot, revisiont és adminból állítható cooldown-t. Az ismételt kérés ugyanazt a nyugtát adja. A SOAP teleport után halott célnál `revive` fut; offline esetben az AzerothCore `OfflineResurrect` törli a corpse-ot és beállítja az `AT_LOGIN_RESURRECT` (0x800, a saját core Player.h enumja szerint) jelzőt. A tényleges feltámadás a következő játékbeli belépéskor teljesül. Bizonytalan kimenetnél nincs vak újraküldés; részleges siker külön naplózott állapot.
+
+FastForward: nyolc önálló level/gear ár, Prepare és Apply azonos profilárral; 60/Heroic nincs. A régi egyetlen `ff` beállítás csak kompatibilitási migrációs alap, az új adminfelület a mátrixot szerkeszti. A hiányzó Race Change, Faction Change, Character Transfer és Account Merge ár és szolgáltatáskapcsoló is megjelent; Native játékosoldali teljesítésüket ez nem aktiválja. A korábbi nullaáras éles konfigurációból nem keletkezik önkényes pozitív ár.

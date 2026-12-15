@@ -20,7 +20,7 @@ A normál `compose.yaml` ugyanezt a `.env.example` `PORTAL_DATA_*` változóin k
 
 ## Séma és migráció
 
-Táblák: `portal_configuration`, `portal_realms`, `portal_prices`, `portal_services`, `portal_providers`, `portal_secrets`, `portal_receipts`, `portal_audit`, valamint az EF migrációtörténete. A beállítások és nyugták külön EF entitások; nem egyetlen JSON-blob kerül SQL-be. A `PortalPolicies` értékobjektum típusos oszlopokra képeződik.
+Táblák: `portal_configuration`, `portal_realms`, `portal_prices`, `portal_services`, `portal_providers`, `portal_secrets`, `portal_receipts`, `portal_audit`, `portal_packages`, `portal_payments`, `portal_wallets`, `portal_ledger`, `portal_payment_events`, valamint az EF migrációtörténete. A beállítások és nyugták külön EF entitások; nem egyetlen JSON-blob kerül SQL-be. A `PortalPolicies` értékobjektum típusos oszlopokra képeződik.
 
 ```sh
 dotnet tool restore
@@ -58,3 +58,5 @@ dotnet test tests/RealmPortal.Native.Tests -c Release
 ```
 
 A teszt kifejezetten ellenőrzi a localhost/17831/realmportal_tests célt. Import, titkosítás, újranyitás, párhuzamos mentés, rollback, egyedi nyugta és adatbázishiba vizsgált; az EF InMemory provider nem helyettesíti a MySQL-t. A CI saját ideiglenes MySQL-szolgáltatással futtatja ezt is.
+
+A második migráció (`20261215063031_CharacterPoliciesPayments`) botláthatóságot, provider webhookmetaadatokat, pénznemet és öt payment táblát ad hozzá. Az immutable rendelés és a jóváírási ledger saját, egymástól külön entitás; a pénzügyi tranzakciók nem írják a játék adatbázisát. Részletek: [Payments](PAYMENTS.md).
