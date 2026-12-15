@@ -1,15 +1,3 @@
 @inherits LayoutComponentBase
-@inject AuthenticationStateProvider Authentication
 @using System.Security.Claims
-@if(user?.Identity?.IsAuthenticated==true && user.FindFirstValue("PortalScope")!="enrollment")
-{
-    <AppFrame Admin="@user.IsInRole("Admin")">@Body</AppFrame>
-}
-else
-{
-    <PublicLayout Body="@Body"/>
-}
-@code {
-    private ClaimsPrincipal? user;
-    protected override async Task OnInitializedAsync()=>user=(await Authentication.GetAuthenticationStateAsync()).User;
-}
+<AuthorizeView><Authorized Context="auth">@if(auth.User.FindFirstValue("PortalScope")!="enrollment"){<AppFrame Admin="@auth.User.IsInRole("Admin")">@Body</AppFrame>}else{<PublicLayout Body="@Body"/>}</Authorized><NotAuthorized><PublicLayout Body="@Body"/></NotAuthorized></AuthorizeView>

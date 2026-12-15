@@ -1,6 +1,6 @@
 @page "/armory/{Realm}/{Id}"
 @attribute [AllowAnonymous]
-@layout PublicLayout
+@layout ContextLayout
 @inject IPortalBackend Backend
 <PageTitle>@(character?.Hero.Name??L["Karakterlap"]) · Armory</PageTitle>
 <a href="/armory">← @L["Vissza az Armoryhoz"]</a>

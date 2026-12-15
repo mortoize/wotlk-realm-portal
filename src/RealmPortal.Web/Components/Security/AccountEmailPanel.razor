@@ -1,0 +1,29 @@
+@inject IPortalSecurity Security
+@implements IAsyncDisposable
+<section class="account-email" aria-labelledby="account-email-title"><h2 id="account-email-title">@L["E-mail-cím"]</h2>
+<p>@(Status.Email.Length>0?Status.Email:L["Még nincs e-mail-cím megadva."])@if(Status.Email.Length>0){<span> · @L[Status.EmailVerified?"Ellenőrzött":"Nincs ellenőrizve"]</span>}</p>
+@if(Status.PendingEmail.Length>0){<p class="notice">@L.Format("Megerősítésre vár: {0}",Status.PendingEmail) @L["Nyisd meg az erre a címre kapott ellenőrző hivatkozást. A cím addig nem változik."]</p>}
+@if(!Status.EmailVerificationAvailable){<p class="notice">@L["Az e-mail-ellenőrzés jelenleg nem érhető el. Kérd a szerver adminjának segítségét."]</p>}
+<EditForm Model="this" OnSubmit="Save" FormName="account-email"><fieldset class="fields" disabled="@(busy||!RendererInfo.IsInteractive||!Status.EmailVerificationAvailable)">
+ <label>@L[Status.Email.Length==0?"E-mail-cím megadása":"Új e-mail-cím"]<input type="email" autocomplete="email" maxlength="255" required @bind="email"/></label>
+ <label>@L["Jelenlegi WotLK-jelszó"]<input type="password" autocomplete="current-password" maxlength="16" required @bind="password"/></label>
+ @if(Status.TotpEnabled){<label>@L["Friss TOTP-kód"]<input inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" @bind="code"/></label><p class="note">@L["A belépéshez már felhasznált kód helyett várd meg az authenticator következő kódját."]</p><details><summary>@L["Recovery kód használata"]</summary><label>@L["Egyszer használatos recovery kód"]<input autocomplete="off" spellcheck="false" maxlength="20" @bind="recovery"/></label></details>}
+ <div class="actions"><button class="primary" type="submit">@L[busy?"Kérés küldése…":"Mentés és ellenőrző levél kérése"]</button>@if(Status.Email.Length>0&&!Status.EmailVerified){<button type="button" @onclick="Resend">@L["Jelenlegi cím ellenőrzése"]</button>}</div>
+</fieldset></EditForm>
+<div aria-live="polite">@if(message.Length>0){<p class="notice @(error?"alert-error":"")" role="@(error?"alert":"status")">@L.Text(message)</p>}</div>
+</section>
+@code{
+ [Parameter,EditorRequired]public PortalActor Actor{get;set;}=default!;[Parameter,EditorRequired]public AccountSecurity Status{get;set;}=default!;[Parameter]public EventCallback<AccountSecurity> OnUpdated{get;set;}
+ private string email="",password="",code="",recovery="",message="";private bool busy,error;private string? previous;private readonly CancellationTokenSource lifetime=new();
+ protected override void OnParametersSet(){var key=Status.Email+"|"+Status.PendingEmail;if(previous!=key){previous=key;email=Status.PendingEmail.Length>0?Status.PendingEmail:Status.Email;}}
+ private Task Save()=>Execute(SecurityAction.ChangeEmail);
+ private Task Resend()=>Execute(SecurityAction.VerifyEmail);
+ private async Task Execute(SecurityAction action)
+ {
+  if(busy||!Status.EmailVerificationAvailable)return;busy=true;message="";error=false;
+  try{var result=await Security.SecurityAsync(Actor,new(action,password,code,Email:email,RecoveryCode:recovery,Language:L.Language),lifetime.Token);message="Az ellenőrző levél várólistára került. A megadott cím csak a hivatkozás megnyitása után lép érvénybe.";if(result.Status is {} current)await OnUpdated.InvokeAsync(current);password="";code="";recovery="";}
+  catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}
+  finally{busy=false;}
+ }
+ public ValueTask DisposeAsync(){lifetime.Cancel();lifetime.Dispose();return ValueTask.CompletedTask;}
+}

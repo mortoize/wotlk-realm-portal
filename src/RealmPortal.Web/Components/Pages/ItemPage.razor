@@ -1,6 +1,6 @@
 @page "/items/{Id}"
 @attribute [AllowAnonymous]
-@layout PublicLayout
+@layout ContextLayout
 @inject IPortalBackend Backend
 @inject PortalRuntimeState Runtime
 <PageTitle>@(item?.Name??L["Item részletei"]) · @Runtime.Title</PageTitle>

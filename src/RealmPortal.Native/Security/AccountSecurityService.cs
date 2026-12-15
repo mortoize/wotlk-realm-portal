@@ -69,7 +69,9 @@ public sealed partial class AccountSecurityService(ISecurityStore store,IGameSec
     public async Task<AccountSecurity> GetAsync(PortalActor actor,CancellationToken token=default)
     {
         var a=await Account(actor,token);var d=await store.ReadAsync(token);var f=d.Factors.GetValueOrDefault(a.Key);var matching=f?.Fingerprint==a.FactorFingerprint;
-        return new(a.Totp is not null,Required(a,d),actor.SecurityOnly,matching?f!.RecoveryHashes.Count:0,a.Email,f?.VerifiedEmail.Length>0&&string.Equals(f.VerifiedEmail,a.Email,StringComparison.OrdinalIgnoreCase),Policy(d),actor.IsAdmin&&a.GlobalAdmin&&a.Totp is not null&&!actor.SecurityOnly);
+        var pending=d.Challenges.Values.Where(x=>x.ActorKey==a.Key&&x.Fingerprint==a.CredentialFingerprint&&x.ExpiresAt>Now&&x.Kind is "email" or "email-applying").OrderByDescending(x=>x.ExpiresAt).FirstOrDefault();
+        var pendingAddress=pending is null?"":JsonSerializer.Deserialize<EmailChange>(pending.Payload)?.Email??"";
+        return new(a.Totp is not null,Required(a,d),actor.SecurityOnly,matching?f!.RecoveryHashes.Count:0,a.Email,f?.VerifiedEmail.Length>0&&string.Equals(f.VerifiedEmail,a.Email,StringComparison.OrdinalIgnoreCase),Policy(d),actor.IsAdmin&&a.GlobalAdmin&&a.Totp is not null&&!actor.SecurityOnly,pendingAddress,pending?.ExpiresAt,d.Mail.Provider is not ("disabled" or "dummy"));
     }
     public async Task<SecurityResult> ExecuteAsync(PortalActor actor,SecurityCommand q,CancellationToken token=default)
     {

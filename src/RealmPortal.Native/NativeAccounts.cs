@@ -21,11 +21,12 @@ public sealed partial class NativeBackend : IPortalBackend
     private sealed record NativeSession(uint AccountId, bool Admin, string Fingerprint, DateTimeOffset ExpiresAt, DateTimeOffset IssuedAt, bool SecurityOnly=false);
     private sealed record NativeAccount(uint Id, string Name, byte[] Salt, byte[] Verifier, byte[]? Totp, bool Banned, bool Locked, string LastIp, int GmLevel);
 
-    public NativeBackend(NativeOptions options, TimeProvider? time = null, RealmPortal.Native.Persistence.IPortalDocumentStore? store = null, RealmPortal.Native.Payments.IPaymentRepository? payments = null, RealmPortal.Native.Payments.IPaymentGatewayFactory? gateways = null, RealmPortal.Native.Payments.PaymentOptions? paymentOptions = null, RealmPortal.Native.Security.IAccountSecurityGate? security = null)
+    public NativeBackend(NativeOptions options, TimeProvider? time = null, RealmPortal.Native.Persistence.IPortalDocumentStore? store = null, RealmPortal.Native.Payments.IPaymentRepository? payments = null, RealmPortal.Native.Payments.IPaymentGatewayFactory? gateways = null, RealmPortal.Native.Payments.PaymentOptions? paymentOptions = null, RealmPortal.Native.Security.IAccountSecurityGate? security = null, RealmPortal.Native.Persistence.PortalDataOptions? data = null)
     {
         options.Validate(); this.options = options; this.time = time ?? TimeProvider.System;this.security=security;
         auth = NativeOptions.Identifier(options.AuthDatabase); dbc = new(options.DbcRoot); portalState=new(options,store);
         if(payments is not null&&gateways is not null)paymentService=new(portalState,payments,gateways,paymentOptions??new(),this.time);
+        if(data is {Provider:"MySql"})playerServices=new(new(data),new PlayerGateway(this),this.time);
     }
     private async Task<MySqlConnection> Open(CancellationToken token)
     {
