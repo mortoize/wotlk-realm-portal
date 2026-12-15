@@ -20,13 +20,13 @@ public sealed partial class DummyEngine
         token.ThrowIfCancellationRequested();
         lock (gate)
         {
-            if (query.Page < 1 || !new[] { 10, 25, 50 }.Contains(query.PageSize) || query.MinLevel < 1 || query.MaxLevel > 80 || query.MinLevel > query.MaxLevel || query.Search.Length > 80)
+            if (query.Page < 1 || !new[] { 10, 25, 50 }.Contains(query.PageSize) || query.MinLevel < 1 || query.MaxLevel > 80 || query.MinLevel > query.MaxLevel || query.Search.Length > 80 || query.Online is not ("all" or "online" or "offline"))
                 throw new DemoException("Érvénytelen Armory-szűrés.");
-            if (query.Sort is not ("name" or "level" or "ilvl" or "achievements" or "honor")) throw new DemoException("Érvénytelen rendezés.");
+            if (query.Sort is not ("name" or "level" or "ilvl" or "achievements" or "honor" or "realm" or "class" or "faction" or "online")) throw new DemoException("Érvénytelen rendezés.");
             var all = characters.Select(Project).Where(h => (settings.Policies?.ShowArmoryBots==true||!h.IsBot) && (query.Realm == "all" || h.RealmId == query.Realm) && (query.Class == "all" || h.ClassKey == query.Class) &&
-                (query.Faction == "all" || h.Faction == query.Faction) && h.Level >= query.MinLevel && h.Level <= query.MaxLevel &&
+                (query.Online=="all"||h.Online==(query.Online=="online")) && (query.Faction == "all" || h.Faction == query.Faction) && h.Level >= query.MinLevel && h.Level <= query.MaxLevel &&
                 (h.Name + " " + h.Guild + " " + h.Race + " " + CatalogRules.Classes[h.ClassKey]).Contains(query.Search.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
-            Func<ArmoryHero, object> key = query.Sort switch { "level" => h => h.Level, "ilvl" => h => h.AverageItemLevel, "achievements" => h => h.AchievementPoints ?? 0, "honor" => h => h.HonorableKills, _ => h => h.Name };
+            Func<ArmoryHero, object> key = query.Sort switch { "level" => h => h.Level, "ilvl" => h => h.AverageItemLevel, "achievements" => h => h.AchievementPoints ?? 0, "honor" => h => h.HonorableKills,"realm"=>h=>settings.Realms.FirstOrDefault(r=>r.Id==h.RealmId)?.Name??h.RealmId,"class"=>h=>CatalogRules.Classes[h.ClassKey],"faction"=>h=>h.Faction,"online"=>h=>h.Online, _ => h => h.Name };
             var ordered = query.Descending ? all.OrderByDescending(key) : all.OrderBy(key);
             var pages = Math.Max(1, (all.Length + query.PageSize - 1) / query.PageSize); var page = Math.Min(query.Page, pages);
             return Task.FromResult(new ArmoryPage(ordered.ThenBy(h => h.Name, StringComparer.Ordinal).ThenBy(h => h.Id, StringComparer.Ordinal).Skip((page - 1) * query.PageSize).Take(query.PageSize).ToArray(), all.Length, page, query.PageSize, pages));

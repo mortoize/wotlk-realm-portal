@@ -1,5 +1,35 @@
-<p id="armory-caption" class="armory-caption">@L["Minden karakter · publikus Armory"]</p>
-<div class="table-wrap armory-grid"><table aria-labelledby="armory-caption"><thead><tr>
-<th scope="col">@L["Helyezés"]</th><th scope="col">@L["Karakter"]</th><th scope="col">@L["Realm"]</th><th scope="col">@L["Kaszt"]</th><th scope="col">@L["Frakció"]</th><th scope="col">@L["Szint"]</th><th scope="col">iLvl</th><th scope="col">@L["Achievementpont"]</th><th scope="col">Honorable Kills</th><th scope="col">@L["Állapot"]</th>
-</tr></thead><tbody>@for(var n=0;n<Data.Rows.Length;n++){var h=Data.Rows[n];<tr @key="h.Id"><td>@((Data.Page-1)*Data.PageSize+n+1)</td><td><a href="@($"/armory/{h.RealmId}/{h.Id}")">@h.Name</a>@if(h.IsBot){<span class="tag bot-marker">Bot</span>}<small>@(string.IsNullOrEmpty(h.Guild)?"—":h.Guild)</small></td><td>@RealmName(h.RealmId)</td><td>@CatalogRules.Classes[h.ClassKey]<small>@h.Spec · @h.Race</small></td><td>@h.Faction</td><td>@h.Level</td><td>@h.AverageItemLevel</td><td>@(h.AchievementPoints?.ToString()??"—")</td><td>@h.HonorableKills</td><td><span class="tag @(h.Online?"ok":"")">@L[h.Online?"Online":"Offline"]</span></td></tr>}</tbody></table></div>
-@code{[Parameter,EditorRequired]public ArmoryPage Data{get;set;}=default!;[Parameter]public IReadOnlyList<RealmInfo> Realms{get;set;}=[];private string RealmName(string realm)=>Realms.FirstOrDefault(r=>r.Id==realm)?.Name??realm;}
+@implements IAsyncDisposable
+<div class="armory-grid-caption"><p id="armory-caption" class="armory-caption">@L["Minden karakter · publikus Armory"]</p><button @onclick="Reset">@L["Szűrők törlése"]</button></div>
+<p class="grid-scroll-hint">@L["A táblázat oldalra görgethető."]</p>
+<div class="table-wrap armory-grid" tabindex="0" aria-label="Armory"><table aria-labelledby="armory-caption" aria-busy="@Loading.ToString().ToLowerInvariant()"><thead><tr>
+<th scope="col">@L["Helyezés"]</th>
+@foreach(var column in Columns){<th scope="col" aria-sort="@Direction(column.Key)">@if(column.Key!="achievements"||AchievementsAvailable){<ArmoryColumnHeader Name="@column.Value" SortKey="@column.Key" Query="Query" OnSort="Sort"/>}else{<span>@L[column.Value]</span>}</th>}
+</tr><tr class="armory-column-filters"><td></td>
+<td><input type="search" aria-label="@L["Karakter vagy guild keresése"]" placeholder="@L["Név vagy guild"]" value="@text" @oninput="Search" maxlength="80"/></td>
+<td><select aria-label="@L["Realm szűrő"]" value="@Query.Realm" @onchange='e=>Change(Query with{Realm=e.Value?.ToString()??"all"})'><option value="all">@L["Minden realm"]</option>@foreach(var realm in Realms){<option value="@realm.Id">@realm.Name</option>}</select></td>
+<td><select aria-label="Class" value="@Query.Class" @onchange='e=>Change(Query with{Class=e.Value?.ToString()??"all"})'><option value="all">@L["Minden kaszt"]</option>@foreach(var entry in CatalogRules.Classes){<option value="@entry.Key">@entry.Value</option>}</select></td>
+<td><select aria-label="Faction" value="@Query.Faction" @onchange='e=>Change(Query with{Faction=e.Value?.ToString()??"all"})'><option value="all">@L["Mindkét frakció"]</option><option>Alliance</option><option>Horde</option></select></td>
+<td><div class="grid-level-range"><input type="number" aria-label="Minimum Level" value="@Query.MinLevel" min="1" max="@Query.MaxLevel" @onchange="e=>Level(e,true)"/><input type="number" aria-label="Maximum Level" value="@Query.MaxLevel" min="@Query.MinLevel" max="80" @onchange="e=>Level(e,false)"/></div></td>
+<td></td><td></td><td></td><td><select aria-label="@L["Karakter állapota"]" value="@Query.Online" @onchange='e=>Change(Query with{Online=e.Value?.ToString()??"all"})'><option value="all">@L["Minden állapot"]</option><option value="online">Online</option><option value="offline">Offline</option></select></td>
+</tr></thead><tbody>
+@if(Loading){<tr><td colspan="10"><p role="status">@L["Armory betöltése…"]</p></td></tr>}
+else if(Error){<tr><td colspan="10"><p role="alert">@L["Az Armory nem érhető el."]</p><button @onclick="()=>OnRetry.InvokeAsync()">@L["Újrapróbálás"]</button></td></tr>}
+else if(Data?.Rows is not {Length:>0}){<tr><td colspan="10"><h2>@L["Nincs megfelelő karakter"]</h2><p>@L["Módosítsd a keresést vagy töröld a szűrőket."]</p></td></tr>}
+else{for(var n=0;n<Data.Rows.Length;n++){var h=Data.Rows[n];<tr @key="(h.RealmId,h.Id)"><td>@((Data.Page-1)*Data.PageSize+n+1)</td><td><a href="@($"/armory/{h.RealmId}/{h.Id}")">@h.Name</a>@if(h.IsBot){<span class="tag bot-marker">Bot</span>}<small>@(string.IsNullOrEmpty(h.Guild)?"—":h.Guild)</small></td><td>@RealmName(h.RealmId)</td><td>@CatalogRules.Classes[h.ClassKey]<small>@h.Spec · @h.Race</small></td><td>@h.Faction</td><td>@h.Level</td><td>@h.AverageItemLevel</td><td>@(h.AchievementPoints?.ToString()??"—")</td><td>@h.HonorableKills</td><td><span class="tag @(h.Online?"ok":"")">@(h.Online?"Online":"Offline")</span></td></tr>}}
+</tbody></table></div>
+<label class="grid-page-size">@L["Oldalméret"]<select value="@Query.PageSize" @onchange="Size">@foreach(var size in new[]{10,25,50}){<option value="@size">@size</option>}</select></label>
+@code{
+ [Parameter]public ArmoryPage? Data{get;set;}[Parameter]public ArmoryQuery Query{get;set;}=new();[Parameter]public IReadOnlyList<RealmInfo> Realms{get;set;}=[];[Parameter]public bool Loading{get;set;}[Parameter]public bool Error{get;set;}[Parameter]public bool AchievementsAvailable{get;set;}=true;[Parameter]public EventCallback<ArmoryQuery> OnChanged{get;set;}[Parameter]public EventCallback OnRetry{get;set;}
+ private static readonly Dictionary<string,string> Columns=new(){["name"]="Karakter",["realm"]="Realm",["class"]="Kaszt",["faction"]="Frakció",["level"]="Szint",["ilvl"]="iLvl",["achievements"]="Achievementpont",["honor"]="Honorable Kills",["online"]="Állapot"};
+ private string text="";private string? last;private CancellationTokenSource? search;
+ protected override void OnParametersSet(){if(last!=Query.Search){last=Query.Search;text=Query.Search;}}
+ private string RealmName(string realm)=>Realms.FirstOrDefault(r=>r.Id==realm)?.Name??realm;
+ private string Direction(string key)=>Query.Sort!=key?"none":Query.Descending?"descending":"ascending";
+ private Task Change(ArmoryQuery query)=>OnChanged.InvokeAsync(query with{Page=1});
+ private Task Sort(string key)=>Change(Query with{Sort=key,Descending=Query.Sort==key?!Query.Descending:key is not("name" or "realm" or "class" or "faction")});
+ private async Task Search(ChangeEventArgs e){text=e.Value?.ToString()??"";search?.Cancel();search?.Dispose();search=new();var token=search.Token;var value=text;try{await Task.Delay(200,token);if(!token.IsCancellationRequested)await Change(Query with{Search=value});}catch(OperationCanceledException)when(token.IsCancellationRequested){}}
+ private Task Reset(){search?.Cancel();text="";return OnChanged.InvokeAsync(new());}
+ private Task Level(ChangeEventArgs e,bool minimum)=>int.TryParse(e.Value?.ToString(),out var value)?Change(minimum?Query with{MinLevel=Math.Clamp(value,1,Query.MaxLevel)}:Query with{MaxLevel=Math.Clamp(value,Query.MinLevel,80)}):Task.CompletedTask;
+ private Task Size(ChangeEventArgs e)=>int.TryParse(e.Value?.ToString(),out var size)?Change(Query with{PageSize=size}):Task.CompletedTask;
+ public ValueTask DisposeAsync(){search?.Cancel();search?.Dispose();return ValueTask.CompletedTask;}
+}

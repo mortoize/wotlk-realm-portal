@@ -43,7 +43,7 @@ public sealed class PortalFunctions(IPortalBackend engine, IConfiguration config
             if (request.Method == "GET" && path == "armory")
             {
                 int Number(string key, int fallback) => query[key] is null ? fallback : int.TryParse(query[key], out var n) ? n : throw new DemoException("Érvénytelen Armory-szűrés.");
-                return await Reply(request, await engine.GetArmoryAsync(new(query["search"] ?? "", query["realm"] ?? "all", query["class"] ?? "all", query["faction"] ?? "all", query["sort"] ?? "name", bool.TryParse(query["descending"], out var desc) && desc, Number("page", 1), Number("pageSize", 10), Number("minLevel", 1), Number("maxLevel", 80)), token));
+                return await Reply(request, await engine.GetArmoryAsync(new(query["search"] ?? "", query["realm"] ?? "all", query["class"] ?? "all", query["faction"] ?? "all", query["sort"] ?? "name", bool.TryParse(query["descending"], out var desc) && desc, Number("page", 1), Number("pageSize", 10), Number("minLevel", 1), Number("maxLevel", 80),query["online"]??"all"), token));
             }
             if (request.Method == "GET" && path.StartsWith("armory/")) { var parts = path.Split('/'); var detail = parts.Length == 3 ? await engine.GetArmoryCharacterAsync(parts[1], parts[2], token) : null; return await Reply(request, detail is null ? new { error = "Character not found." } : (object)detail, detail is null ? HttpStatusCode.NotFound : HttpStatusCode.OK); }
             if (request.Method == "GET" && path.StartsWith("items/")) { var item = await engine.GetItemAsync(path[6..], token); return await Reply(request, item is null ? new { error = "Item not found." } : (object)item, item is null ? HttpStatusCode.NotFound : HttpStatusCode.OK); }
@@ -66,6 +66,13 @@ public sealed class PortalFunctions(IPortalBackend engine, IConfiguration config
                 return await Reply(request, await engine.ProbeRealmsAsync(actor, input, token));
             }
             if (request.Method == "GET" && path == "bootstrap") return await Reply(request, await engine.GetSnapshotAsync(actor, token));
+            if(request.Method=="GET"&&path=="operations")
+            {
+                if(engine is not IPortalOperations operations)throw new DemoException("A műveleti napló ebben a módban nem érhető el.",501);
+                int N(string key,int fallback)=>query[key] is null?fallback:int.TryParse(query[key],out var n)?n:throw new DemoException("Érvénytelen naplószűrés.");
+                DateTimeOffset? D(string key)=>string.IsNullOrEmpty(query[key])?null:DateTimeOffset.TryParse(query[key],System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.AssumeUniversal,out var d)?d:throw new DemoException("Érvénytelen naplószűrés.");
+                return await Reply(request,await operations.GetOperationLogAsync(actor,new(query["kind"]??"operations",query["realm"]??"all",query["search"]??"",query["status"]??"all",N("page",1),N("pageSize",25),query["descending"]!="false",D("from"),D("to")),token));
+            }
             if (request.Method == "GET" && path == "characters")
             {
                 var characterQuery = request.Url.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(v => v.Split('=', 2)).ToDictionary(v => Uri.UnescapeDataString(v[0]), v => v.Length == 2 ? Uri.UnescapeDataString(v[1]) : "");

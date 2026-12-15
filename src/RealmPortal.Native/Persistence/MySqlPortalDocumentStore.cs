@@ -7,7 +7,7 @@ using RealmPortal.Contracts;
 namespace RealmPortal.Native.Persistence;
 
 /// <summary>EF Core owns only the separate portal database. Each operation has its own context.</summary>
-public sealed class MySqlPortalDocumentStore(NativeOptions native, PortalDataOptions options) : IPortalDocumentStore
+public sealed partial class MySqlPortalDocumentStore(NativeOptions native, PortalDataOptions options) : IPortalDocumentStore
 {
     private readonly SemaphoreSlim initialization = new(1, 1);
     private bool initialized;
@@ -75,8 +75,6 @@ public sealed class MySqlPortalDocumentStore(NativeOptions native, PortalDataOpt
         var originalAudit = document.Audit.Zip(await db.Audit.OrderBy(x => x.Id).ToListAsync(token))
             .ToDictionary(x => x.First, x => x.Second, (IEqualityComparer<NativeAudit>)ReferenceEqualityComparer.Instance);
         change(document);
-        if (document.Receipts.Count > 5000) throw new DemoException("A műveleti tárhely megtelt. Kérd az üzemeltető segítségét.", 503);
-        document.Audit = document.Audit.TakeLast(2000).ToList();
         root.Version++;
         await Apply(db, document, originalAudit.Values.ToArray(), originalAudit, token);
         await db.SaveChangesAsync(token);

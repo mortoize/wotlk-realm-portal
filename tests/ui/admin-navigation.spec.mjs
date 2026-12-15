@@ -14,7 +14,7 @@ test('AdminSettingsMenuChangesContentWithoutReloadAndSupportsHistory',async({pag
 
 test('HungarianItemAndCharacterDataPreserveCanonicalWowTerms',async({page})=>{
  await page.goto('/armory');await expect(page.locator('.armory-grid th').filter({hasText:'Achievement Points'})).toBeVisible();
- await page.goto('/armory/lady/p1');await page.getByRole('button',{name:'Stats',exact:true}).click();await expect(page.locator('.stat-grid').getByText('Strength',{exact:true})).toBeVisible();await expect(page.locator('.stat-grid')).not.toContainText('Erő');
+ await page.goto('/armory/lady/p1');await page.getByRole('button',{name:'Stats',exact:true}).click();await expect(page.locator('.character-stat-groups').getByText('Strength',{exact:true})).toBeVisible();await expect(page.locator('.character-stat-groups')).not.toContainText('Erő');
  await page.getByRole('button',{name:'Equipment',exact:true}).click();await expect(page.locator('.equipment-slot').first()).toContainText('Head');
  await page.goto('/items/A01');const tooltip=page.locator('.item-tooltip');await expect(tooltip).toContainText('Item Level: 213');await expect(tooltip).toContainText('Requires Level: 80');await expect(tooltip).toContainText('Binds when equipped');await expect(tooltip).toContainText('+87 Stamina');await expect(tooltip).toContainText('Blue');await expect(tooltip).toContainText('Red');
  for(const forbidden of ['Életerő','Állóképesség','Szakértelem','Felvételkor kötődik','Felszereléskor kötődik'])await expect(tooltip).not.toContainText(forbidden);

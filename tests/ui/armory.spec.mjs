@@ -13,7 +13,6 @@ async function language(page,code){await page.locator('select[name=language]').s
 
 for(const locale of locales)test(`language ${locale.code} persists and preserves WoW names`,async({page})=>{
  await page.goto('/armory');await ready(page);await language(page,locale.code);await ready(page);
- await page.locator('.armory-advanced summary').click();
  await expect(page.getByRole('combobox',{name:locale.text['Kaszt'],exact:true}).locator('option[value=paladin]')).toHaveText('Paladin');
  await expect(page.getByRole('button',{name:locale.text['Ranglista'],exact:true})).toBeVisible();
  await page.reload();await expect(page.locator('html')).toHaveAttribute('lang',locale.code);await expect(page.locator('select[name=language]')).toHaveValue(locale.code);
@@ -22,8 +21,8 @@ for(const locale of locales)test(`language ${locale.code} persists and preserves
  await expect(page.getByRole('button',{name:locale.text['Talentek és specializációk'],exact:true})).toBeVisible();
  await page.getByRole('button',{name:locale.text['Statisztikák'],exact:true}).click();
  const facts=translatedFacts[locale.code];
- await expect(page.locator('.stat-grid').getByText(facts.health,{exact:true})).toBeVisible();
- await expect(page.locator('.stat-grid').getByText(facts.strength,{exact:true})).toBeVisible();
+ await expect(page.locator('.character-stat-groups').getByText(facts.health,{exact:true})).toBeVisible();
+ await expect(page.locator('.character-stat-groups').getByText(facts.strength,{exact:true})).toBeVisible();
  await page.goto('/items/A01');await ready(page);
  await expect(page.getByRole('heading',{name:'Frostwarden Head',exact:true})).toBeVisible();
  await expect(page.locator('.item-tooltip')).toContainText('+87 '+facts.stamina);
@@ -52,18 +51,17 @@ test('Russian Armory keeps its caption and rank heading readable on mobile',asyn
 
 test('Armory searches all characters, pages and ranks by selected metric',async({page})=>{
  await page.goto('/armory');await ready(page);
- await expect(page.locator('.armory-grid tbody tr')).toHaveCount(10);await expect(page.getByRole('status')).toContainText('76 karakter');
+ await expect(page.locator('.armory-grid tbody tr')).toHaveCount(10);await expect(page.locator('.armory-pagination [role=status]')).toContainText('76 karakter');
  const first=await page.locator('.armory-grid tbody tr').first().innerText();await page.getByRole('button',{name:'Következő oldal',exact:true}).click();
- await expect(page.getByRole('status')).toContainText('2/8');await expect(page.locator('.armory-grid tbody tr').first()).not.toHaveText(first);
- await page.locator('.armory-advanced summary').click();
+ await expect(page.locator('.armory-pagination [role=status]')).toContainText('2/8');await expect(page.locator('.armory-grid tbody tr').first()).not.toHaveText(first);
  await page.getByRole('combobox',{name:'Class',exact:true}).selectOption('paladin');
- await expect.poll(async()=>page.locator('.armory-grid tbody tr').count()).toBeGreaterThan(0);
+ await expect(page.locator('.armory-grid table')).toHaveAttribute('aria-busy','false');await expect.poll(async()=>page.locator('.armory-grid tbody tr').count()).toBeGreaterThan(0);
  for(const row of await page.locator('.armory-grid tbody tr').all())await expect(row.locator('td').nth(3)).toContainText('Paladin');
  await page.getByRole('searchbox').fill('NoSuchCharacter123');await expect(page.getByRole('heading',{name:'Nincs megfelelő karakter'})).toBeVisible();
  await page.getByRole('button',{name:'Szűrők törlése'}).click();await page.getByRole('button',{name:'Ranglista',exact:true}).click();
- await expect(page.getByRole('combobox',{name:'Ranglista alapja'})).toHaveValue('ilvl');
+ await expect(page.locator('th[aria-sort=descending]')).toContainText('iLvl');
  await expect.poll(async()=>Number(await page.locator('.armory-grid tbody tr').first().locator('td').nth(6).innerText())).toBe(258);
- await page.getByRole('combobox',{name:'Ranglista alapja'}).selectOption('achievements');
+ await page.locator('th').getByRole('button',{name:'Achievement Points',exact:false}).click();
  await expect.poll(async()=>Number(await page.locator('.armory-grid tbody tr').first().locator('td').nth(7).innerText())).toBe(10675);
 });
 

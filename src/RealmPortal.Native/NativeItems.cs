@@ -15,7 +15,7 @@ public sealed partial class NativeBackend
         if(row.GetInt32("armor")>0)stats.Add(new("Armor",row.GetInt32("armor").ToString(CultureInfo.InvariantCulture)));
         var sockets=new List<string>();for(var i=1;i<=3;i++){var color=row.GetInt32("socketColor_"+i);if(color!=0)sockets.Add(color switch{1=>"Meta",2=>"Red",4=>"Yellow",8=>"Blue",_=>"Prismatic"});}
         var category=row.GetInt32("class")==2?"weapon":inventory is 14 or 22?"shield":slot is 1 or 10 or 11 or 12 or 13?"jewelry":"armor";
-        return new(realm.Id+"-"+id,id,row.GetString("name"),row.GetInt32("Quality"),slot>=0?SlotNames[slot]:"Item",slot,row.GetInt32("ItemLevel"),row.GetInt32("RequiredLevel"),row.GetInt32("bonding") switch{1=>"Binds when picked up",2=>"Binds when equipped",3=>"Binds when used",4 or 5=>"Quest Item",_=>"Not bound"},"Realm "+realm.Id+" · item_template",category,id,stats.ToArray(),sockets.ToArray(),"",row.GetString("description"),false);
+        return new(realm.Id+"-"+id,id,row.GetString("name"),row.GetInt32("Quality"),slot>=0?SlotNames[slot]:"Item",slot,row.GetInt32("ItemLevel"),row.GetInt32("RequiredLevel"),row.GetInt32("bonding") switch{1=>"Binds when picked up",2=>"Binds when equipped",3=>"Binds when used",4 or 5=>"Quest Item",_=>"Not bound"},"",category,id,stats.ToArray(),sockets.ToArray(),"",row.GetString("description"),false);
     }
     private async Task<Dictionary<int,ItemInfo>> Items(NativeRealm realm,IEnumerable<int> itemIds,CancellationToken token)
     {
@@ -41,13 +41,6 @@ public sealed partial class NativeBackend
             await using var reader=await command.ExecuteReaderAsync(token);while(await reader.ReadAsync(token))equipped[reader.GetInt32("slot")]=reader.GetInt32("itemEntry");
         }
         var items=await Items(realm,equipped.Values,token);var equipment=SheetOrder.Select(slot=>new EquipmentSlotInfo(slot,SlotNames[slot],equipped.TryGetValue(slot,out var entry)&&items.TryGetValue(entry,out var item)?item:null)).ToArray();
-        var stats=new List<CharacterStat>();
-        await using(var connection=await Open(token))
-        {
-            await using var command=new MySqlCommand($"SELECT maxhealth,strength,agility,stamina,intellect,armor,attackPower,spellPower FROM {C(realm)}.character_stats WHERE guid=@guid",connection);command.Parameters.AddWithValue("@guid",guid);
-            await using var reader=await command.ExecuteReaderAsync(token);
-            if(await reader.ReadAsync(token)){foreach(var (field,label) in new[]{("maxhealth","Health"),("strength","Strength"),("agility","Agility"),("stamina","Stamina"),("intellect","Intellect"),("armor","Armor"),("attackPower","Attack Power"),("spellPower","Spell Power")})stats.Add(new(label,reader.GetUInt32(field).ToString(CultureInfo.InvariantCulture)));}
-        }
-        return new(character.Hero,character.Appearance,equipment,stats.ToArray(),await CharacterProfessions(realm,id,token),[],time.GetUtcNow(),false);
+        return new(character.Hero,character.Appearance,equipment,await SavedStats(realm,id,token),await CharacterProfessions(realm,id,token),await SavedTalents(realm,character,token),time.GetUtcNow(),false,await SavedAchievements(realm,id,character.Hero.Faction,token));
     }
 }

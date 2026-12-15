@@ -14,6 +14,28 @@ public sealed class PortalMySqlCollection;
 [Collection("PortalMySql"), Trait("Category", "MySql")]
 public sealed class PortalPersistenceTests
 {
+    [Fact]
+    public async Task MySqlOperationLogRetainsHistoryAndPagesBeyondBootstrapLimit()
+    {
+        await Reset();var store=new MySqlPortalDocumentStore(Native,Options());await store.InitializeAsync(Token);var at=DateTimeOffset.Parse("2026-01-01T12:00:00Z");
+        await store.UpdateAsync(doc=>
+        {
+            for(var i=0;i<130;i++)doc.Receipts["42:operation-"+i.ToString("000")]=new("42","operation-"+i.ToString("000"),"private-request-fingerprint","1","999","Race Change","",i%2==0?"accepted":"unknown","Native result",at.AddSeconds(i%3));
+            doc.Receipts["foreign"]=new("43","foreign","hidden-hash","2","500","Unstuck","private other realm","accepted","Hidden",at);
+            for(var i=0;i<2505;i++)doc.Audit.Add(new("1",new("GM","SaveSettings","optional reason "+i,"Saved",at.AddSeconds(i))));
+            doc.Audit.Add(new("global",new("GLOBAL","SaveSettings","global settings","Saved",at)));
+            doc.Audit.Add(new("2",new("FOREIGN","Unstuck","hidden other realm","Hidden",at)));
+        },Token);
+        await store.UpdateAsync(doc=>doc.Audit.Add(new("1",new("GM","SaveSettings","latest","Saved",at.AddHours(1)))),Token);
+        var first=await store.QueryLogAsync(new(PageSize:25),["1"],false,Token);var second=await store.QueryLogAsync(new(Page:2,PageSize:25),["1"],false,Token);
+        Assert.Equal(130,first.Total);Assert.Equal(6,first.Pages);Assert.Equal(25,second.Rows.Length);Assert.Empty(first.Rows.Select(r=>r.Id).Intersect(second.Rows.Select(r=>r.Id)));Assert.All(second.Rows,r=>{Assert.Equal("1",r.RealmId);Assert.Equal("42",r.ActorId);Assert.Equal("999",r.CharacterId);Assert.Equal("",r.Reason);Assert.NotNull(r.RequestId);});
+        Assert.Equal(6,(await store.QueryLogAsync(new(Page:999,PageSize:25),["1"],false,Token)).Page);
+        var accepted=await store.QueryLogAsync(new(Status:"accepted",Search:"race change",PageSize:50),["1"],false,Token);Assert.Equal(65,accepted.Total);Assert.All(accepted.Rows,r=>Assert.Equal("accepted",r.Status));
+        Assert.Equal(43,(await store.QueryLogAsync(new(From:at.AddSeconds(1),To:at.AddSeconds(1)),["1"],false,Token)).Total);
+        var audit=await store.QueryLogAsync(new(Kind:"audit",PageSize:50),["1"],false,Token);Assert.Equal(2506,audit.Total);Assert.DoesNotContain(audit.Rows,r=>r.Actor is "GLOBAL" or "FOREIGN");Assert.Equal(2507,(await store.QueryLogAsync(new(Kind:"audit"),["1"],true,Token)).Total);
+        Assert.Equal(2506,(await store.QueryLogAsync(new(Kind:"audit",Search:"SaveSettings"),["1"],false,Token)).Total);
+        Assert.DoesNotContain("private-request-fingerprint",System.Text.Json.JsonSerializer.Serialize(first));Assert.Equal(2508,(await store.ReadAsync(token:Token)).Audit.Count);
+    }
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static readonly NativeOptions Native = new() { AuthDatabase = "acore_auth", SecretsKey = new string('a', 64), PortalTitle = "Original portal", Realms = [new() { Id = 1, Host = "world", CharacterDatabase = "characters", WorldDatabase = "world", SoapUsername = "SOAP" }] };
     private static string Connection

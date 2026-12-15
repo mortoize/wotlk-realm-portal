@@ -4,10 +4,12 @@ namespace RealmPortal.Native;
 /// <summary>Reads the server's own optional WDBC achievement points; no game data is shipped.</summary>
 public sealed class NativeDbc
 {
+    public NativeArmoryData Armory {get;}
     public IReadOnlyDictionary<uint,uint> AchievementPoints { get; }
     public bool HasAchievements => AchievementPoints.Count > 0;
     public NativeDbc(string root)
     {
+        Armory=new(root);
         var points = new Dictionary<uint,uint>();
         if(!string.IsNullOrEmpty(root))
         {

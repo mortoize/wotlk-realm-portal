@@ -84,7 +84,8 @@ elif action=='publicfacts':
 elif action=='restart-functions':
  subprocess.run(['docker','restart','wotlk-portal-functions'],capture_output=True,check=True,timeout=45);print(json.dumps({'restarted':True}))
 elif action=='character':
- r=rows('SELECT guid,name,race,`class`,level FROM acore_characters_0.characters c WHERE deleteDate IS NULL AND name<>\'\' AND account<>37 AND NOT EXISTS(SELECT 1 FROM acore_playerbots_0.playerbots_account_type b WHERE b.account_id=c.account AND b.account_type IN(1,2)) ORDER BY name,guid LIMIT 1;')[0]
+ r=rows('SELECT guid,name,race,`class`,level,talentGroupsCount,activeTalentGroup FROM acore_characters_0.characters c WHERE deleteDate IS NULL AND name<>\'\' AND account<>37 AND NOT EXISTS(SELECT 1 FROM acore_playerbots_0.playerbots_account_type b WHERE b.account_id=c.account AND b.account_type IN(1,2)) ORDER BY name,guid LIMIT 1;')[0]
+ r['talentSpells']=rows('SELECT spell,specMask FROM acore_characters_0.character_talent WHERE guid='+r['guid']+';')
  r['itemCount']=int(rows('SELECT COUNT(*) n FROM acore_characters_0.character_inventory WHERE guid='+r['guid']+' AND bag=0 AND slot<19;')[0]['n'])
  r['equipment']=[{'slot':int(i['slot']),'itemId':int(i['itemEntry'])} for i in rows('SELECT ci.slot,ii.itemEntry FROM acore_characters_0.character_inventory ci JOIN acore_characters_0.item_instance ii ON ii.guid=ci.item WHERE ci.guid='+r['guid']+' AND ci.bag=0 AND ci.slot<19 ORDER BY ci.slot;')]
  r['averageItemLevel']=int(rows('SELECT COALESCE(FLOOR(AVG(it.ItemLevel)),0) ilvl FROM acore_characters_0.character_inventory ci JOIN acore_characters_0.item_instance ii ON ii.guid=ci.item JOIN acore_world_0.item_template it ON it.entry=ii.itemEntry WHERE ci.guid='+r['guid']+' AND ci.bag=0 AND ci.slot<19 AND ci.slot NOT IN (3,18);')[0]['ilvl'])
@@ -125,6 +126,21 @@ else:
  elif action=='deadclone':
   guid=int(data['guid']);target=rows('SELECT account,online,name FROM acore_characters_0.characters WHERE guid='+str(guid)+';')[0];assert int(target['account'])==account_id and target['online']=='0' and re.fullmatch(r'Rpt[a-z]{9}',target['name'])
   rows('UPDATE acore_characters_0.characters SET health=0,playerFlags=playerFlags|16,at_login=at_login & ~2048 WHERE guid='+str(guid)+' AND account='+str(account_id)+' AND online=0; INSERT INTO acore_characters_0.corpse(guid,itemCache,corpseType,time) VALUES('+str(guid)+",'',1,UNIX_TIMESTAMP()) ON DUPLICATE KEY UPDATE corpseType=1;")
+ elif action=='clone-online-state':
+  guid=int(data['guid']);target=rows('SELECT account,name FROM acore_characters_0.characters WHERE guid='+str(guid)+';')[0]
+  assert int(target['account'])==account_id and re.fullmatch(r'Rpt[a-z]{9}',target['name']) and isinstance(data['online'],bool)
+  # SQL-only online flag fixture: no world login and no command execution while true.
+  rows('UPDATE acore_characters_0.characters SET online='+('1' if data['online'] else '0')+' WHERE guid='+str(guid)+' AND account='+str(account_id)+';')
+ elif action=='armory-detail-fixture':
+  guid=int(data['guid']);target=rows('SELECT account,name,online FROM acore_characters_0.characters WHERE guid='+str(guid)+';')[0]
+  assert int(target['account'])==account_id and target['online']=='0' and re.fullmatch(r'Rpt[a-z]{9}',target['name'])
+  rows('UPDATE acore_characters_0.characters SET talentGroupsCount=2,activeTalentGroup=1 WHERE guid='+str(guid)+' AND account='+str(account_id)+'; UPDATE acore_characters_0.character_talent SET specMask=1 WHERE guid='+str(guid)+';')
+  rows('INSERT INTO acore_characters_0.character_stats(guid,maxhealth,maxpower7,strength,agility,stamina,intellect,spirit,armor,blockPct,dodgePct,parryPct,critPct,rangedCritPct,spellCritPct,attackPower,rangedAttackPower,spellPower,resilience,resArcane) VALUES('+str(guid)+',10000,1000,321,123,456,77,99,4567,12.5,13.25,8.75,22.5,17.5,11.5,2000,1500,700,400,55) ON DUPLICATE KEY UPDATE maxhealth=10000,maxpower7=1000,strength=321,spirit=99,armor=4567,critPct=22.5;')
+  rows('INSERT INTO acore_characters_0.character_skills(guid,skill,value,`max`) VALUES('+str(guid)+',164,300,450) ON DUPLICATE KEY UPDATE value=300,`max`=450; INSERT INTO acore_characters_0.character_spell(guid,spell,specMask) VALUES('+str(guid)+',2663,3) ON DUPLICATE KEY UPDATE specMask=3; INSERT INTO acore_characters_0.character_achievement(guid,achievement,date) VALUES('+str(guid)+',6,1700000000) ON DUPLICATE KEY UPDATE date=1700000000;')
+  print(json.dumps({'fixture':True,'stats':{'Health':'10000','Strength':'321','Spirit':'99','Armor':'4567','Critical Strike':'22.5%','Runic Power':'100'},'achievement':6,'recipe':2663,'groups':2,'activeGroup':1}));raise SystemExit(0)
+ elif action=='armoryfacts':
+  guid=int(data['guid']);assert rows('SELECT account FROM acore_characters_0.characters WHERE guid='+str(guid)+';')[0]['account']==str(account_id)
+  print(json.dumps({'talents':rows('SELECT spell,specMask FROM acore_characters_0.character_talent WHERE guid='+str(guid)+';'),'skills':rows('SELECT skill,value,`max` FROM acore_characters_0.character_skills WHERE guid='+str(guid)+';'),'achievements':rows('SELECT achievement,date FROM acore_characters_0.character_achievement WHERE guid='+str(guid)+';')}));raise SystemExit(0)
  elif action=='removehome':
   guid=int(data['guid']);assert rows('SELECT account FROM acore_characters_0.characters WHERE guid='+str(guid)+';')[0]['account']==str(account_id)
   rows('DELETE FROM acore_characters_0.character_homebind WHERE guid='+str(guid)+';')

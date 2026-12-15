@@ -22,18 +22,23 @@ public sealed record RealmProbeResult(string Message, bool NativeConnections, Re
 /// <summary>Public realm identity and availability for the selected backend mode.</summary>
 public sealed record RealmInfo(string Id, string Name, bool Online = true);
 /// <summary>A profession's demo learning state.</summary>
-public sealed record ProfessionInfo(string Key, string Name, int Rank, int KnownRecipes, bool Secondary = false);
+public sealed record ProfessionRecipe(int SpellId,string Name,string Icon="");
+public sealed record ProfessionInfo(string Key, string Name, int Rank, int KnownRecipes, bool Secondary = false,int MaxRank=450,ProfessionRecipe[]? Recipes=null);
 /// <summary>Private character projection scoped to its owner or an administrator.</summary>
 public sealed record CharacterInfo(string Id, string AccountId, string RealmId, string Name, string ClassKey, int Level, string Spec, bool Online, string? Homebind, string Capital, string Position, string Gold, ProfessionInfo[] Professions, int Revision = 1, bool IsBot = false, bool IsDead = false, bool ResurrectionPending = false, DateTimeOffset? UnstuckAvailableAt = null);
 /// <summary>Public armory data without account, inventory or wallet information.</summary>
-public sealed record ArmoryQuery(string Search = "", string Realm = "all", string Class = "all", string Faction = "all", string Sort = "name", bool Descending = false, int Page = 1, int PageSize = 10, int MinLevel = 1, int MaxLevel = 80);
+public sealed record ArmoryQuery(string Search = "", string Realm = "all", string Class = "all", string Faction = "all", string Sort = "name", bool Descending = false, int Page = 1, int PageSize = 10, int MinLevel = 1, int MaxLevel = 80,string Online="all");
 public sealed record ArmoryHero(string Id, string Name, string RealmId, string ClassKey, string Race, string Faction, int Level, string Spec, string Guild, int AverageItemLevel, int? AchievementPoints, int HonorableKills, bool Online, bool IsBot = false);
 public sealed record ArmoryPage(ArmoryHero[] Rows, int Total, int Page, int PageSize, int Pages);
 public sealed record CharacterAppearance(int Race, int Gender, int ClassId, int Skin, int Face, int HairStyle, int HairColor, int FacialStyle);
 public sealed record EquipmentSlotInfo(int Slot, string Name, ItemInfo? Item);
-public sealed record CharacterStat(string Name, string Value);
-public sealed record TalentBuild(string Name, string Distribution, bool Active);
-public sealed record ArmoryCharacter(ArmoryHero Hero, CharacterAppearance Appearance, EquipmentSlotInfo[] Equipment, CharacterStat[] Stats, ProfessionInfo[] Professions, TalentBuild[] Talents, DateTimeOffset UpdatedAt, bool Synthetic = true);
+public sealed record CharacterStat(string Name, string Value,string Group="Attributes");
+public sealed record TalentNode(int Id,int SpellId,string Name,int Row,int Column,int Rank,int MaxRank,string Icon="",int RequiresTalentId=0,int RequiresRank=0);
+public sealed record TalentTree(int Id,string Name,int Points,TalentNode[] Nodes);
+public sealed record GlyphInfo(int Id,string Name,string Type,string Icon="");
+public sealed record TalentBuild(string Name, string Distribution, bool Active,int Group=0,TalentTree[]? Trees=null,GlyphInfo[]? Glyphs=null);
+public sealed record CharacterAchievement(int Id,string Name,string Description,int Points,int CategoryId,string Category,DateTimeOffset? CompletedAt,string Icon="");
+public sealed record ArmoryCharacter(ArmoryHero Hero, CharacterAppearance Appearance, EquipmentSlotInfo[] Equipment, CharacterStat[] Stats, ProfessionInfo[] Professions, TalentBuild[] Talents, DateTimeOffset UpdatedAt, bool Synthetic = true,CharacterAchievement[]? Achievements=null);
 public sealed record ItemStat(string Name, string Value);
 public sealed record ItemInfo(string Id, int ItemId, string Name, int Quality, string Slot, int EquipmentSlot, int ItemLevel, int RequiredLevel, string Binding, string Source, string Icon, int AppearanceItemId, ItemStat[] Stats, string[] Sockets, string Enchant, string Description, bool Synthetic = true);
 /// <summary>A synthetic Store product, not a real ItemID.</summary>

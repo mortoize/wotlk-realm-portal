@@ -4,17 +4,17 @@
   <label>@L["Művelet"]<select @bind="action" @bind:after="Clear">
    @foreach(var entry in Actions){<option value="@entry.Key">@L[entry.Value]</option>}
   </select></label>
-  <label>@L["Adminisztrátori indok"]<textarea @bind="reason" @bind:event="oninput" @bind:after="Clear" rows="2" minlength="3" maxlength="500"></textarea></label>
+  <label>@L["Adminisztrátori indok"]<textarea @bind="reason" @bind:event="oninput" @bind:after="Clear" rows="2" maxlength="500" placeholder="@L["Nem kötelező"]"></textarea></label>
  </div>
  @if(action=="ff")
  {
-  <FastForwardForm Character="Character" AccountName="@account" AccountEditable="true" OnAccountChanged="AccountChanged" Busy="@(Session.Busy||!StateKnown||reason.Trim().Length<3)" OnSubmit="PreviewFastForward" OnChanged="Clear" ButtonText="FastForward művelet ellenőrzése"/>
+  <FastForwardForm Character="Character" AccountName="@account" AccountEditable="true" OnAccountChanged="AccountChanged" Busy="@(Session.Busy||!StateKnown)" OnSubmit="PreviewFastForward" OnChanged="Clear" ButtonText="FastForward művelet ellenőrzése"/>
  }
  else
  {
   @if(action=="level"){<label class="compact-field">@L["Új szint"]<input type="number" @bind="level" @bind:after="Clear" min="1" max="80"/></label>}
   <p class="note">@L[action is "kick"?"A karakternek a világban kell lennie.":action=="revive"?"A halott karakter online és offline is feltámasztható.":action=="level"?"A szintbeállítás önmagában nem ad felszerelést vagy talentprofilt.":"Ehhez a művelethez a karakternek ki kell lépnie a világból."]</p>
-  <div class="actions"><button class="primary" @onclick="()=>Preview(null)" disabled="@(Character is null||Session.Busy||!StateKnown||reason.Trim().Length<3||BlockReason is not null)">@L["Művelet ellenőrzése"]</button></div>
+  <div class="actions"><button class="primary" @onclick="()=>Preview(null)" disabled="@(Character is null||Session.Busy||!StateKnown||BlockReason is not null)">@L["Művelet ellenőrzése"]</button></div>
  }
  @if(BlockReason is not null&&action!="ff"){<p class="notice" role="status">@L[BlockReason]</p>}
  @if(Character?.IsBot==true){<p class="note">@L["Botkarakter · FastForward nem indítható rá."]</p>}

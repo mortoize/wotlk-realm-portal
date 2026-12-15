@@ -1,0 +1,5 @@
+<label>@L["Recept keresése"]<input type="search" @bind="search" @bind:event="oninput" @bind:after="Reset"/></label>
+<ul class="game-records">@foreach(var recipe in Matches.Skip((Page-1)*20).Take(20)){<li @key="recipe.SpellId"><GameIcon Path="@recipe.Icon"/><div><strong>@recipe.Name</strong><small>SpellID @recipe.SpellId</small></div></li>}</ul>
+@if(!Matches.Any()){<p class="empty">@L["Nincs megfelelő találat."]</p>}
+<div class="armory-pagination"><span role="status">@L.Format("{0}/{1}. oldal · {2} bejegyzés",Page,Pages,Matches.Length)</span><div class="actions"><button @onclick="()=>page--" disabled="@(Page<=1)">@L["Előző oldal"]</button><button @onclick="()=>page++" disabled="@(Page>=Pages)">@L["Következő oldal"]</button></div></div>
+@code{[Parameter]public ProfessionRecipe[] Recipes{get;set;}=[];private string search="";private int page=1;private ProfessionRecipe[] Matches=>Recipes.Where(r=>r.Name.Contains(search,StringComparison.OrdinalIgnoreCase)||r.SpellId.ToString()==search).ToArray();private int Pages=>Math.Max(1,(Matches.Length+19)/20);private int Page=>Math.Clamp(page,1,Pages);private void Reset()=>page=1;}

@@ -118,7 +118,7 @@ test('recipe fulfillment charges once, and concurrent packages cannot reserve tw
   for(let i=0;i<2;i++){
     const result=await (await cmd(request,'ResolveOrder',{quoteId:order.id,value:'success'})).json();
     expect(result.snapshot.wallet).toEqual({total:'21',held:'0',available:'21'});
-    expect(result.snapshot.characters.find(c=>c.id==='p1').professions.find(p=>p.key==='alchemy')).toEqual({key:'alchemy',name:'Alchemy',rank:450,knownRecipes:5,secondary:false});
+    expect(result.snapshot.characters.find(c=>c.id==='p1').professions.find(p=>p.key==='alchemy')).toEqual({key:'alchemy',name:'Alchemy',rank:450,knownRecipes:5,secondary:false,maxRank:450,recipes:null});
     expect(result.snapshot.ledger.filter(l=>l.reference===order.id)).toHaveLength(1);
   }
   expect((await quote(request,fields)).status()).toBe(400);

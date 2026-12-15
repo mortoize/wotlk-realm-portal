@@ -27,7 +27,6 @@ public sealed class JsonPortalDocumentStore : IPortalDocumentStore
         {
             var next = Copy(document); change(next);
             if (next.Receipts.Count > 5000) throw new DemoException("A műveleti tárhely megtelt. Kérd az üzemeltető segítségét.", 503);
-            next.Audit = next.Audit.TakeLast(2000).ToList();
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var temporary = path + ".pending";
             await File.WriteAllBytesAsync(temporary, JsonSerializer.SerializeToUtf8Bytes(next, Json), token);

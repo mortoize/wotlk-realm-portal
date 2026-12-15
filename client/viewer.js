@@ -20,6 +20,14 @@ export async function icon(image,itemId,category){
  const url=await iconCache.get(itemId);if(url&&image.isConnected&&image.dataset.iconRequest===key){image.src=url;image.dataset.mediaIcon='true';}
 }
 const states=new WeakMap();
+export async function iconPath(image,path){
+ const normalized=String(path??'').replaceAll('\\','/').replace(/\.blp$/i,'');const key='path:'+normalized;
+ image.dataset.iconRequest=key;image.removeAttribute('data-media-icon');image.src='/icons/armor.svg';
+ if(!/^Interface\/Icons\/[a-z0-9_ -]+$/i.test(normalized))return;
+ mediaStatus??=fetch('/media/status').then(r=>r.json()).catch(()=>({ready:false}));if(!(await mediaStatus).ready)return;
+ if(!iconCache.has(key))iconCache.set(key,(async()=>{try{return blpToCanvas(await iconAssets.loadBlp(normalized+'.blp')).toDataURL();}catch{return null;}})());
+ const url=await iconCache.get(key);if(url&&image.isConnected&&image.dataset.iconRequest===key){image.src=url;image.dataset.mediaIcon='true';}
+}
 export async function mount(host, options){
   dispose(host);const state={disposed:false};states.set(host,state);
   try{

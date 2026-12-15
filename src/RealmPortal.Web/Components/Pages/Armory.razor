@@ -7,8 +7,8 @@
 <PageTitle>Armory · @Runtime.Title</PageTitle>
 <PageHeading Title="Armory" Description="@L[Runtime.IsNative?"Játékoskarakterek, felszerelések és ranglisták.":"Minden karakter, felszerelés és ranglista a dummy realmekről."]"/>
 <div class="page-tabs" role="group" aria-label="@L["Armory nézet"]"><button aria-pressed="@(!ranking?"true":"false")" @onclick="()=>View(false)">@L["Karakterek"]</button><button aria-pressed="@(ranking?"true":"false")" @onclick="()=>View(true)">@L["Ranglista"]</button></div>
-<ArmoryFilters Query="query" Realms="@(Runtime.Runtime?.Realms??[])" Ranking="ranking" AchievementsAvailable="@(Runtime.Runtime?.AchievementsAvailable!=false)" OnChanged="Load"/>
-@if(loading){<p role="status">@L["Armory betöltése…"]</p>}else if(error){<p role="alert">@L["Az Armory nem érhető el."]</p><button @onclick="()=>Load(query)">@L["Újrapróbálás"]</button>}else if(data is {} result){if(result.Total==0){<section class="empty"><h2>@L["Nincs megfelelő karakter"]</h2><p>@L["Módosítsd a keresést vagy töröld a szűrőket."]</p></section>}else{<ArmoryGrid Data="result" Realms="@(Runtime.Runtime?.Realms??[])"/>}<ArmoryPager Data="result" Busy="loading" OnPage="Page"/>}
+<ArmoryGrid Data="data" Query="query" Realms="@(Runtime.Runtime?.Realms??[])" Loading="loading" Error="error" AchievementsAvailable="@(Runtime.Runtime?.AchievementsAvailable!=false)" OnChanged="Load" OnRetry="()=>Load(query)"/>
+@if(data is {} result){<ArmoryPager Data="result" Busy="loading" OnPage="Page"/>}
 @code{
  private ArmoryQuery query=new();private ArmoryPage? data;private bool loading=true,error,ranking;private CancellationTokenSource? pending;
  protected override async Task OnInitializedAsync(){await Runtime.LoadAsync();await Load(query);}

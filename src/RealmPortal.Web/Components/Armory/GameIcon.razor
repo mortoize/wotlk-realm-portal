@@ -1,0 +1,9 @@
+@inject Microsoft.JSInterop.IJSRuntime JS
+@implements IAsyncDisposable
+<img @ref="image" src="/icons/armor.svg" width="36" height="36" alt="" loading="lazy"/>
+@code{
+ [Parameter]public string Path{get;set;}="";private string? last;private bool changed;private ElementReference image;private ItemIconInterop? interop;
+ protected override void OnParametersSet(){if(last!=Path){last=Path;changed=true;}}
+ protected override async Task OnAfterRenderAsync(bool first){if(!changed)return;changed=false;interop??=new(JS);try{await interop.LoadPathAsync(image,Path);}catch(Microsoft.JSInterop.JSDisconnectedException){}catch(Microsoft.JSInterop.JSException){}}
+ public async ValueTask DisposeAsync(){if(interop is null)return;try{await interop.DisposeAsync();}catch(Microsoft.JSInterop.JSDisconnectedException){}}
+}

@@ -61,7 +61,8 @@ public sealed partial class NativeBackend
     {
         actor=await GetSessionAsync(actor,token);var realm=await AdminRealm(actor,request.RealmId,token);
         if(request.Kind!="admin-character"||request.AdminAction is not {} action)throw NotConnected();
-        if(string.IsNullOrWhiteSpace(action.Reason)||action.Reason.Trim().Length is <3 or >500)throw new DemoException("Legalább 3, legfeljebb 500 karakteres indok szükséges.");
+        if((action.Reason?.Length??0)>500)throw new DemoException("Az indok legfeljebb 500 karakter lehet.");
+        action=action with{Reason=action.Reason?.Trim()??""};request=request with{AdminAction=action};
         CharacterInfo? character=null;var targetAccount="";string target,description;var details=new List<string>();
         if(action.Action=="ff"&&request.FastForward is {Mode:"prepare"} preparation)
         {

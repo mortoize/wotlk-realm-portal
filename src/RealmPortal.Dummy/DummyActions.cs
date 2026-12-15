@@ -28,7 +28,6 @@ public sealed partial class DummyEngine
                 if (order is null && a.IsAdmin) { holder = accounts.Values.FirstOrDefault(x => x.Orders.Any(o => o.Id == r.QuoteId)) ?? throw new DemoException("Nem található rendelés."); order = holder.Orders.First(x => x.Id == r.QuoteId); }
                 if (order is null) throw new DemoException("Nem található saját rendelés.", 404); if (order.Status is "success" or "failed") return "A mintarendelés már lezárt; nem terheltük meg újra.";
                 if (order.Status == "unknown" && !a.IsAdmin) return "Az eredeti eredmény továbbra is egyeztetésre vár. A foglalás megmaradt.";
-                if (order.Status == "unknown" && string.IsNullOrWhiteSpace(r.Reason)) throw new DemoException("Az admin egyeztetéshez indok szükséges.");
                 var status = r.Value ?? "success"; if (status is not ("success" or "failed" or "unknown")) throw new DemoException("Érvénytelen mintaeredmény.");
                 if (status == "success") { CompleteCharacter(quotes[order.QuoteId]); Credit(holder, order.Name, -Money(order.Price), order.Id); }
                 if (status == "failed") holder.Ledger.Insert(0, new("Foglalás felszabadítva", "0", order.Id, Now));
@@ -41,7 +40,7 @@ public sealed partial class DummyEngine
                 if (next.Theme is not ("dalaran" or "icecrown" or "chronicle")) throw new DemoException("Ismeretlen sablon.");
                 ServicePricing.Validate(next.Prices,next.Services); settings = CompleteSettings(JsonSerializer.Deserialize<AdminSettings>(JsonSerializer.Serialize(next))!); foreach (var account in accounts.Values) if (settings.AutomaticRewards) Reward(account); audit.Insert(0, new(a.Name, "Webes mintabeállítások", r.Reason ?? "Minta mentése", "Csak memóriában", Now)); return "Dummy adminbeállítások mentve. Sem SOAP-címre, sem payment providerhez nem kapcsolódtunk.";
             case DemoOperation.CharacterAction:
-                Admin(a); if (string.IsNullOrWhiteSpace(r.Reason)) throw new DemoException("Adminisztrátori indok szükséges."); var c2 = Character(a, r.CharacterId, true); if (r.ExpectedRevision != c2.Revision || r.RealmId != c2.RealmId) throw new DemoException("A cél állapota vagy realmje megváltozott; ellenőrizd újra a műveletet.", 409); CharacterActionRules.Validate(r.Value??"",c2,r.FastForward?.Mode); string outcome;
+                Admin(a); if ((r.Reason?.Length??0)>500) throw new DemoException("Az indok legfeljebb 500 karakter lehet."); var c2 = Character(a, r.CharacterId, true); if (r.ExpectedRevision != c2.Revision || r.RealmId != c2.RealmId) throw new DemoException("A cél állapota vagy realmje megváltozott; ellenőrizd újra a műveletet.", 409); CharacterActionRules.Validate(r.Value??"",c2,r.FastForward?.Mode); string outcome;
                 switch (r.Value)
                 {
                     case "level": if (r.Level is null or < 1 or > 80) throw new DemoException("A szint 1 és 80 között lehet."); Replace(c2 with { Level = r.Level.Value, Revision = c2.Revision + 1 }); outcome = c2.Level + " → " + r.Level; break;
@@ -50,7 +49,7 @@ public sealed partial class DummyEngine
                     case "rename": case "customize": case "race": case "faction": case "revive": case "kick": outcome = "Dummy művelet rögzítve: " + r.Value + ". Natív karakterállapotot nem módosít."; break;
                     default: throw new DemoException("Nem engedélyezett adminművelet.");
                 }
-                audit.Insert(0, new(a.Name, c2.Name + " · " + r.Value, r.Reason, outcome, Now)); return outcome;
+                audit.Insert(0, new(a.Name, c2.Name + " · " + r.Value, r.Reason??"", outcome, Now)); return outcome;
             case DemoOperation.PreviewTransfer:
                 var transfer = r.Value ?? "transfer"; if (transfer is not ("transfer" or "other" or "merge")) throw new DemoException("Ismeretlen fiókfolyamat."); if (transfer != "merge") Character(a, r.CharacterId); return transfer == "merge" ? "Accountösszevonási előnézet: karakterek + webes profil/ledger/rendelések; mindkét WotLK account igazolása kell. Új napi SHARD nincs. Valódi összevonás nem történt." : "Karaktertranszfer előnézete; a SHARD-wallet a forrásaccounton marad. Célaccount-igazolás, offline/botzár és kétoldali elfogadás kell. Valódi átadás nincs.";
             case DemoOperation.SaveSupportNote:
