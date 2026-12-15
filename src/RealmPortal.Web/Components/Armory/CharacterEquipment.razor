@@ -1,0 +1,7 @@
+<div class="paper-doll">
+ <ModelPreview Character="Character"/>
+ <div class="equipment-column equipment-left">@foreach(var slot in Character.Equipment.Take(8)){<EquipmentSlot @key="slot.Slot" Slot="slot"/>}</div>
+ <div class="equipment-column equipment-right">@foreach(var slot in Character.Equipment.Skip(8).Take(8)){<EquipmentSlot @key="slot.Slot" Slot="slot"/>}</div>
+ <div class="weapon-slots">@foreach(var slot in Character.Equipment.Skip(16)){<EquipmentSlot @key="slot.Slot" Slot="slot"/>}</div>
+</div>
+@code{[Parameter,EditorRequired]public ArmoryCharacter Character{get;set;}=default!;}

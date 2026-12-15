@@ -8,7 +8,7 @@ public sealed record DemoLoginRequest(string Account, string Code, string Area, 
 /// <summary>Identity verified by Functions; the Web owns the resulting session cookie.</summary>
 public sealed record DemoLoginResponse(PortalActor Account, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SessionToken = null);
 /// <summary>Capabilities and public realm identities for the selected backend mode.</summary>
-public sealed record PortalRuntime(string Mode, bool NativeConnections, bool RegistrationEnabled, RealmInfo[] Realms, bool AchievementsAvailable = true, [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PortalTitle = null, bool AdministrationEnabled = false, string Theme = "dalaran", bool EmailRequired=false, bool SetupRequired=false);
+public sealed record PortalRuntime(string Mode, bool NativeConnections, bool RegistrationEnabled, RealmInfo[] Realms, bool AchievementsAvailable = true, [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PortalTitle = null, bool AdministrationEnabled = false, string Theme = "dalaran", bool EmailRequired=false, bool SetupRequired=false,WelcomeSettings? Welcome=null);
 /// <summary>Creates a native WotLK account; no roles or account identifier can be supplied.</summary>
 public sealed record RegistrationRequest(string Account, string Password, string ConfirmPassword, string? Email = null, string? ClientAddress = null, string Language="hu");
 /// <summary>Registration acknowledgement without credentials or automatic login.</summary>
@@ -68,7 +68,7 @@ public sealed record ProviderInfo(string Id, string Name, bool Enabled, string S
 public sealed record RealmSettings(string Id, string Name, string SoapHost, int SoapPort, bool Enabled, string Username="",bool HasCredentials=false);
 public sealed record RealmCredentialUpdate(string RealmId,string Password);
 /// <summary>Admin configuration. Dummy is in memory; Native persists its private portal journal.</summary>
-public sealed record AdminSettings(RealmSettings[] Realms, Dictionary<string, string> Prices, Dictionary<string, bool> Services, ProviderInfo[] Providers, bool AutomaticRewards, string ClaimExpiry, string TradeFee, int ListingHours, string Theme, string ThemeManifest, int Revision=1,string PortalTitle="",bool RegistrationEnabled=true, PortalPolicies? Policies=null, PaymentCatalogSettings? Payments=null);
+public sealed record AdminSettings(RealmSettings[] Realms, Dictionary<string, string> Prices, Dictionary<string, bool> Services, ProviderInfo[] Providers, bool AutomaticRewards, string ClaimExpiry, string TradeFee, int ListingHours, string Theme, string ThemeManifest, int Revision=1,string PortalTitle="",bool RegistrationEnabled=true, PortalPolicies? Policies=null, PaymentCatalogSettings? Payments=null,WelcomeSettings? Welcome=null);
 public sealed record PortalPolicies(string RewardTimeZone="UTC", int RewardResetHour=0, int UnstuckCooldownMinutes=1440, bool StoreWeapons=true, bool StoreArmor=true, bool StorePets=true, bool StoreMounts=true, bool TradeEpicItems=true, bool TradeGold=true, bool TradeCharacters=true, int ProfessionTargetSkill=450, bool IncludeSecondaryProfessions=true, bool IncludeDiscoveryRecipes=true, bool ShowArmoryBots=false, int DailyRewardAmount=1);
 public sealed record ProviderCredentialUpdate(string ProviderId,string Secret="",bool Clear=false,string WebhookSecret="",bool ClearWebhook=false);
 /// <summary>Administrator audit projection.</summary>

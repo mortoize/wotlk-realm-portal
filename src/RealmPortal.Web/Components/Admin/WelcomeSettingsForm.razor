@@ -1,0 +1,16 @@
+<section class="section welcome-settings"><h2>@L["Üdvözlőoldal és csatlakozás"]</h2>
+ <label class="check"><input type="checkbox" @bind="enabled"/>@L["Üdvözlőoldal megjelenítése"]</label>
+ <div class="fields-pair"><label>@L["Kliensverzió"]<input @bind="version" maxlength="60"/></label><label>@L["Realmlist hostnév vagy IP-cím"]<input @bind="host" maxlength="253" placeholder="wow.example.com"/></label></div>
+ <p class="note">@L["A játékosok által elérhető auth címet add meg. A webcím, a SOAP-cím és a belső konténernév nem feltétlenül ez."]</p>
+ <label>@L["Üzenet nyelve"]<select @bind="language">@foreach(var locale in L.Languages){<option value="@locale.Code">@L.LanguageName(locale)</option>}</select></label>
+ <label>@L["Üdvözlőüzenet"]<textarea value="@messages.GetValueOrDefault(language,"")" @oninput="MessageChanged" rows="5" maxlength="4000"></textarea></label>
+ <p class="note">@L["Egyszerű szöveg, HTML nélkül. Hiányzó fordításnál az angol, majd a magyar üzenet jelenik meg."]</p>
+ <button class="primary" @onclick="Save" disabled="@Busy">@L["Üdvözlőoldal mentése"]</button>
+</section>
+@code{
+ [Parameter]public WelcomeSettings? Value{get;set;}[Parameter]public EventCallback<WelcomeSettings> OnSave{get;set;}[Parameter]public bool Busy{get;set;}
+ private WelcomeSettings? previous;private bool initialized,enabled=true;private string host="",version="3.3.5a (12340)",language="hu";private Dictionary<string,string> messages=new();
+ protected override void OnParametersSet(){if(initialized&&Equals(previous,Value))return;initialized=true;previous=Value;var value=Value??new();enabled=value.Enabled;host=value.RealmListHost;version=value.ClientVersion;messages=new(value.Messages??new());}
+ private void MessageChanged(ChangeEventArgs e)=>messages[language]=e.Value?.ToString()??"";
+ private Task Save()=>OnSave.InvokeAsync(new(enabled,new(messages),version.Trim(),host.Trim()));
+}

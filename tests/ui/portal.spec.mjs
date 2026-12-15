@@ -51,13 +51,10 @@ test('FastForward profile invalidates quote; unknown fulfillment retains its hol
   await expect(page.getByRole('combobox', { name: 'Spec', exact: true }).locator('option')).toHaveText(['Balance', 'Feral Cat', 'Feral Bear', 'Restoration']);
   await page.getByRole('combobox', { name: 'Célszint', exact: true }).selectOption('60');
   await expect(page.getByRole('combobox', { name: 'Gearkészlet', exact: true }).locator('option[value=heroic]')).toBeDisabled();
-  await page.getByRole('button', { name: 'Tételes ajánlat kérése' }).click();
   await expect(page.locator('#quote-panel')).toBeVisible();
   await page.getByRole('combobox', { name: 'Spec', exact: true }).selectOption('Restoration');
   await expect(page.locator('#quote-panel')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Tételes ajánlat kérése' }).click();
-  await page.getByLabel('A célt, a csomagot és a teljes árat ellenőriztem.').check();
-  await page.getByRole('button', { name: 'SHARD foglalása és indítás' }).click();
+  await page.getByRole('button', { name: /^Megerősítés ·/ }).click();
   await expect(page).toHaveURL(/\/orders$/);
   await expect(page.locator('.order')).toHaveCount(1);
   await page.getByRole('button', { name: 'Bizonytalan válasz szimulálása' }).click();
@@ -82,7 +79,6 @@ test('Store categories, Trade full character manifest and profession guard', asy
   await page.getByRole('link', { name: 'Szolgáltatások', exact: true }).first().click();
   await page.getByRole('combobox', { name: 'Szolgáltatás', exact: true }).selectOption('profession');
   await page.getByRole('combobox', { name: 'Szakma', exact: true }).selectOption('blacksmith');
-  await page.getByRole('button', { name: 'Tételes ajánlat kérése' }).click();
   await expect(page.getByRole('alert')).toContainText('Mindkét főszakmahely foglalt');
   await expect(page.locator('#quote-panel')).toHaveCount(0);
 });

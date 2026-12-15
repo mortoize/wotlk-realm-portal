@@ -15,6 +15,14 @@ public sealed class PortalMySqlCollection;
 public sealed class PortalPersistenceTests
 {
     [Fact]
+    public async Task MySqlWelcomeSettingsPersistLocalizedMessagesAndExplicitConnectionHost()
+    {
+        await Reset();var store=new MySqlPortalDocumentStore(Native,Options());await store.InitializeAsync(Token);
+        await store.UpdateAsync(doc=>{doc.Settings=doc.Settings with{Welcome=new(Messages:new(){{"hu","Szia"},{"en","Hello"}},RealmListHost:"wow.example.test")};},Token);
+        var reloaded=new MySqlPortalDocumentStore(Native,Options());var welcome=(await reloaded.ReadAsync(true,Token)).Settings.Welcome;
+        Assert.NotNull(welcome);Assert.Equal("wow.example.test",welcome.RealmListHost);Assert.Equal("Szia",WelcomeRules.Message(welcome,"hu"));Assert.Equal("Hello",WelcomeRules.Message(welcome,"ru"));Assert.Equal("3.3.5a (12340)",welcome.ClientVersion);
+    }
+    [Fact]
     public async Task MySqlOperationLogRetainsHistoryAndPagesBeyondBootstrapLimit()
     {
         await Reset();var store=new MySqlPortalDocumentStore(Native,Options());await store.InitializeAsync(Token);var at=DateTimeOffset.Parse("2026-01-01T12:00:00Z");
@@ -214,5 +222,6 @@ public sealed class NativeRequestFingerprintTests
         var legacy = new { request.RequestId, request.Operation, request.RealmId, request.CharacterId, request.Value, request.QuoteId, request.Amount, request.Reason, request.Level, request.FastForward, Settings = legacySettings, request.ExpectedRevision, request.Credentials };
         Assert.Equal(Convert.ToHexString(SHA256.HashData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(legacy))), NativeRequestFingerprint.Hash(request));
         Assert.NotEqual(NativeRequestFingerprint.Hash(request), NativeRequestFingerprint.Hash(request with { Settings = settings with { Policies = new(RewardResetHour: 4) } }));
+        Assert.NotEqual(NativeRequestFingerprint.Hash(request), NativeRequestFingerprint.Hash(request with { Settings = settings with { Welcome = new(RealmListHost:"wow.example.test") } }));
     }
 }

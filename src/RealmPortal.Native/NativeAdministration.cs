@@ -115,7 +115,7 @@ public sealed partial class NativeBackend
     private static void Amount(string value){if(value is null||value.Length is <1 or >60||value.Any(c=>c<'0'||c>'9')||!BigInteger.TryParse(value,out _))throw new DemoException("Nem negatív egész SHARD-érték szükséges.");}
     private void ValidateSettings(AdminSettings settings)
     {
-        AdminPolicyRules.Validate(settings.Policies);PaymentRules.Validate(settings.Payments);
+        WelcomeRules.Validate(settings.Welcome);AdminPolicyRules.Validate(settings.Policies);PaymentRules.Validate(settings.Payments);
         if(settings.Realms is null||settings.Prices is null||settings.Services is null||settings.Providers is null||settings.Realms.Any(r=>r is null)||settings.Providers.Any(p=>p is null)||settings.Realms.Length!=options.Realms.Length||settings.Realms.Select(r=>r.Id).Distinct().Count()!=settings.Realms.Length||settings.PortalTitle is null||settings.PortalTitle.Trim().Length is <1 or >100||settings.PortalTitle.Any(char.IsControl)||settings.Theme is not ("dalaran" or "icecrown" or "chronicle")||settings.ClaimExpiry is not ("server-day" or "accumulate")||settings.ListingHours is not (24 or 48 or 72)||settings.ThemeManifest is null||settings.ThemeManifest.Length>8192)throw new DemoException("Érvénytelen portálbeállítás.");
         foreach(var realm in settings.Realms){var configured=Realm(realm.Id)??throw new DemoException("A realm nincs előkészítve.");SoapEndpoint(configured,realm);if(string.IsNullOrWhiteSpace(realm.Name)||realm.Name.Length>80||realm.Username is null||realm.Username.Length>17||realm.Name.Any(char.IsControl))throw new DemoException("Érvénytelen realmbeállítás.");}
         foreach(var value in settings.Prices.Values)Amount(value);Amount(settings.TradeFee);
