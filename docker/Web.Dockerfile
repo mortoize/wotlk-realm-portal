@@ -4,7 +4,9 @@ WORKDIR /assets
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY client/ client/
-COPY scripts/build-client.mjs scripts/
+COPY scripts/build-client.mjs scripts/check-locales.mjs scripts/
+COPY src/RealmPortal.Web/Localization/ src/RealmPortal.Web/Localization/
+RUN npm run check:locales
 RUN npm run build:client
 FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
 WORKDIR /src

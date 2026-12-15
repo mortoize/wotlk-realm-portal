@@ -16,3 +16,6 @@ const gameTerms=(await readFile(`${directory}/game-terms.txt`,'utf8')).split(/\r
 const hu=catalogs.find(c=>c.code==='hu');
 for(const term of gameTerms)if(term in hu.text)assert.equal(hu.text[term],term,`WoW terminology must remain English: ${term}`);
 console.log(`${gameTerms.length} protected WoW terms checked.`);
+
+assert.equal(hu.text['Kaszt'],'Class','The HU class label must remain Class');
+assert.equal(hu.text['Statisztikák'],'Stats','The HU stat label must remain Stats');
