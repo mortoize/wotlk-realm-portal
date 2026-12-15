@@ -34,7 +34,7 @@ A publikált Mortoize AzerothCore/Playerbots/FF/DM és további modulok mellé e
 - Valóban eltérő elrendezési sablonok. A felhasználó Dalarant választotta kezdőnek; Icecrown és Chronicle választható marad.
 - Saját megjelenés: runtime arculati csomag meglévő layouttal, vagy teljes saját Template Razor Class Libraryként a Web image-be építve. Előnézet, kompatibilitásvizsgálat, aktiválás és Dalaran tartalék szükséges.
 - A játékos saját karakterhez ingyenes Unstuckot kap: érvényes homebind, különben realm/faj/aktuális frakció szerinti kezdő nagyváros. Nem változtatja a HS-kötést. Az offline első változat és a javasolt 30 perces cooldown tervezési javaslat; natív előfeltétel- és eredményellenőrzés szükséges.
-- Az admin karakterlistát és részleteket, célzott karakterparancsokat, indokolt módosítást és előtte/utána műveleti naplót kap. A botadmin és az emberi karakterkezelés határa megmarad.
+- Az admin karakterlistát és részleteket, célzott karakterparancsokat, opcionális indokot és valódi műveleti naplót kap. A botadmin és az emberi karakterkezelés határa megmarad.
 - Armory, karakterek, szolgáltatások, piac, TOTP, szerverstatisztika, support; kliensletöltés nélkül.
 - Az admin külön /admin/login és /admin/* URL-terület, saját layouttal és hitelesítéssel; a játékos adminmenüt vagy adminadatot nem kap. Az admin az összes webes funkcióterületet kezeli, beleértve a szolgáltatáskatalógust, árazást és provider-konfigurációkat.
 - A szolgáltatásokat telepített, típusos végrehajtások paraméterezett definícióiból állítjuk össze; natív capability nélkül nem aktiválhatóak.

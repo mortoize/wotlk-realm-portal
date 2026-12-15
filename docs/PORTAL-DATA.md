@@ -45,7 +45,7 @@ Minden művelet saját DbContextet használ. Az írások tranzakcióban, a konfi
 
 A titkok továbbra is AES-256-GCM védelemmel tárolódnak. Az SQL-mentést és a külön privát `Native.SecretsKey` kulcsot együtt kell megőrizni. A régi JSON-providerre visszakapcsolás nem másolja vissza a későbbi SQL-írásokat; mentés/visszaállításkor az aktuális SQL-állapot az irányadó.
 
-A jelenlegi adminnézet legfeljebb 100 auditot/műveletet vetít ki, 10-es UI-lapozással; a megőrzési korlát 2000 audit és 5000 idempotencia-nyugta. A nyugtakeret betelte üzemeltetői archiválást igényel, nem csendes duplikációvédelmi adatvesztést. A kereskedelmi ledger/rendelési és jutalmazási teljesítés külön későbbi funkció.
+A bootstrap legfeljebb 100 auditot/műveletet vetít ki; a külön adminnapló a teljes SQL-történetet kérdezi le 10/25/50 soros szerveroldali lapozással. Az SQL-tárolásban nincs csendes auditcsonkítás vagy 5000 nyugtás keret. A JSON-kompatibilitási mód régi nyugtakerete külön üzemeltetési korlát marad. A kereskedelmi ledger/rendelési és jutalmazási teljesítés külön későbbi funkció.
 
 ## Valódi MySQL-tesztek
 

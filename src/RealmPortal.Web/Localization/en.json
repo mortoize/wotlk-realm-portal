@@ -980,6 +980,10 @@
     "A műveleti napló ebben a módban nem érhető el.": "The operation log is unavailable in this mode.",
     "Részben teljesült": "Partially completed",
     "Aktív Spec": "Active Spec",
-    "Inaktív Spec": "Inactive Spec"
+    "Inaktív Spec": "Inactive Spec",
+    "Megszakítva": "Cancelled",
+    "Lejárt": "Expired",
+    "Áthelyezés alatt": "Relocating",
+    "A FastForward művelet lejárt.": "The FastForward operation expired."
   }
 }

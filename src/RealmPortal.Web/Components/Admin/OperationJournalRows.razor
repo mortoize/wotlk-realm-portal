@@ -4,5 +4,5 @@
 @code{
  [Parameter]public OperationLogEntry[] Rows{get;set;}=[];[Parameter]public IReadOnlyList<RealmInfo> Realms{get;set;}=[];[Parameter]public bool Busy{get;set;}[Parameter]public EventCallback<string> OnCheck{get;set;}
  private static string Action(string value)=>value switch{"SaveSettings"=>"Portálbeállítások","ValidateTheme"=>"Manifest ellenőrzése","ActivateTheme"=>"Manifest mentése","SaveSupportNote"=>"Belső supportmegjegyzés",_=>value};
- private static string Status(string value)=>value switch{"accepted"=>"Elfogadva a realmen","recorded"=>"Rögzítve","succeeded" or "completed"=>"Teljesült","failed"=>"Sikertelen","cancelled"=>"Megszakítva","expired"=>"Lejárt","reserved"=>"Új karakterre vár","queued"=>"Várakozik","applying" or "relocating"=>"Feldolgozás alatt","partial"=>"Részben teljesült",_=>"Ellenőrzést igényel"};
+ private static string Status(string value)=>value switch{"accepted"=>"Elfogadva a realmen","recorded"=>"Rögzítve","succeeded" or "completed"=>"Teljesült","failed"=>"Sikertelen","cancelled"=>"Megszakítva","expired"=>"Lejárt","reserved"=>"Új karakterre vár","queued"=>"Várakozik","applying"=>"Feldolgozás alatt","relocating"=>"Áthelyezés alatt","partial"=>"Részben teljesült",_=>"Ellenőrzést igényel"};
 }

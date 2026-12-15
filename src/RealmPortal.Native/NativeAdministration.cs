@@ -147,7 +147,7 @@ public sealed partial class NativeBackend
             var root=json.RootElement.TryGetProperty("job",out var job)?job:json.RootElement;
             var status=root.TryGetProperty("status",out var nativeStatus)?nativeStatus.GetString()??original.Status:original.Status;
             if(status is not ("reserved" or "queued" or "applying" or "relocating" or "completed" or "failed" or "cancelled" or "expired"))status="unknown";
-            var message=status=="unknown"?"A művelet eredménye ellenőrzést igényel; ne indítsd új azonosítóval.":status is "completed" or "complete"?"A FastForward művelet befejeződött.":status is "cancelled" or "failed"?"A FastForward művelet nem teljesült.":"A FastForward feldolgozása még folyamatban van.";
+            var message=NativeAdminCommands.FastForwardResult(status);
             await portalState.Update(doc=>doc.Receipts[operationKey]=original with{Status=status,Message=message},token);return new(message,await GetSnapshotAsync(actor,token));
         }
         if(request.Operation is DemoOperation.SaveSettings or DemoOperation.ValidateTheme or DemoOperation.ActivateTheme or DemoOperation.SaveSupportNote)

@@ -30,6 +30,15 @@ public sealed class NativeSoap(HttpClient client)
 
 public static class NativeAdminCommands
 {
+    public static string FastForwardResult(string status)=>status switch
+    {
+        "unknown"=>"A művelet eredménye ellenőrzést igényel; ne indítsd új azonosítóval.",
+        "completed"=>"A FastForward művelet befejeződött.",
+        "cancelled" or "failed"=>"A FastForward művelet nem teljesült.",
+        "expired"=>"A FastForward művelet lejárt.",
+        _=>"A FastForward feldolgozása még folyamatban van."
+    };
+
     public static string CharacterName(string name)=>name is not null&&Regex.IsMatch(name,@"\A\p{L}{2,12}\z",RegexOptions.CultureInvariant)?name:throw new DemoException("Érvénytelen karakternév.");
     public static string RequestKey(string id)=>id is not null&&Regex.IsMatch(id,@"\A[A-Za-z0-9_-]{8,100}\z",RegexOptions.CultureInvariant)?id:throw new DemoException("Érvénytelen műveletazonosító.");
     public static string Action(string action,string name,int level=80,string? capital=null)=>action switch

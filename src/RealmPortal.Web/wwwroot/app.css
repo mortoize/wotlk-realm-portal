@@ -271,3 +271,5 @@
 .armory-grid th{padding:8px 4px}.armory-column-filters td:nth-child(2){min-width:190px}.armory-column-filters td:nth-child(3){min-width:150px}.armory-column-filters td:nth-child(4){min-width:145px}.armory-column-filters td:nth-child(5){min-width:150px}.armory-column-filters td:last-child{min-width:150px}
 
 .armory-column-filters select{padding-inline:8px}
+
+.talent-readout{position:sticky;top:8px;z-index:3;min-height:144px;padding:12px;background:var(--rp-bg);border-block:1px solid var(--rp-line);margin-top:16px}.talent-readout .talent-inspect{margin:0;padding:0;border:0}.talent-readout :is(h3,p){overflow-wrap:anywhere}.talent-readout h3{margin-bottom:8px}.talent-readout p{margin-block:4px}.portal .talent-node{scroll-margin-block:180px 24px}

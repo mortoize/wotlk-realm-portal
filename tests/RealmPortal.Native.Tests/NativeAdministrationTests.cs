@@ -8,6 +8,16 @@ namespace RealmPortal.Native.Tests;
 
 public sealed class NativeAdministrationTests
 {
+    [Fact]
+    public void FastForwardTerminalResultsNeverReportOngoingProcessing()
+    {
+        Assert.Equal("A FastForward művelet lejárt.",NativeAdminCommands.FastForwardResult("expired"));
+        Assert.Equal("A FastForward művelet befejeződött.",NativeAdminCommands.FastForwardResult("completed"));
+        foreach(var state in new[]{"cancelled","failed"})Assert.Equal("A FastForward művelet nem teljesült.",NativeAdminCommands.FastForwardResult(state));
+        foreach(var state in new[]{"reserved","queued","applying","relocating"})Assert.Equal("A FastForward feldolgozása még folyamatban van.",NativeAdminCommands.FastForwardResult(state));
+        Assert.Equal("A művelet eredménye ellenőrzést igényel; ne indítsd új azonosítóval.",NativeAdminCommands.FastForwardResult("unknown"));
+    }
+
     [Theory]
     [InlineData("rename","character rename Mortoize")]
     [InlineData("customize","character customize Mortoize")]

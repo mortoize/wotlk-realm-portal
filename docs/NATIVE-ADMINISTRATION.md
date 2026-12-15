@@ -6,7 +6,7 @@ A portál neve külön beállítás, Monsteren **Mortoize's WotLK teszt szervere
 
 A szerveroldali autocomplete névre/accountnévre legalább két karakterrel, pontos numerikus GUID-ra egy számjeggyel is keres; legfeljebb 12 találatot ad. Adminban a botkarakter is kezelhető, külön jelöléssel. A publikus Armory listájából, darabszámából, kereséséből, ranglistájából és közvetlen karakterlapjáról a Playerbots `playerbots_account_type` 1/2 típusú accountjai és a konfigurált további botaccountok alapértelmezésben kimaradnak. Az Admin → Armory `ShowArmoryBots` beállítása mind az öt publikus útvonalra hat. A név/account keresés case insensitive.
 
-Módosítás előtt pontos realm/karakter, 3–500 karakteres indok és öt percig érvényes, szerveren tárolt előnézet szükséges. Megváltozott karakterverzió új előnézetet kér. A végrehajtás a befagyasztott célból és paraméterekből készül; a megerősítés nem írhatja át a célt vagy a parancsot.
+Módosítás előtt pontos realm/karakter és öt percig érvényes, szerveren tárolt előnézet szükséges. Az indok opcionális, legfeljebb 500 karakter; üres és rövid indokkal is végezhető művelet. Megváltozott karakterverzió új előnézetet kér. A végrehajtás a befagyasztott célból és paraméterekből készül; a megerősítés nem írhatja át a célt vagy a parancsot.
 
 | Művelet | Natív út | Feltétel |
 |---|---|---|
@@ -36,7 +36,7 @@ Az admin által cserélt kapcsolati jelszó AES-256-GCM titkosítással kerül a
 
 Monsteren a saját adatok a meglévő MySQL külön `realmportal` adatbázisában, EF Core-on keresztül tárolódnak. A saját SQL-fiók csak ehhez az adatbázishoz kap SELECT/INSERT/UPDATE/DELETE jogot. A régi `/data/wotlk/portal/state/state.json` egyszeri, SHA256-tal jelölt importforrás; a kötet a Functionsben csak olvasható. A kapcsolat `PortalData` konfiguráció, a `Native.StatePath` a kifejezett JSON-kompatibilitási módhoz maradt. Részletek: [portáladatok és migráció](PORTAL-DATA.md).
 
-Az írások tranzakciósak; megmarad a beállításverzió, az audit sorrendje, az eredeti idempotencia-nyugta és a titkok védelme. Az SQL-mentést és a külön kulcsot együtt kell megőrizni. Auditból 2000, a kivetítésben100 bejegyzés marad, a UI10-es lapozást használ;5000 nyugta után archiválás/üzemeltetői beavatkozás kell. Nincs csendes duplikációvédelmi adatvesztés.
+Az írások tranzakciósak; megmarad a beállításverzió, az audit sorrendje, az eredeti idempotencia-nyugta és a titkok védelme. Az SQL-mentést és a külön kulcsot együtt kell megőrizni. A külön műveletinapló-végpont a teljes SQL-történetet kérdezi szerveroldali szűréssel és 10/25/50 soros lapozással. Az SQL-tárolásból kikerült a csendes auditcsonkítás és az 5000 nyugtás korlát. A bootstrap korlátozott kivetítése nem a napló adatforrása. Részletek: [műveleti napló](OPERATION-LOG.md).
 
 ## További adminszabályok
 
