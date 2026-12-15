@@ -1,0 +1,20 @@
+﻿<div class="armory-searchbar">
+ <label>@L["Karakter vagy guild keresése"]<input type="search" value="@Query.Search" @oninput="Search" maxlength="80" placeholder="@L["Név, guild, race vagy class"]"/></label>
+ <label>@L["Realm"]<select value="@Query.Realm" @onchange='e=>Change(Query with{Realm=e.Value?.ToString()??"all"})'><option value="all">@L["Minden realm"]</option>@foreach(var realm in Realms){<option value="@realm.Id">@realm.Name</option>}</select></label>
+</div>
+<details class="armory-advanced"><summary>@L["Részletes szűrők"] @if(Active>0){<span class="tag">@Active</span>}</summary><div class="armory-filters">
+ <label>@L["Kaszt"]<select value="@Query.Class" @onchange='e=>Change(Query with{Class=e.Value?.ToString()??"all"})'><option value="all">@L["Minden class"]</option>@foreach(var c in CatalogRules.Classes){<option value="@c.Key">@c.Value</option>}</select></label>
+ <label>@L["Frakció"]<select value="@Query.Faction" @onchange='e=>Change(Query with{Faction=e.Value?.ToString()??"all"})'><option value="all">@L["Mindkét frakció"]</option><option>Alliance</option><option>Horde</option></select></label>
+ <label>@L["Minimum szint"]<input type="number" value="@Query.MinLevel" min="1" max="@Query.MaxLevel" @onchange='e=>Level(e,true)'/></label><label>@L["Maximum szint"]<input type="number" value="@Query.MaxLevel" min="@Query.MinLevel" max="80" @onchange='e=>Level(e,false)'/></label>
+</div><div class="armory-extra-tools"> <label>@L["Irány"]<select value="@(Query.Descending?"true":"false")" @onchange='e=>Change(Query with{Descending=e.Value?.ToString()=="true"})'><option value="false">@L["Növekvő"]</option><option value="true">@L["Csökkenő"]</option></select></label>
+ <label>@L["Oldalméret"]<select value="@Query.PageSize" @onchange='e=>Change(Query with{PageSize=int.Parse(e.Value!.ToString()!)})'><option>10</option><option>25</option><option>50</option></select></label></div></details>
+<div class="armory-list-tools">
+ <label>@L[Ranking?"Ranglista alapja":"Rendezés"]<select value="@Query.Sort" @onchange='e=>Change(Query with{Sort=e.Value?.ToString()??"name"})'>@if(!Ranking){<option value="name">@L["Név szerint"]</option><option value="level">@L["Szint"]</option>}<option value="ilvl">@L["Átlagos iLvl"]</option>@if(AchievementsAvailable){<option value="achievements">@L["Achievementpont"]</option>}<option value="honor">Honorable Kills</option></select></label>
+<button @onclick="()=>OnChanged.InvokeAsync(new())">@L["Szűrők törlése"]</button>
+</div>
+@code{
+ [Parameter,EditorRequired]public ArmoryQuery Query{get;set;}=default!;[Parameter]public IReadOnlyList<RealmInfo> Realms{get;set;}=[];[Parameter]public bool Ranking{get;set;}[Parameter]public bool AchievementsAvailable{get;set;}=true;[Parameter]public EventCallback<ArmoryQuery> OnChanged{get;set;}
+ private int Active=>(Query.Class!="all"?1:0)+(Query.Faction!="all"?1:0)+(Query.MinLevel!=1||Query.MaxLevel!=80?1:0);
+ private Task Change(ArmoryQuery value)=>OnChanged.InvokeAsync(value with{Page=1});private Task Search(ChangeEventArgs e)=>Change(Query with{Search=e.Value?.ToString()??""});
+ private Task Level(ChangeEventArgs e,bool minimum)=>int.TryParse(e.Value?.ToString(),out var value)?Change(minimum?Query with{MinLevel=Math.Clamp(value,1,Query.MaxLevel)}:Query with{MaxLevel=Math.Clamp(value,Query.MinLevel,80)}):Task.CompletedTask;
+}

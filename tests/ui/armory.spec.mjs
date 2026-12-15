@@ -13,12 +13,14 @@ async function language(page,code){await page.locator('select[name=language]').s
 
 for(const locale of locales)test(`language ${locale.code} persists and preserves WoW names`,async({page})=>{
  await page.goto('/armory');await ready(page);await language(page,locale.code);await ready(page);
+ await page.locator('.armory-advanced summary').click();
  await expect(page.getByRole('combobox',{name:locale.text['Kaszt'],exact:true}).locator('option[value=paladin]')).toHaveText('Paladin');
  await expect(page.getByRole('button',{name:locale.text['Ranglista'],exact:true})).toBeVisible();
  await page.reload();await expect(page.locator('html')).toHaveAttribute('lang',locale.code);await expect(page.locator('select[name=language]')).toHaveValue(locale.code);
  await page.goto('/armory/lady/p1');await expect(page.getByRole('heading',{name:'Testpal',exact:true})).toBeVisible();
  await expect(page.locator('.character-heading')).toContainText('Human · Paladin · Protection');
  await expect(page.getByRole('button',{name:locale.text['Talentek és specializációk'],exact:true})).toBeVisible();
+ await page.getByRole('button',{name:locale.text['Statisztikák'],exact:true}).click();
  const facts=translatedFacts[locale.code];
  await expect(page.locator('.stat-grid').getByText(facts.health,{exact:true})).toBeVisible();
  await expect(page.locator('.stat-grid').getByText(facts.strength,{exact:true})).toBeVisible();
@@ -53,6 +55,7 @@ test('Armory searches all characters, pages and ranks by selected metric',async(
  await expect(page.locator('.armory-grid tbody tr')).toHaveCount(10);await expect(page.getByRole('status')).toContainText('76 karakter');
  const first=await page.locator('.armory-grid tbody tr').first().innerText();await page.getByRole('button',{name:'Következő oldal',exact:true}).click();
  await expect(page.getByRole('status')).toContainText('2/8');await expect(page.locator('.armory-grid tbody tr').first()).not.toHaveText(first);
+ await page.locator('.armory-advanced summary').click();
  await page.getByRole('combobox',{name:'Class',exact:true}).selectOption('paladin');
  await expect.poll(async()=>page.locator('.armory-grid tbody tr').count()).toBeGreaterThan(0);
  for(const row of await page.locator('.armory-grid tbody tr').all())await expect(row.locator('td').nth(3)).toContainText('Paladin');
@@ -69,7 +72,7 @@ test('character equipment, keyboard tooltip and item details work without a medi
  await page.goto('/armory/lady/p1');await ready(page);
  await expect(page.locator('.equipment-slot')).toHaveCount(19);await expect(page.locator('.empty-slot')).toHaveCount(3);
  await expect(page.locator('.model-preview')).toHaveAttribute('data-model-state','missing');
- await expect(page.getByRole('button',{name:'Kamera visszaállítása'})).toBeDisabled();
+ await page.locator('.viewer-settings summary').click();await expect(page.getByRole('button',{name:'Kamera visszaállítása'})).toBeDisabled();
  const link=page.getByRole('link',{name:/Frostwarden Head/});await link.focus();await expect(page.locator('.equipment-slot').first().getByRole('note')).toBeVisible();
  await link.click();await expect(page).toHaveURL(/\/items\/A01$/);await expect(page.getByRole('heading',{name:'Frostwarden Head',exact:true})).toBeVisible();
  await expect(page.locator('main')).toContainText('900001');await expect(page.locator('main')).toContainText('40571');

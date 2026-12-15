@@ -6,6 +6,7 @@ services:
       dockerfile: docker/Functions.Dockerfile
     environment:
       BackendServiceKey: ${BACKEND_SERVICE_KEY:-local-ui-skeleton-only}
+      Payments__PublicBaseUrl: ${PORTAL_PUBLIC_BASE_URL:-http://localhost:17810}
       Portal__Mode: ${PORTAL_MODE:-Dummy}
       PortalData__Provider: ${PORTAL_DATA_PROVIDER:-MySql}
       PortalData__ConnectionString: ${PORTAL_DATA_CONNECTION_STRING:-}

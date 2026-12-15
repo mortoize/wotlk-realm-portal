@@ -24,10 +24,10 @@ public sealed record RealmInfo(string Id, string Name, bool Online = true);
 /// <summary>A profession's demo learning state.</summary>
 public sealed record ProfessionInfo(string Key, string Name, int Rank, int KnownRecipes, bool Secondary = false);
 /// <summary>Private character projection scoped to its owner or an administrator.</summary>
-public sealed record CharacterInfo(string Id, string AccountId, string RealmId, string Name, string ClassKey, int Level, string Spec, bool Online, string? Homebind, string Capital, string Position, string Gold, ProfessionInfo[] Professions, int Revision = 1, bool IsBot = false);
+public sealed record CharacterInfo(string Id, string AccountId, string RealmId, string Name, string ClassKey, int Level, string Spec, bool Online, string? Homebind, string Capital, string Position, string Gold, ProfessionInfo[] Professions, int Revision = 1, bool IsBot = false, bool IsDead = false, bool ResurrectionPending = false, DateTimeOffset? UnstuckAvailableAt = null);
 /// <summary>Public armory data without account, inventory or wallet information.</summary>
 public sealed record ArmoryQuery(string Search = "", string Realm = "all", string Class = "all", string Faction = "all", string Sort = "name", bool Descending = false, int Page = 1, int PageSize = 10, int MinLevel = 1, int MaxLevel = 80);
-public sealed record ArmoryHero(string Id, string Name, string RealmId, string ClassKey, string Race, string Faction, int Level, string Spec, string Guild, int AverageItemLevel, int? AchievementPoints, int HonorableKills, bool Online);
+public sealed record ArmoryHero(string Id, string Name, string RealmId, string ClassKey, string Race, string Faction, int Level, string Spec, string Guild, int AverageItemLevel, int? AchievementPoints, int HonorableKills, bool Online, bool IsBot = false);
 public sealed record ArmoryPage(ArmoryHero[] Rows, int Total, int Page, int PageSize, int Pages);
 public sealed record CharacterAppearance(int Race, int Gender, int ClassId, int Skin, int Face, int HairStyle, int HairColor, int FacialStyle);
 public sealed record EquipmentSlotInfo(int Slot, string Name, ItemInfo? Item);
@@ -58,14 +58,14 @@ public sealed record QuoteInfo(string Id, string Kind, string Name, string Realm
 /// <summary>Dummy fulfillment states are distinct from native receipts.</summary>
 public sealed record OrderInfo(string Id, string Name, string Target, string RealmId, string Price, string Status, string QuoteId, DateTimeOffset CreatedAt, string Note);
 /// <summary>Provider availability is explicit; only Dummy executes.</summary>
-public sealed record ProviderInfo(string Id, string Name, bool Enabled, string Status, string Environment="sandbox", string ClientId="", bool HasCredentials=false);
+public sealed record ProviderInfo(string Id, string Name, bool Enabled, string Status, string Environment="sandbox", string ClientId="", bool HasCredentials=false, string WebhookId="", bool HasWebhookSecret=false);
 /// <summary>Admin-only realm configuration; no credential values are returned.</summary>
 public sealed record RealmSettings(string Id, string Name, string SoapHost, int SoapPort, bool Enabled, string Username="",bool HasCredentials=false);
 public sealed record RealmCredentialUpdate(string RealmId,string Password);
 /// <summary>Admin configuration. Dummy is in memory; Native persists its private portal journal.</summary>
-public sealed record AdminSettings(RealmSettings[] Realms, Dictionary<string, string> Prices, Dictionary<string, bool> Services, ProviderInfo[] Providers, bool AutomaticRewards, string ClaimExpiry, string TradeFee, int ListingHours, string Theme, string ThemeManifest, int Revision=1,string PortalTitle="",bool RegistrationEnabled=true, PortalPolicies? Policies=null);
-public sealed record PortalPolicies(string RewardTimeZone="UTC", int RewardResetHour=0, int UnstuckCooldownMinutes=1440, bool StoreWeapons=true, bool StoreArmor=true, bool StorePets=true, bool StoreMounts=true, bool TradeEpicItems=true, bool TradeGold=true, bool TradeCharacters=true, int ProfessionTargetSkill=450, bool IncludeSecondaryProfessions=true, bool IncludeDiscoveryRecipes=true);
-public sealed record ProviderCredentialUpdate(string ProviderId,string Secret="",bool Clear=false);
+public sealed record AdminSettings(RealmSettings[] Realms, Dictionary<string, string> Prices, Dictionary<string, bool> Services, ProviderInfo[] Providers, bool AutomaticRewards, string ClaimExpiry, string TradeFee, int ListingHours, string Theme, string ThemeManifest, int Revision=1,string PortalTitle="",bool RegistrationEnabled=true, PortalPolicies? Policies=null, PaymentCatalogSettings? Payments=null);
+public sealed record PortalPolicies(string RewardTimeZone="UTC", int RewardResetHour=0, int UnstuckCooldownMinutes=1440, bool StoreWeapons=true, bool StoreArmor=true, bool StorePets=true, bool StoreMounts=true, bool TradeEpicItems=true, bool TradeGold=true, bool TradeCharacters=true, int ProfessionTargetSkill=450, bool IncludeSecondaryProfessions=true, bool IncludeDiscoveryRecipes=true, bool ShowArmoryBots=false);
+public sealed record ProviderCredentialUpdate(string ProviderId,string Secret="",bool Clear=false,string WebhookSecret="",bool ClearWebhook=false);
 /// <summary>Administrator audit projection.</summary>
 public sealed record AuditLine(string Actor, string Action, string Reason, string Result, DateTimeOffset At);
 /// <summary>Admin payload is omitted entirely from normal player snapshots.</summary>

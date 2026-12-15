@@ -21,6 +21,12 @@ public sealed class PortalFunctions(IPortalBackend engine, IConfiguration config
             if (request.Method == "GET" && path == "health") return await Reply(request, engine is NativeBackend ? (object)new { status = "healthy", mode = "native", check = "liveness" } : new { status = "healthy", mode = "dummy", nativeConnections = false });
             var expected = config["BackendServiceKey"] ?? "";
             if (expected.Length < 16 || !request.Headers.TryGetValues("X-Portal-Service-Key", out var keys) || !keys.Contains(expected, StringComparer.Ordinal)) return await Reply(request, new { error = "Internal service key required." }, HttpStatusCode.Unauthorized);
+            if(request.Method=="POST"&&path.StartsWith("payments/webhook/",StringComparison.Ordinal))
+            {
+                if(engine is not IPortalPayments payments)throw new DemoException("Ez a fizetési megoldás még nem érhető el.",501);
+                var envelope=await JsonSerializer.DeserializeAsync<PaymentWebhookEnvelope>(request.Body,Json,token)??throw new DemoException("Érvénytelen webhook.");
+                return await Reply(request,await payments.ReceivePaymentWebhookAsync(path[17..],envelope.Body,new Dictionary<string,string>(envelope.Headers,StringComparer.OrdinalIgnoreCase),token));
+            }
             var query = System.Web.HttpUtility.ParseQueryString(request.Url.Query);
             if (request.Method == "GET" && path == "runtime") return await Reply(request, await engine.GetRuntimeAsync(token));
             if (request.Method == "GET" && path == "status") return await Reply(request, await engine.GetStatusAsync(token));
@@ -45,6 +51,13 @@ public sealed class PortalFunctions(IPortalBackend engine, IConfiguration config
             PortalActor actor;
             if(engine is NativeBackend native){var authorization=Header("Authorization");actor=await native.ResolveSessionAsync(authorization.StartsWith("Bearer ",StringComparison.Ordinal)?authorization[7..]:null,token);}
             else {var id = Header("X-Demo-Account"); var role = Header("X-Demo-Role"); if (id is not ("101" or "102" or "9001") || role == "admin" && id != "9001") return await Reply(request, new { error = "Invalid demo actor." }, HttpStatusCode.Forbidden); actor = new PortalActor("family-auth", id, id == "9001" ? "SERVERADMIN" : id == "102" ? "FAMILYTEST" : "TESTACCOUNT", role == "admin");}
+            if(path=="payments"||path.StartsWith("payments/",StringComparison.Ordinal))
+            {
+                if(engine is not IPortalPayments payments)throw new DemoException("Ez a fizetési megoldás még nem érhető el.",501);
+                if(request.Method=="GET"&&path=="payments")return await Reply(request,await payments.GetPaymentsAsync(actor,token));
+                if(request.Method=="POST"&&path=="payments/start"){var input=await JsonSerializer.DeserializeAsync<StartPaymentRequest>(request.Body,Json,token)??throw new DemoException("Érvénytelen fizetési kérés.");return await Reply(request,await payments.StartPaymentAsync(actor,input,token));}
+                if(request.Method=="POST"&&path.StartsWith("payments/refresh/",StringComparison.Ordinal))return await Reply(request,await payments.RefreshPaymentAsync(actor,path[17..],token));
+            }
             if(request.Method=="GET"&&path=="auth/session")return await Reply(request,await engine.GetSessionAsync(actor,token));
             if(request.Method=="POST"&&path=="auth/logout"){await engine.RevokeSessionAsync(actor,token);return await Reply(request,new{revoked=true});}
             if (request.Method == "POST" && path == "realms/check")
@@ -63,6 +76,8 @@ public sealed class PortalFunctions(IPortalBackend engine, IConfiguration config
             return await Reply(request, new { error = "Not found." }, HttpStatusCode.NotFound);
         }
         catch (DemoException e) { return await Reply(request, new { error = e.Message }, (HttpStatusCode)e.StatusCode); }
+        catch(HttpRequestException){return await Reply(request,new{error="A fizetési szolgáltató jelenleg nem érhető el."},HttpStatusCode.ServiceUnavailable);}
+        catch(TaskCanceledException){return await Reply(request,new{error="A szolgáltatás jelenleg nem érhető el. Próbáld újra később."},HttpStatusCode.ServiceUnavailable);}
         catch (JsonException) { return await Reply(request, new { error = "Invalid JSON payload." }, HttpStatusCode.BadRequest); }
         catch(DbUpdateException e){logger.LogWarning(e,"Portal data update failed");return await Reply(request,new{error="A portáladatok mentése nem sikerült. Próbáld újra később."},HttpStatusCode.ServiceUnavailable);}
         catch(MySqlException e){logger.LogWarning(e,"Native database request failed");return await Reply(request,new{error="Az adatbázis jelenleg nem érhető el."},HttpStatusCode.ServiceUnavailable);}

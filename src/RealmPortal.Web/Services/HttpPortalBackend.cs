@@ -3,7 +3,7 @@ using System.Text.Json;
 using RealmPortal.Contracts;
 namespace RealmPortal.Web.Services;
 
-public sealed class HttpPortalBackend(HttpClient http, IConfiguration config) : IPortalBackend
+public sealed class HttpPortalBackend(HttpClient http, IConfiguration config) : IPortalBackend, IPortalPayments
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private async Task<T> Send<T>(string route, PortalActor? actor = null, object? payload = null, CancellationToken token = default)
@@ -39,5 +39,9 @@ public sealed class HttpPortalBackend(HttpClient http, IConfiguration config) : 
     public Task<ArmoryPage> GetArmoryAsync(ArmoryQuery q, CancellationToken t = default) => Send<ArmoryPage>("v1/armory?search=" + Uri.EscapeDataString(q.Search) + "&realm=" + Uri.EscapeDataString(q.Realm) + "&class=" + Uri.EscapeDataString(q.Class) + "&faction=" + Uri.EscapeDataString(q.Faction) + "&sort=" + q.Sort + "&descending=" + q.Descending + "&page=" + q.Page + "&pageSize=" + q.PageSize + "&minLevel=" + q.MinLevel + "&maxLevel=" + q.MaxLevel, token: t);
     public Task<ArmoryCharacter?> GetArmoryCharacterAsync(string realm, string id, CancellationToken t = default) => SendOptional<ArmoryCharacter>("v1/armory/" + Uri.EscapeDataString(realm) + "/" + Uri.EscapeDataString(id), t);
     public Task<ItemInfo?> GetItemAsync(string id, CancellationToken t = default) => SendOptional<ItemInfo>("v1/items/" + Uri.EscapeDataString(id), t);
+    public Task<PaymentCatalog> GetPaymentsAsync(PortalActor a,CancellationToken t=default)=>Send<PaymentCatalog>("v1/payments",a,token:t);
+    public Task<PaymentOrderInfo> StartPaymentAsync(PortalActor a,StartPaymentRequest q,CancellationToken t=default)=>Send<PaymentOrderInfo>("v1/payments/start",a,q,t);
+    public Task<PaymentOrderInfo> RefreshPaymentAsync(PortalActor a,string id,CancellationToken t=default)=>Send<PaymentOrderInfo>("v1/payments/refresh/"+Uri.EscapeDataString(id),a,new{},t);
+    public Task<PaymentWebhookResult> ReceivePaymentWebhookAsync(string provider,string body,IReadOnlyDictionary<string,string> headers,CancellationToken t=default)=>Send<PaymentWebhookResult>("v1/payments/webhook/"+Uri.EscapeDataString(provider),payload:new PaymentWebhookEnvelope(body,new(headers)),token:t);
     private async Task<T?> SendOptional<T>(string route, CancellationToken t) where T : class { try { return await Send<T>(route, token: t); } catch (DemoException e) when (e.StatusCode == 404) { return null; } }
 }

@@ -15,14 +15,16 @@ public sealed partial class NativeBackend : IPortalBackend
     private readonly string auth;
     private readonly NativeDbc dbc;
     private readonly NativePortalState portalState;
+    private readonly RealmPortal.Native.Payments.PortalPayments? paymentService;
     private readonly NativeSoap soap=new(new HttpClient{Timeout=TimeSpan.FromSeconds(45)});
     private sealed record NativeSession(uint AccountId, bool Admin, string Fingerprint, DateTimeOffset ExpiresAt);
     private sealed record NativeAccount(uint Id, string Name, byte[] Salt, byte[] Verifier, byte[]? Totp, bool Banned, bool Locked, string LastIp, int GmLevel);
 
-    public NativeBackend(NativeOptions options, TimeProvider? time = null, RealmPortal.Native.Persistence.IPortalDocumentStore? store = null)
+    public NativeBackend(NativeOptions options, TimeProvider? time = null, RealmPortal.Native.Persistence.IPortalDocumentStore? store = null, RealmPortal.Native.Payments.IPaymentRepository? payments = null, RealmPortal.Native.Payments.IPaymentGatewayFactory? gateways = null, RealmPortal.Native.Payments.PaymentOptions? paymentOptions = null)
     {
         options.Validate(); this.options = options; this.time = time ?? TimeProvider.System;
         auth = NativeOptions.Identifier(options.AuthDatabase); dbc = new(options.DbcRoot); portalState=new(options,store);
+        if(payments is not null&&gateways is not null)paymentService=new(portalState,payments,gateways,paymentOptions??new(),this.time);
     }
     private async Task<MySqlConnection> Open(CancellationToken token)
     {

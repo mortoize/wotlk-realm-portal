@@ -87,6 +87,13 @@ namespace RealmPortal.Native.Persistence.Migrations
                     b.Property<int>("ListingHours")
                         .HasColumnType("int");
 
+                    b.Property<string>("PaymentCurrency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("varchar(3)")
+                        .HasDefaultValue("EUR");
+
                     b.Property<bool>("RegistrationEnabled")
                         .HasColumnType("tinyint(1)");
 
@@ -137,6 +144,9 @@ namespace RealmPortal.Native.Persistence.Migrations
                                 .HasMaxLength(100)
                                 .HasColumnType("varchar(100)");
 
+                            b1.Property<bool>("ShowArmoryBots")
+                                .HasColumnType("tinyint(1)");
+
                             b1.Property<bool>("StoreArmor")
                                 .HasColumnType("tinyint(1)");
 
@@ -165,6 +175,204 @@ namespace RealmPortal.Native.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("portal_configuration", (string)null);
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Persistence.PortalLedgerRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("ActorKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<string>("Amount")
+                        .IsRequired()
+                        .HasMaxLength(61)
+                        .HasColumnType("varchar(61)");
+
+                    b.Property<long>("AtTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("varchar(160)");
+
+                    b.Property<string>("PaymentId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaymentId")
+                        .IsUnique();
+
+                    b.HasIndex("ActorKey", "AtTicks");
+
+                    b.ToTable("portal_ledger", (string)null);
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Persistence.PortalPackageRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Amount")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Shards")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("portal_packages", (string)null);
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Persistence.PortalPaymentEventRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<long>("AtTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("BodyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("PaymentId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("portal_payment_events", (string)null);
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Persistence.PortalPaymentRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("ActorKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<long>("AmountMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CheckoutUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("varchar(2048)");
+
+                    b.Property<string>("ClientId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<long>("CreatedTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("varchar(3)");
+
+                    b.Property<string>("Environment")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("PackageId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("ProviderId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("RequestId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<string>("Shards")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("TransactionId")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<long>("UpdatedTicks")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorKey", "CreatedTicks");
+
+                    b.HasIndex("ActorKey", "RequestId")
+                        .IsUnique();
+
+                    b.HasIndex("ProviderId", "Environment", "ExternalId")
+                        .IsUnique();
+
+                    b.HasIndex("ProviderId", "Environment", "TransactionId")
+                        .IsUnique();
+
+                    b.ToTable("portal_payments", (string)null);
                 });
 
             modelBuilder.Entity("RealmPortal.Native.Persistence.PortalPriceRow", b =>
@@ -214,6 +422,11 @@ namespace RealmPortal.Native.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
+
+                    b.Property<string>("WebhookId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
 
                     b.HasKey("Id");
 
@@ -347,6 +560,25 @@ namespace RealmPortal.Native.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("portal_services", (string)null);
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Persistence.PortalWalletRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<bool>("NeedsReview")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Total")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("portal_wallets", (string)null);
                 });
 #pragma warning restore 612, 618
         }

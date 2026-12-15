@@ -1,0 +1,12 @@
+@inherits AdminSettingsEditor
+<h2>@L["Armory láthatóság"]</h2>
+<div class="fields">
+ <label class="check"><input type="checkbox" @bind="bots"/>@L["Botkarakterek megjelenítése az Armoryban"]</label>
+ <p class="note">@L["Alapértelmezésben csak játékoskarakterek látszanak. A beállítás a keresésre, ranglistára és a karakterlapokra is érvényes."]</p>
+ <button class="primary" @onclick="Save" disabled="@Session.Busy">@L["Armory-beállítás mentése"]</button>
+</div>
+@code {
+ private AdminSettings? original;private bool bots;
+ protected override void OnParametersSet(){if(ReferenceEquals(original,Settings))return;original=Settings;bots=Settings.Policies?.ShowArmoryBots==true;}
+ private Task Save()=>Session.CommandAsync(DemoOperation.SaveSettings,settings:Settings with{Policies=(Settings.Policies??new()) with{ShowArmoryBots=bots}},reason:"Armory láthatóság");
+}

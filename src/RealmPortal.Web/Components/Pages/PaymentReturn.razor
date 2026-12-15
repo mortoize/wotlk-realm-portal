@@ -1,0 +1,7 @@
+@page "/wallet/return"
+@attribute [AllowAnonymous]
+@layout PublicLayout
+<PageTitle>@L["Fizetés ellenőrzése"]</PageTitle>
+<PageHeading Title="@L["Fizetés ellenőrzése"]" Description="@L["A fizetés állapotát a pénztárcádban ellenőrizheted."]"/>
+<a class="payment-checkout-link" href="@Target">@L["Vissza a pénztárcához"]</a>
+@code{[SupplyParameterFromQuery(Name="order")]public string? Order{get;set;}private string Target=>Guid.TryParseExact(Order,"N",out _)?"/wallet?order="+Order:"/wallet";}

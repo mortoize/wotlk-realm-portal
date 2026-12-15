@@ -90,10 +90,10 @@ public sealed class MySqlPortalDocumentStore(NativeOptions native, PortalDataOpt
         var services = await db.Services.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Enabled, token);
         var secrets = await db.Secrets.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Ciphertext, token);
         var providers = (await db.Providers.AsNoTracking().OrderBy(x => x.Ordinal).ThenBy(x => x.Id).ToArrayAsync(token))
-            .Select(x => new ProviderInfo(x.Id, x.Name, x.Enabled, x.Status, x.Environment, x.ClientId, secrets.ContainsKey("provider:" + x.Id))).ToArray();
+            .Select(x => new ProviderInfo(x.Id, x.Name, x.Enabled, x.Status, x.Environment, x.ClientId, secrets.ContainsKey("provider:" + x.Id),x.WebhookId,secrets.ContainsKey("webhook:"+x.Id))).ToArray();
         var document = new NativePortalDocument
         {
-            Settings = new(realms, prices, services, providers, root.AutomaticRewards, root.ClaimExpiry, root.TradeFee, root.ListingHours, root.Theme, root.ThemeManifest, root.Revision, root.Title, root.RegistrationEnabled, root.Policies),
+            Settings = new(realms, prices, services, providers, root.AutomaticRewards, root.ClaimExpiry, root.TradeFee, root.ListingHours, root.Theme, root.ThemeManifest, root.Revision, root.Title, root.RegistrationEnabled, root.Policies,new(root.PaymentCurrency,(await db.Packages.AsNoTracking().OrderBy(x=>x.Ordinal).ToArrayAsync(token)).Select(x=>new ShardPackage(x.Id,x.Name,x.Shards,x.Amount,x.Enabled)).ToArray())),
             Secrets = secrets
         };
         if (!configurationOnly)
@@ -111,13 +111,15 @@ public sealed class MySqlPortalDocumentStore(NativeOptions native, PortalDataOpt
         var root = db.Configurations.Local.Single(); var s = document.Settings;
         root.Revision = s.Revision; root.Title = s.PortalTitle; root.RegistrationEnabled = s.RegistrationEnabled;
         root.AutomaticRewards = s.AutomaticRewards; root.ClaimExpiry = s.ClaimExpiry; root.TradeFee = s.TradeFee;
-        root.ListingHours = s.ListingHours; root.Theme = s.Theme; root.ThemeManifest = s.ThemeManifest; root.Policies = s.Policies ?? new();
+        root.ListingHours = s.ListingHours; root.Theme = s.Theme; root.ThemeManifest = s.ThemeManifest; root.Policies = s.Policies ?? new(); root.PaymentCurrency=s.Payments?.Currency??"EUR";
+        var packages=s.Payments?.Packages??[];
+        await Sync(db.Packages,packages.ToDictionary(x=>x.Id),x=>x.Id,(x,v)=>{x.Ordinal=Array.FindIndex(packages,p=>p.Id==v.Id);x.Name=v.Name;x.Shards=v.Shards;x.Amount=v.Amount;x.Enabled=v.Enabled;},token);
         await Sync(db.Realms, s.Realms.ToDictionary(x => x.Id), x => x.Id,
             (x, v) => { x.Id = v.Id; x.Ordinal = Array.FindIndex(s.Realms, r => r.Id == v.Id); x.Name = v.Name; x.Host = v.SoapHost; x.Port = v.SoapPort; x.Enabled = v.Enabled; x.Username = v.Username; }, token);
         await Sync(db.Prices, s.Prices, x => x.Id, (x, v) => x.Amount = v, token);
         await Sync(db.Services, s.Services, x => x.Id, (x, v) => x.Enabled = v, token);
         await Sync(db.Providers, s.Providers.ToDictionary(x => x.Id), x => x.Id,
-            (x, v) => { x.Id = v.Id; x.Ordinal = Array.FindIndex(s.Providers, p => p.Id == v.Id); x.Name = v.Name; x.Enabled = v.Enabled; x.Status = v.Status; x.Environment = v.Environment; x.ClientId = v.ClientId; }, token);
+            (x, v) => { x.Id = v.Id; x.Ordinal = Array.FindIndex(s.Providers, p => p.Id == v.Id); x.Name = v.Name; x.Enabled = v.Enabled; x.Status = v.Status; x.Environment = v.Environment; x.ClientId = v.ClientId; x.WebhookId=v.WebhookId; }, token);
         await Sync(db.Secrets, document.Secrets, x => x.Id, (x, v) => x.Ciphertext = v, token);
         await Sync(db.Receipts, document.Receipts, x => x.Id,
             (x, v) => { x.ActorId = v.ActorId; x.RequestId = v.RequestId; x.Hash = v.Hash; x.RealmId = v.RealmId; x.CharacterId = v.CharacterId; x.Action = v.Action; x.Reason = v.Reason; x.Status = v.Status; x.Message = v.Message; x.AtTicks = v.At.UtcTicks; x.NativeJobId = v.NativeJobId; }, token);

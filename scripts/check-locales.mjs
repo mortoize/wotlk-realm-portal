@@ -23,3 +23,5 @@ assert.equal(hu.text['Statisztikák'],'Stats','The HU stat label must remain Sta
 assert.equal(hu.text['Achievementpont'],'Achievement Points','The HU achievement metric must remain English');
 assert.equal(hu.text['Tárgyszint: {0}'],'Item Level: {0}','The HU item field must remain English');
 assert.equal(hu.text['Szükséges szint: {0}'],'Requires Level: {0}','The HU item level requirement must remain English');
+
+for(const [key,value] of Object.entries({Frakció:"Faction",Szint:"Level",Specializáció:"Spec",Szakmák:"Professions",Achievementek:"Achievements",Felszerelés:"Equipment"}))assert.equal(hu.text[key],value,`HU game label must remain English: ${key}`);

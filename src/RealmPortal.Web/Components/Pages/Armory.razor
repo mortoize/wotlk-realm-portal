@@ -1,4 +1,4 @@
-@page "/armory"
+﻿@page "/armory"
 @attribute [AllowAnonymous]
 @layout PublicLayout
 @inject IPortalBackend Backend
@@ -6,15 +6,8 @@
 @implements IAsyncDisposable
 <PageTitle>Armory · @Runtime.Title</PageTitle>
 <PageHeading Title="Armory" Description="@L[Runtime.IsNative?"Játékoskarakterek, felszerelések és ranglisták.":"Minden karakter, felszerelés és ranglista a dummy realmekről."]"/>
-@if(!Runtime.IsNative){<p class="notice">@L["Publikus mintaadatok. Account, gold, bank és inventory nem kerül a projekcióba."]</p>}
 <div class="page-tabs" role="group" aria-label="@L["Armory nézet"]"><button aria-pressed="@(!ranking?"true":"false")" @onclick="()=>View(false)">@L["Karakterek"]</button><button aria-pressed="@(ranking?"true":"false")" @onclick="()=>View(true)">@L["Ranglista"]</button></div>
-<div class="armory-filters"><label>@L["Karakter vagy guild keresése"]<input type="search" value="@query.Search" @oninput="Search" maxlength="80" placeholder="@L["Név, guild, race vagy class"]"/></label>
-<label>@L["Realm"]<select value="@query.Realm" @onchange='e=>Filter(query with{Realm=e.Value?.ToString()??"all"})'><option value="all">@L["Minden realm"]</option>@foreach(var realm in Runtime.Runtime?.Realms??[]){<option value="@realm.Id">@realm.Name</option>}</select></label>
-<label>@L["Kaszt"]<select value="@query.Class" @onchange='e=>Filter(query with{Class=e.Value?.ToString()??"all"})'><option value="all">@L["Minden class"]</option>@foreach(var c in CatalogRules.Classes){<option value="@c.Key">@c.Value</option>}</select></label>
-<label>@L["Frakció"]<select value="@query.Faction" @onchange='e=>Filter(query with{Faction=e.Value?.ToString()??"all"})'><option value="all">@L["Mindkét frakció"]</option><option>Alliance</option><option>Horde</option></select></label>
-<label>@L[ranking?"Ranglista alapja":"Rendezés"]<select value="@query.Sort" @onchange='e=>Filter(query with{Sort=e.Value?.ToString()??"name"})'>@if(!ranking){<option value="name">@L["Név szerint"]</option><option value="level">@L["Szint"]</option>}<option value="ilvl">@L["Átlagos iLvl"]</option>@if(Runtime.Runtime?.AchievementsAvailable!=false){<option value="achievements">@L["Achievementpont"]</option>}<option value="honor">Honorable Kills</option></select></label>
-<label>@L["Irány"]<select value="@(query.Descending?"true":"false")" @onchange='e=>Filter(query with{Descending=bool.Parse(e.Value!.ToString()!)})'><option value="false">@L["Növekvő"]</option><option value="true">@L["Csökkenő"]</option></select></label>
-<label>@L["Oldalméret"]<select value="@query.PageSize" @onchange='e=>Filter(query with{PageSize=int.Parse(e.Value!.ToString()!)})'><option>10</option><option>25</option><option>50</option></select></label><button @onclick="Clear">@L["Szűrők törlése"]</button></div>
+<ArmoryFilters Query="query" Realms="@(Runtime.Runtime?.Realms??[])" Ranking="ranking" AchievementsAvailable="@(Runtime.Runtime?.AchievementsAvailable!=false)" OnChanged="Load"/>
 @if(loading){<p role="status">@L["Armory betöltése…"]</p>}else if(error){<p role="alert">@L["Az Armory nem érhető el."]</p><button @onclick="()=>Load(query)">@L["Újrapróbálás"]</button>}else if(data is {} result){if(result.Total==0){<section class="empty"><h2>@L["Nincs megfelelő karakter"]</h2><p>@L["Módosítsd a keresést vagy töröld a szűrőket."]</p></section>}else{<ArmoryGrid Data="result" Realms="@(Runtime.Runtime?.Realms??[])"/>}<ArmoryPager Data="result" Busy="loading" OnPage="Page"/>}
 @code{
  private ArmoryQuery query=new();private ArmoryPage? data;private bool loading=true,error,ranking;private CancellationTokenSource? pending;

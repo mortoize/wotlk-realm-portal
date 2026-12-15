@@ -14,7 +14,7 @@ public sealed partial class DummyEngine
             {
                 Enabled("ff"); var f = request.FastForward ?? throw new DemoException("FastForward profil szükséges."); ValidateFastForward(f, c);
                 if (f.Mode == "prepare") { target = a.Name + " · következő " + CatalogRules.Classes[f.ClassKey] + " karakter"; characterId = null; revision = 0; }
-                price = Money(settings.Prices["ff"]) + (f.Level == 60 ? -6 : f.Level == 70 ? -3 : 0) + (f.Gear == "pre-raid" ? 4 : f.Gear == "heroic" ? 2 : 0); price = BigInteger.Max(0, price); name = "Karakter LVLUP · " + f.Mode + " · " + f.Level + " · " + f.Spec;
+                price = Money(ServicePricing.FastForward(settings.Prices,f.Level,f.Gear)); name = "Karakter LVLUP · " + f.Mode + " · " + f.Level + " · " + f.Spec;
                 details.AddRange(["Gear: " + f.Gear, "Spec: " + f.Spec, "Raidcél: " + (f.Gear == "pre-raid" ? CatalogRules.Raid(f.Level) : "Dungeon profil"), "Prepare → új karakter; Apply → jelenlegi karakter.", "Régi gear, második spec, gem/enchant/utazás a natív blueprint szerint; itt csak dummy állapot."]);
             }
             else if (request.Kind is "recipes" or "profession")
@@ -40,7 +40,7 @@ public sealed partial class DummyEngine
             }
             else
             {
-                Enabled(request.Kind); if (c is null) throw new DemoException("Karakter szükséges."); if (!settings.Prices.TryGetValue(request.Kind, out var amount)) throw new DemoException("Ismeretlen szolgáltatás."); price = Money(amount); name = request.Kind switch { "rename" => "Névváltoztatás", "customize" => "Kinézet megváltoztatása", "dm" => "Dungeon Master hozzáférés", "pb" => "Playerbots hozzáférés", _ => throw new DemoException("Ismeretlen szolgáltatás.") }; details.Add("Csak dummy teljesítés; natív jogosultság vagy belépési jelző nem változik.");
+                Enabled(request.Kind); if (c is null) throw new DemoException("Karakter szükséges."); if (!settings.Prices.TryGetValue(request.Kind, out var amount)) throw new DemoException("Ismeretlen szolgáltatás."); price = Money(amount); name = request.Kind switch { "race" => "Race Change", "faction" => "Faction Change", "transfer" => "Character Transfer", "merge" => "Account Merge", "rename" => "Névváltoztatás", "customize" => "Kinézet megváltoztatása", "dm" => "Dungeon Master hozzáférés", "pb" => "Playerbots hozzáférés", _ => throw new DemoException("Ismeretlen szolgáltatás.") }; details.Add("Csak dummy teljesítés; natív jogosultság vagy belépési jelző nem változik.");
             }
             var q = new QuoteInfo(Guid.NewGuid().ToString("N"), request.Kind, name, request.RealmId, characterId, target, revision, price.ToString(), Now.AddMinutes(5), details.ToArray(), request); quotes[q.Id] = q; quoteOwners[q.Id] = a.AccountId; return Task.FromResult(q);
         }

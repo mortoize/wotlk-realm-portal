@@ -1,27 +1,31 @@
 @inherits AdminSettingsEditor
+@inject NavigationManager Nav
 <h2>@L["Fizetési providerek"]</h2>
-<p class="note">@L["A providerkonfiguráció menthető. A külső checkout és webhook feldolgozás még nincs bekötve."]</p>
+<p class="note">@L[Session.IsNative?"Dummy, PayPal és Stripe választható. A Sandbox tesztfizetés; Live módhoz a saját éles merchantkulcsok szükségesek.":"A dummy nézetben külső fizetés nem fut."]</p>
 <div class="table-wrap"><table><thead><tr><th>Provider</th><th>@L["Állapot"]</th><th>@L["Engedélyezés"]</th></tr></thead><tbody>
-@foreach(var p in providers){<tr><td>@p.Name</td><td>@L.Text(p.Status)</td><td>@if(p.Id=="dummy"){<label class="check"><input type="checkbox" @bind="dummy"/>Dummy</label>}else{<span class="tag">@L["Nincs bekötve"]</span>}</td></tr>}
+@foreach(var p in providers){<tr><td>@p.Name</td><td>@L[Supported(p.Id)?p.Id=="dummy"?"Tesztelési mód":p.Environment=="live"?"Live":"Sandbox":"Még nem elérhető"]</td><td>@if(Supported(p.Id)){<label class="check"><input type="checkbox" @bind="enabled[p.Id]"/>@p.Name</label>}else{<span class="tag">@L["Nincs bekötve"]</span>}</td></tr>}
 </tbody></table></div>
-@if(Session.IsNative){
-@foreach(var provider in providers.Where(p=>p.Id!="dummy"))
-{
- var id=provider.Id;
- <details class="provider-settings"><summary>@provider.Name · @L["Konfiguráció"]</summary><div class="fields">
-  <label>@L["Provider környezete"]<select @bind="environments[id]"><option value="sandbox">Sandbox</option><option value="live">Live</option></select></label>
-  <label>Client ID / Merchant ID<input @bind="clients[id]" name="@("provider-client-"+id)" autocomplete="off" spellcheck="false" maxlength="256"/></label>
-  <p class="note">@L[provider.HasCredentials?"Titok tárolva. Az üres mező megtartja.":"Még nincs tárolt titok."]</p>
-  <label>@L["Új provider secret"]<input type="password" @bind="secrets[id]" name="@("provider-secret-"+id)" autocomplete="new-password" maxlength="4096"/></label>
-  @if(provider.HasCredentials){<label class="check"><input type="checkbox" @bind="clear[id]"/>@L["Tárolt provider secret törlése"]</label>}
- </div></details>
-}
-}
-<div class="actions"><button class="primary" @onclick="Save" disabled="@Session.Busy">@L[Session.IsNative?"Providerbeállítások mentése":"Dummy állapot mentése"]</button></div>
-<p class="note">@L["A Sandbox/Live választás nem aktivál fizetést. A titkok vissza nem olvashatók; új értékkel cserélhetők vagy törölhetők."]</p>
-@code {
- private AdminSettings? original;private ProviderInfo[] providers=[];private bool dummy;
- private Dictionary<string,string> environments=new(),clients=new(),secrets=new();private Dictionary<string,bool> clear=new();
- protected override void OnParametersSet(){var s=Settings;if(ReferenceEquals(original,s))return;original=s;providers=s.Providers;dummy=providers.First(p=>p.Id=="dummy").Enabled;environments=providers.ToDictionary(p=>p.Id,p=>p.Environment);clients=providers.ToDictionary(p=>p.Id,p=>p.ClientId);secrets=providers.ToDictionary(p=>p.Id,_=>"");clear=providers.ToDictionary(p=>p.Id,_=>false);}
- private async Task Save()=>await Session.CommandAsync(DemoOperation.SaveSettings,settings:original! with{Providers=providers.Select(p=>p with{Enabled=p.Id=="dummy"&&dummy,Environment=environments[p.Id],ClientId=clients[p.Id].Trim()}).ToArray()},providerCredentials:providers.Where(p=>p.Id!="dummy"&&(secrets[p.Id].Length>0||clear[p.Id])).Select(p=>new ProviderCredentialUpdate(p.Id,secrets[p.Id],clear[p.Id])).ToArray(),reason:"Fizetési provider konfiguráció");
+@if(Session.IsNative){@foreach(var provider in providers.Where(p=>p.Id!="dummy")){var id=provider.Id;
+<details class="provider-settings"><summary>@provider.Name · @L["Konfiguráció"]</summary><div class="fields">
+<label>@L["Provider környezete"]<select @bind="environments[id]"><option value="sandbox">Sandbox</option><option value="live">Live</option></select></label>
+<label>Client ID / Merchant ID<input @bind="clients[id]" name="@("provider-client-"+id)" autocomplete="off" spellcheck="false" maxlength="256"/></label>
+<p class="note">@L[provider.HasCredentials?"Titok tárolva. Az üres mező megtartja.":"Még nincs tárolt titok."]</p>
+<label>@L["Új provider secret"]<input type="password" @bind="secrets[id]" @bind:after="()=>clear[id]=false" name="@("provider-secret-"+id)" autocomplete="new-password" maxlength="4096"/></label>
+@if(provider.HasCredentials){<label class="check"><input type="checkbox" @bind="clear[id]" @bind:after='()=>{if(clear[id])secrets[id]="";}'/>@L["Tárolt provider secret törlése"]</label>}
+@if(id=="paypal"){<label>PayPal Webhook ID<input @bind="webhookIds[id]" maxlength="128" autocomplete="off"/></label>}
+@if(id=="stripe"){
+<p class="note">@L[provider.HasWebhookSecret?"Webhook secret tárolva. Az üres mező megtartja.":"Még nincs tárolt webhook secret."]</p>
+<label>@L["Új webhook secret"]<input type="password" @bind="webhookSecrets[id]" @bind:after="()=>clearWebhook[id]=false" autocomplete="new-password" maxlength="4096"/></label>
+@if(provider.HasWebhookSecret){<label class="check"><input type="checkbox" @bind="clearWebhook[id]" @bind:after='()=>{if(clearWebhook[id])webhookSecrets[id]="";}'/>@L["Tárolt webhook secret törlése"]</label>}}
+@if(id is "paypal" or "stripe"){<label>Webhook URL<input readonly value="@(new Uri(new Uri(Nav.BaseUri),"payments/webhook/"+id).AbsoluteUri)"/></label>}
+</div></details>}}
+<div class="actions"><button class="primary" @onclick="Save" disabled="@Session.Busy">@L["Providerbeállítások mentése"]</button></div>
+<p class="note">@L["A titkok nem olvashatók vissza. Új értékkel cserélhetők vagy kifejezetten törölhetők."]</p>
+<PaymentCatalogEditor Settings="Settings"/>
+@code{
+ private AdminSettings? original;private ProviderInfo[] providers=[];
+ private Dictionary<string,string> environments=new(),clients=new(),secrets=new(),webhookIds=new(),webhookSecrets=new();private Dictionary<string,bool> enabled=new(),clear=new(),clearWebhook=new();
+ private bool Supported(string id)=>id=="dummy"||Session.IsNative&&id is "paypal" or "stripe";
+ protected override void OnParametersSet(){if(ReferenceEquals(original,Settings))return;original=Settings;providers=Settings.Providers;environments=providers.ToDictionary(p=>p.Id,p=>p.Environment);clients=providers.ToDictionary(p=>p.Id,p=>p.ClientId);enabled=providers.ToDictionary(p=>p.Id,p=>p.Enabled);secrets=providers.ToDictionary(p=>p.Id,_=>"");clear=providers.ToDictionary(p=>p.Id,_=>false);webhookIds=providers.ToDictionary(p=>p.Id,p=>p.WebhookId);webhookSecrets=providers.ToDictionary(p=>p.Id,_=>"");clearWebhook=providers.ToDictionary(p=>p.Id,_=>false);}
+ private Task Save()=>Session.CommandAsync(DemoOperation.SaveSettings,settings:Settings with{Providers=providers.Select(p=>p with{Enabled=Supported(p.Id)&&enabled[p.Id],Environment=environments[p.Id],ClientId=clients[p.Id].Trim(),WebhookId=webhookIds[p.Id].Trim()}).ToArray()},providerCredentials:providers.Where(p=>p.Id!="dummy"&&(secrets[p.Id].Length>0||clear[p.Id]||webhookSecrets[p.Id].Length>0||clearWebhook[p.Id])).Select(p=>new ProviderCredentialUpdate(p.Id,secrets[p.Id],clear[p.Id],webhookSecrets[p.Id],clearWebhook[p.Id])).ToArray(),reason:"Fizetési provider konfiguráció");
 }

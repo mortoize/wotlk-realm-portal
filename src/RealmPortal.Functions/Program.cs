@@ -16,7 +16,8 @@ var host = new HostBuilder().ConfigureAppConfiguration(config => { if(Environmen
             var options=new NativeOptions();context.Configuration.GetSection("Native").Bind(options);
             var data=new PortalDataOptions();context.Configuration.GetSection("PortalData").Bind(data);if(migrationOnly)data.ApplyMigrations=true;data.Validate(options);
             IPortalDocumentStore store=data.Provider=="MySql"?new MySqlPortalDocumentStore(options,data):new JsonPortalDocumentStore(options);
-            services.AddSingleton(store);services.AddSingleton<IPortalBackend>(new NativeBackend(options,store:store));
+            var paymentOptions=new RealmPortal.Native.Payments.PaymentOptions();context.Configuration.GetSection("Payments").Bind(paymentOptions);
+            services.AddSingleton(store);services.AddSingleton<IPortalBackend>(new NativeBackend(options,store:store,payments:data.Provider=="MySql"?new RealmPortal.Native.Payments.MySqlPaymentRepository(data):null,gateways:new RealmPortal.Native.Payments.PaymentGatewayFactory(new HttpClient(new SocketsHttpHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(40)}),paymentOptions:paymentOptions));
         }
         else if(mode.Equals("Dummy",StringComparison.OrdinalIgnoreCase))services.AddSingleton<IPortalBackend,DummyEngine>();
         else throw new InvalidOperationException("Unknown portal backend mode.");

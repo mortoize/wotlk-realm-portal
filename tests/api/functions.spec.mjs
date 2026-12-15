@@ -59,7 +59,7 @@ test('service key, player/admin boundary and public armory projection', async ({
   expect(player).not.toHaveProperty('admin'); expect(player.characters.map(c => c.accountId)).toEqual(['101', '101', '101']);
   expect((await cmd(request, 'SaveSettings', { settings: {} })).status()).toBe(403);
   const armory = await (await request.get(`${url}/armory`, { headers })).json();
-  expect(Object.keys(armory.rows[0]).sort()).toEqual(['achievementPoints','averageItemLevel','classKey','faction','guild','honorableKills','id','level','name','online','race','realmId','spec']);
+  expect(Object.keys(armory.rows[0]).sort()).toEqual(['achievementPoints','averageItemLevel','classKey','faction','guild','honorableKills','id','isBot','level','name','online','race','realmId','spec']);
 });
 
 test('top-up is exact, idempotent and rejects a conflicting retry', async ({ request }) => {

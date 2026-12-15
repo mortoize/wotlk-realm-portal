@@ -83,3 +83,13 @@ Yellow
 Achievement Points
 Item Level
 Requires Level
+Faction
+Level
+Spec
+Equipment
+Professions
+Achievements
+Race Change
+Faction Change
+Character Transfer
+Account Merge

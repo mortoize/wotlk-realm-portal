@@ -63,6 +63,10 @@ elif action=='cleanup':
    if journal.exists():
     for receipt in json.loads(journal.read_text()).get('receipts',{}).values():
      if receipt['actorId']==str(account_id) and receipt.get('nativeJobId'):jobs.add(receipt['nativeJobId'])
+  actor_key=cfg.get('Native',{}).get('AuthDomainId','wotlk')+':'+str(account_id)
+  actor_sql="'"+actor_key.replace("'","''")+"'"
+  if cfg.get('PortalData',{}).get('Provider')=='MySql':
+   rows('START TRANSACTION; DELETE e FROM realmportal.portal_payment_events e JOIN realmportal.portal_payments p ON p.Id=e.PaymentId WHERE p.ActorKey='+actor_sql+'; DELETE FROM realmportal.portal_ledger WHERE ActorKey='+actor_sql+'; DELETE FROM realmportal.portal_payments WHERE ActorKey='+actor_sql+'; DELETE FROM realmportal.portal_wallets WHERE Id='+actor_sql+'; COMMIT;')
   for job in jobs:
    assert re.fullmatch(r'portal-[A-F0-9]{40}',job);soap('ff cancel --request-id '+job+' --format json')
   for char in rows('SELECT name FROM acore_characters_0.characters WHERE account='+str(account_id)+';'):
@@ -115,8 +119,11 @@ else:
    time.sleep(.25)
   char=rows("SELECT guid,name,level,at_login FROM acore_characters_0.characters WHERE account="+str(account_id)+" AND name='"+char_name+"';");assert len(char)==1,reply;print(json.dumps(char[0]));raise SystemExit(0)
  elif action=='charfacts':
-  guid=int(data['guid']);char=rows('SELECT guid,name,account,level,at_login,map,position_x,position_y,position_z FROM acore_characters_0.characters WHERE guid='+str(guid)+';');assert len(char)==1 and int(char[0]['account'])==account_id
-  char[0]['homebind']=rows('SELECT mapId,posX,posY,posZ FROM acore_characters_0.character_homebind WHERE guid='+str(guid)+';');print(json.dumps(char[0]));raise SystemExit(0)
+  guid=int(data['guid']);char=rows('SELECT guid,name,account,level,at_login,health,playerFlags,online,map,position_x,position_y,position_z FROM acore_characters_0.characters WHERE guid='+str(guid)+';');assert len(char)==1 and int(char[0]['account'])==account_id
+  char[0]['corpses']=rows('SELECT COUNT(*) n FROM acore_characters_0.corpse WHERE guid='+str(guid)+';')[0]['n'];char[0]['homebind']=rows('SELECT mapId,posX,posY,posZ FROM acore_characters_0.character_homebind WHERE guid='+str(guid)+';');print(json.dumps(char[0]));raise SystemExit(0)
+ elif action=='deadclone':
+  guid=int(data['guid']);target=rows('SELECT account,online,name FROM acore_characters_0.characters WHERE guid='+str(guid)+';')[0];assert int(target['account'])==account_id and target['online']=='0' and re.fullmatch(r'Rpt[a-z]{9}',target['name'])
+  rows('UPDATE acore_characters_0.characters SET health=0,playerFlags=playerFlags|16,at_login=at_login & ~16 WHERE guid='+str(guid)+' AND account='+str(account_id)+' AND online=0; INSERT INTO acore_characters_0.corpse(guid,itemCache,corpseType,time) VALUES('+str(guid)+",'',1,UNIX_TIMESTAMP()) ON DUPLICATE KEY UPDATE corpseType=1;")
  elif action=='removehome':
   guid=int(data['guid']);assert rows('SELECT account FROM acore_characters_0.characters WHERE guid='+str(guid)+';')[0]['account']==str(account_id)
   rows('DELETE FROM acore_characters_0.character_homebind WHERE guid='+str(guid)+';')

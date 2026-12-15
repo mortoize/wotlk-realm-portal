@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+﻿import {test,expect} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {randomBytes} from 'node:crypto';
@@ -54,7 +54,7 @@ test('NativeAdditionalPoliciesAndEncryptedProviderCredentialsPersistPrivately',(
 test('NativeRealmGmCannotEditGlobalSettingsOrActOutsideItsRealm',()=>{
  control({action:'gm',name,realm:1});const token=access(),snapshot=bootstrap(token);expect(snapshot.admin.canManageSettings).toBe(false);expect(snapshot.admin.settings.realms.map(r=>r.id)).toEqual(['1']);expect(call('GET','/characters?realm=1&q=4',undefined,token).body[0].id).toBe('4');
  expect(command(token,{operation:'SaveSettings',settings:snapshot.admin.settings}).status).toBe(403);
- for(const action of ['kick','revive'])expect(quote(token,action).status).toBe(400);
+ for(const action of ['kick','revive'])expect(quote(token,action).status).toBe(409);
  expect(call('POST','/quotes',{kind:'admin-character',realmId:'2',characterId:character.guid,adminAction:{action:'rename',reason:'Cross-realm rejection'}},token).status).toBe(403);
  control({action:'gm',name,realm:1,enabled:false});expect(command(token,{operation:'CharacterAction'}).status).toBe(401);
 });
@@ -114,6 +114,7 @@ test('NativeAdminUiOffersScopedSettingsPreviewAndOperationHistory',async({page})
  await page.setViewportSize({width:1440,height:1000});await login(page);await page.goto('/admin/characters');await expect(page.locator('.portal[data-ready=true]')).toBeVisible();
  const search=page.getByRole('combobox',{name:/Karakter keresése/});await search.fill(character.name);await page.getByRole('option').filter({hasText:character.name}).click();
  await page.getByLabel('Adminisztrátori indok').fill('UI preview only; no native change');await page.getByRole('button',{name:'Művelet ellenőrzése',exact:true}).click();await expect(page.getByRole('button',{name:'Művelet végrehajtása',exact:true})).toBeVisible();
+ await page.getByRole('combobox',{name:'Művelet',exact:true}).selectOption('kick');await expect(page.getByRole('button',{name:'Művelet ellenőrzése',exact:true})).toBeDisabled();await expect(page.getByRole('status').filter({hasText:'Ehhez a művelethez a karakternek a világban kell lennie.'})).toBeVisible();await page.getByRole('combobox',{name:'Művelet',exact:true}).selectOption('revive');await expect(page.getByRole('button',{name:'Művelet ellenőrzése',exact:true})).toBeDisabled();await page.getByRole('combobox',{name:'Művelet',exact:true}).selectOption('unstuck');await page.getByRole('button',{name:'Művelet ellenőrzése',exact:true}).click();
  await page.screenshot({path:'artifacts/admin-character-preview.png',fullPage:true});
  for(const width of [320,390]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);}
  await page.screenshot({path:'artifacts/admin-character-preview-mobile.png',fullPage:true});await page.getByRole('button',{name:'Menü',exact:true}).click();await expect(page.getByRole('navigation',{name:'Admin navigáció'})).toBeVisible();await page.getByRole('button',{name:'Menü',exact:true}).click();await page.getByRole('combobox',{name:'Realm',exact:true}).selectOption('2');await expect(page.locator('.character-target')).toHaveCount(0);await expect(page.locator('.preview')).toHaveCount(0);await expect(page.getByRole('button',{name:'Művelet ellenőrzése',exact:true})).toBeDisabled();await page.getByRole('combobox',{name:'Realm',exact:true}).selectOption('1');await page.setViewportSize({width:1440,height:1000});
@@ -161,4 +162,28 @@ test('NativeAdminJournalSurvivesFunctionsRestart',async({page})=>{
  await expect.poll(()=>{try{return call('GET','/runtime').status;}catch{return 0;}},{timeout:60000}).toBe(200);
  await page.getByRole('combobox',{name:/Karakter keresése/}).fill(character.name+'x');await expect(page.getByRole('alert')).toHaveText('A munkamenet lejárt. Jelentkezz be újra.');await expect(page.locator('.error-boundary')).toHaveCount(0);await page.getByRole('button',{name:'Belépés',exact:true}).click();await expect(page).toHaveURL(/\/admin\/login/);await expect(page.locator('[name=password]')).toBeVisible();
  const after=bootstrap(access()).admin;expect(after.settings).toEqual(before.settings);expect(after.operations).toEqual(before.operations);expect(after.audit).toEqual(before.audit);
+});
+
+test('NativeCharacterAutocompleteIsCaseInsensitiveForNamesAndAccounts',()=>{
+ const token=access();for(const q of [character.name.toLowerCase(),character.name.toUpperCase(),name.toLowerCase(),name.toUpperCase()]){const r=call('GET','/characters?realm=1&q='+q,undefined,token);expect(r.status).toBe(200);expect(r.body.map(c=>c.id)).toContain(character.guid);}
+});
+test('NativeArmoryBotPolicyIncludesSearchRankingCountsAndDirectDetail',()=>{
+ const token=access(),initial=bootstrap(token).admin.settings;control({action:'bot',name});
+ try{for(const visible of [true,false]){const settings=bootstrap(token).admin.settings;expect(command(token,{operation:'SaveSettings',settings:{...settings,policies:{...settings.policies,showArmoryBots:visible}},reason:'Bot visibility regression fixture'}).status).toBe(200);for(const sort of ['name','ilvl']){const result=call('GET','/armory?realm=1&search='+character.name+'&sort='+sort);expect(result.status).toBe(200);expect(result.body.total).toBe(visible?1:0);if(visible)expect(result.body.rows[0]).toMatchObject({id:character.guid,isBot:true});}expect(call('GET','/armory/1/'+character.guid).status).toBe(visible?200:404);}}
+ finally{control({action:'bot',name,enabled:false});const settings=bootstrap(token).admin.settings;expect(command(token,{operation:'SaveSettings',settings:{...initial,revision:settings.revision},reason:'Restore bot policy fixture'}).status).toBe(200);}
+});
+test('NativePlayerUnstuckChecksOwnershipRevisionCooldownAndResurrectsDeadClone',async()=>{
+ const target=control({action:'clone',name}),token=access();const before=bootstrap(token).characters.find(c=>c.id===target.guid);control({action:'deadclone',name,guid:target.guid});
+ const stale=command(token,{operation:'Unstuck',characterId:target.guid,expectedRevision:before.revision});expect(stale.status).toBe(409);
+ const snapshot=bootstrap(token),dead=snapshot.characters.find(c=>c.id===target.guid);expect(dead).toMatchObject({online:false,isDead:true,resurrectionPending:false});expect(control({action:'charfacts',name,guid:target.guid}).corpses).toBe('1');
+ const request={requestId:crypto.randomUUID(),realmId:'1',operation:'Unstuck',characterId:target.guid,expectedRevision:dead.revision};const done=call('POST','/commands',request,token);expect(done.status).toBe(200);expect(call('POST','/commands',request,token).status).toBe(200);
+ await expect.poll(()=>Number(control({action:'charfacts',name,guid:target.guid}).at_login)&16).toBe(16);expect(control({action:'charfacts',name,guid:target.guid}).corpses).toBe('0');
+ const after=bootstrap(token);expect(after.wallet).toEqual(snapshot.wallet);const changed=after.characters.find(c=>c.id===target.guid);expect(changed.resurrectionPending).toBe(true);expect(Date.parse(changed.unstuckAvailableAt)).toBeGreaterThan(Date.now());expect(command(token,{operation:'Unstuck',characterId:target.guid,expectedRevision:changed.revision}).status).toBe(409);expect(command(token,{operation:'Unstuck',characterId:'4'}).status).toBe(404);
+});
+test('NativeDummyPaymentCreditsExactlyOnceAndCurrencyIsAdminSelectable',async({page})=>{
+ const token=access(),initial=bootstrap(token).admin.settings;
+ try{const settings={...initial,payments:{currency:'HUF',packages:[{id:'test-huf',name:'Test HUF pack',shards:'25',amount:'1500',enabled:false}]},providers:initial.providers.map(p=>p.id==='dummy'?{...p,enabled:true}:p)};expect(command(token,{operation:'SaveSettings',settings,reason:'Payment regression fixture'}).status).toBe(200);
+ const r={requestId:crypto.randomUUID(),providerId:'dummy',shards:'9007199254740993'};const a=call('POST','/payments/start',r,token);expect(a.status).toBe(200);expect(a.body).toMatchObject({providerId:'dummy',currency:'HUF',status:'completed',isTest:true,shards:r.shards});expect(call('POST','/payments/start',r,token).body.id).toBe(a.body.id);expect(call('POST','/payments/start',{...r,shards:'11'},token).status).toBe(409);const catalog=call('GET','/payments',undefined,token);expect(catalog.status).toBe(200);expect(catalog.body.wallet.total).toBe(r.shards);expect(catalog.body.ledger).toHaveLength(1);expect(JSON.stringify(catalog.body)).not.toMatch(/secret|merchant|connectionString/i);
+ expect((await page.request.post('/payments/webhook/stripe',{data:'{}'})).status()).toBe(400);expect((await page.request.post('/payments/webhook/unknown',{data:'{}'})).status()).toBe(404);await page.goto('/login');await page.locator('[name=account]').fill(name);await page.locator('[name=password]').fill(password);await page.locator('form[action="/auth/login"] button').click();await page.goto('/wallet');await expect.poll(async()=> (await page.locator('.summary-grid strong').first().innerText()).replace(/[^0-9]/g,'')).toBe('9007199254740993');await expect(page.getByRole('button',{name:'SHARD hozzáadása',exact:true})).toBeVisible();await page.screenshot({path:'artifacts/native-wallet-followup.png',fullPage:true});
+ }finally{const current=bootstrap(token).admin.settings;expect(command(token,{operation:'SaveSettings',settings:{...initial,revision:current.revision},reason:'Restore payment fixture'}).status).toBe(200);}
 });

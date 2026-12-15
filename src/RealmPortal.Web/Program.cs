@@ -29,6 +29,7 @@ if (builder.Configuration["Backend:Mode"] != "Http") throw new InvalidOperationE
 var backendUrl = new Uri((builder.Configuration["Backend:BaseUrl"] ?? "http://localhost:17811/api/").TrimEnd('/') + "/", UriKind.Absolute);
 if (backendUrl.Scheme is not ("http" or "https")) throw new InvalidOperationException("Backend:BaseUrl must be HTTP(S).");
 builder.Services.AddHttpClient<IPortalBackend, HttpPortalBackend>(client => { client.BaseAddress = backendUrl; client.Timeout = TimeSpan.FromSeconds(60); });
+builder.Services.AddScoped<IPortalPayments>(sp=>(IPortalPayments)sp.GetRequiredService<IPortalBackend>());
 builder.Services.AddSingleton<LocalMedia>();
 builder.Services.AddSingleton<TranslationCatalog>();
 builder.Services.AddScoped<UiText>();
@@ -55,6 +56,7 @@ app.MapGet("/health/ready", async (IPortalBackend backend, HttpContext context) 
     catch (Exception e) when (e is HttpRequestException or TaskCanceledException or DemoException) { return Results.Json(new { status = "unavailable", backend = "Functions" }, statusCode: 503); }
 }).AllowAnonymous();
 app.MapPortalAuthentication();
+app.MapPaymentWebhooks();
 app.MapGet("/media/status", (LocalMedia media) => Results.Ok(new { ready = media.Ready, profile = "3.3.5a" }));
 app.MapMethods("/media/client/{**path}", ["GET", "HEAD"], (string? path, HttpRequest request, LocalMedia media) => { var file = media.Find(path); if (request.Query.ContainsKey("exists")) return file is null ? Results.NoContent() : (IResult)Results.Ok(); return file is null ? Results.NotFound() : (IResult)Results.File(file, "application/octet-stream", enableRangeProcessing: true); });
 app.MapStaticAssets(); app.MapRazorComponents<App>().AddInteractiveServerRenderMode();

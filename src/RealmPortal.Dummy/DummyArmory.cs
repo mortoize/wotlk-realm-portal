@@ -13,7 +13,7 @@ public sealed partial class DummyEngine
         var race = Array.IndexOf(RaceIds, RaceFor(c, index));
         return new(c.Id, c.Name, c.RealmId, c.ClassKey, Races[race], new[] { 1, 3, 4, 7, 11 }.Contains(RaceIds[race]) ? "Alliance" : "Horde", c.Level, c.Spec,
             index % 4 == 0 ? "" : new[] { "Dalaran Fellowship", "Northern Lights", "Family Raiders" }[index % 3],
-            c.Level == 80 ? 200 + index % 60 : c.Level * 2, 400 + index * 137, index * 117, c.Online);
+            c.Level == 80 ? 200 + index % 60 : c.Level * 2, 400 + index * 137, index * 117, c.Online,c.IsBot);
     }
     public Task<ArmoryPage> GetArmoryAsync(ArmoryQuery query, CancellationToken token = default)
     {
@@ -23,7 +23,7 @@ public sealed partial class DummyEngine
             if (query.Page < 1 || !new[] { 10, 25, 50 }.Contains(query.PageSize) || query.MinLevel < 1 || query.MaxLevel > 80 || query.MinLevel > query.MaxLevel || query.Search.Length > 80)
                 throw new DemoException("Érvénytelen Armory-szűrés.");
             if (query.Sort is not ("name" or "level" or "ilvl" or "achievements" or "honor")) throw new DemoException("Érvénytelen rendezés.");
-            var all = characters.Select(Project).Where(h => (query.Realm == "all" || h.RealmId == query.Realm) && (query.Class == "all" || h.ClassKey == query.Class) &&
+            var all = characters.Select(Project).Where(h => (settings.Policies?.ShowArmoryBots==true||!h.IsBot) && (query.Realm == "all" || h.RealmId == query.Realm) && (query.Class == "all" || h.ClassKey == query.Class) &&
                 (query.Faction == "all" || h.Faction == query.Faction) && h.Level >= query.MinLevel && h.Level <= query.MaxLevel &&
                 (h.Name + " " + h.Guild + " " + h.Race + " " + CatalogRules.Classes[h.ClassKey]).Contains(query.Search.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
             Func<ArmoryHero, object> key = query.Sort switch { "level" => h => h.Level, "ilvl" => h => h.AverageItemLevel, "achievements" => h => h.AchievementPoints ?? 0, "honor" => h => h.HonorableKills, _ => h => h.Name };
@@ -36,7 +36,7 @@ public sealed partial class DummyEngine
     {
         token.ThrowIfCancellationRequested(); lock (gate)
         {
-            var c = characters.FirstOrDefault(c => c.Id == id && c.RealmId == realm); if (c is null) return Task.FromResult<ArmoryCharacter?>(null);
+            var c = characters.FirstOrDefault(c => c.Id == id && c.RealmId == realm); if (c is null||c.IsBot&&settings.Policies?.ShowArmoryBots!=true) return Task.FromResult<ArmoryCharacter?>(null);
             var hero = Project(c); var index = ProjectionIndices[c.Id]; var classId = c.ClassKey == "druid" ? 11 : Array.IndexOf(CatalogRules.Classes.Keys.ToArray(), c.ClassKey) + 1;
             var gear = ArmoryItems.Equipment(c.ClassKey);
             return Task.FromResult<ArmoryCharacter?>(new(hero, new(RaceIds[Array.IndexOf(Races, hero.Race)], index % 2, classId, 0, 0, 0, 0, 0), gear,

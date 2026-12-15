@@ -25,8 +25,9 @@ public sealed class NativePortalState
         this.store = store ?? new RealmPortal.Native.Persistence.JsonPortalDocumentStore(options);
         key = string.IsNullOrEmpty(options.SecretsKey) ? null : Convert.FromHexString(options.SecretsKey);
     }
-    public Task<NativePortalDocument> Read(CancellationToken token = default) => store.ReadAsync(false, token);
-    public Task<NativePortalDocument> ReadConfiguration(CancellationToken token = default) => store.ReadAsync(true, token);
+    public async Task<NativePortalDocument> Read(CancellationToken token = default) => Normalize(await store.ReadAsync(false, token));
+    public async Task<NativePortalDocument> ReadConfiguration(CancellationToken token = default) => Normalize(await store.ReadAsync(true, token));
+    private static NativePortalDocument Normalize(NativePortalDocument value) { value.Settings=value.Settings with { Prices=ServicePricing.Complete(value.Settings.Prices), Services=ServicePricing.CompleteServices(value.Settings.Services) }; return value; }
     public Task Update(Action<NativePortalDocument> change, CancellationToken token = default) => store.UpdateAsync(change, token);
     internal static NativePortalDocument Defaults(NativeOptions o)=>new(){Settings=new(
         o.Realms.Select(r=>new RealmSettings(r.Id.ToString(),"",r.SoapHost.Length>0?r.SoapHost:r.Host,r.SoapPort,r.Enabled,r.SoapUsername,r.SoapPassword.Length>0)).ToArray(),

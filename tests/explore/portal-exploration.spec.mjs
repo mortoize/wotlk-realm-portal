@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 const catalogs=Object.fromEntries(await Promise.all(['hu','en','de','es','ru'].map(async code=>[code,JSON.parse(await readFile(`src/RealmPortal.Web/Localization/${code}.json`,'utf8')).text])));
-const sections=[['services','Szolgáltatások'],['pricing','Árazás'],['commerce','Store, Trade és szakmák'],['payments','Fizetési módok'],['realms','Realmek'],['rewards','Napi jutalom'],['appearance','Arculat'],['accounts','Fiókok és support'],['operations','Műveleti napló'],['characters','Karakterkezelés']];
+const sections=[['services','Szolgáltatások'],['pricing','Árazás'],['commerce','Store, Trade és szakmák'],['payments','Fizetési módok'],['armory','Armory'],['realms','Realmek'],['rewards','Napi jutalom'],['appearance','Arculat'],['accounts','Fiókok és support'],['operations','Műveleti napló'],['characters','Karakterkezelés']];
 
 test('ExploreAdminMenuHistoryFormsAndPublicGameTerminology',async({page},info)=>{
  const errors=[],serverErrors=[];

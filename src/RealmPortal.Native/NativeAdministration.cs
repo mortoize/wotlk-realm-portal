@@ -78,6 +78,7 @@ public sealed partial class NativeBackend
             if(action.Action=="ff")
             {
                 var f=request.FastForward??throw new DemoException("FastForward-profil szükséges.");
+                CharacterActionRules.Validate("ff",character,f.Mode);
                 if(f.Mode!="apply"||f.ClassKey!=character.ClassKey||f.Level<character.Level||character.IsBot)throw new DemoException("A FastForward-profil nem alkalmazható erre a karakterre.");
                 var reply=await Soap(realm,NativeAdminCommands.FastForward(target,f,true,"preview-validation"),token);using var json=FastForwardReply(reply);
                 var plan=json.RootElement;
@@ -89,8 +90,7 @@ public sealed partial class NativeBackend
             else
             {
                 NativeAdminCommands.Action(action.Action,target,action.Level,action.Action=="unstuck"&&character.Homebind is null?Capital(character.Capital):null);
-                if(action.Action is "rename" or "customize" or "race" or "faction" or "unstuck" && character.Online)throw new DemoException("Ehhez a művelethez a karakternek ki kell lépnie a világból.");
-                if(action.Action is "kick" or "revive"&&!character.Online)throw new DemoException("Ehhez a művelethez a karakternek a világban kell lennie.");
+                CharacterActionRules.Validate(action.Action,character);
                 description=ActionName(action.Action);details.Add(action.Action=="level"?$"{character.Level} → {action.Level}":action.Action=="unstuck"?character.Homebind??character.Capital:"A következő belépéskor választható ki a módosítás.");
             }
             details.Add($"{character.Name} · {character.Level} · {CatalogRules.Classes[character.ClassKey]}");
@@ -112,13 +112,13 @@ public sealed partial class NativeBackend
     private static void Amount(string value){if(value is null||value.Length is <1 or >60||value.Any(c=>c<'0'||c>'9')||!BigInteger.TryParse(value,out _))throw new DemoException("Nem negatív egész SHARD-érték szükséges.");}
     private void ValidateSettings(AdminSettings settings)
     {
-        AdminPolicyRules.Validate(settings.Policies);
+        AdminPolicyRules.Validate(settings.Policies);PaymentRules.Validate(settings.Payments);
         if(settings.Realms is null||settings.Prices is null||settings.Services is null||settings.Providers is null||settings.Realms.Any(r=>r is null)||settings.Providers.Any(p=>p is null)||settings.Realms.Length!=options.Realms.Length||settings.Realms.Select(r=>r.Id).Distinct().Count()!=settings.Realms.Length||settings.PortalTitle is null||settings.PortalTitle.Trim().Length is <1 or >100||settings.PortalTitle.Any(char.IsControl)||settings.Theme is not ("dalaran" or "icecrown" or "chronicle")||settings.ClaimExpiry is not ("server-day" or "accumulate")||settings.ListingHours is not (24 or 48 or 72)||settings.ThemeManifest is null||settings.ThemeManifest.Length>8192)throw new DemoException("Érvénytelen portálbeállítás.");
         foreach(var realm in settings.Realms){var configured=Realm(realm.Id)??throw new DemoException("A realm nincs előkészítve.");SoapEndpoint(configured,realm);if(string.IsNullOrWhiteSpace(realm.Name)||realm.Name.Length>80||realm.Username is null||realm.Username.Length>17||realm.Name.Any(char.IsControl))throw new DemoException("Érvénytelen realmbeállítás.");}
         foreach(var value in settings.Prices.Values)Amount(value);Amount(settings.TradeFee);
-        if(settings.Prices.Count!=7||settings.Services.Count!=7||settings.Prices.Keys.Except(new[]{"ff","rename","customize","dm","pb","recipeUnit","professionBase"}).Any()||settings.Services.Keys.Except(new[]{"ff","recipes","profession","rename","customize","dm","pb"}).Any())throw new DemoException("Ismeretlen szolgáltatás.");
-        if(settings.Providers.Length!=9||settings.Providers.Select(p=>p.Id).Distinct().Count()!=9||settings.Providers.Any(p=>!new[]{"dummy","paypal","stripe","mollie","barion","simplepay","revolut","viva","adyen"}.Contains(p.Id)||p.Id!="dummy"&&p.Enabled))throw new DemoException("Ez a fizetési megoldás még nem aktiválható.");
-        if(settings.Providers.Any(p=>p.Environment is not ("sandbox" or "live")||p.ClientId is null||p.ClientId.Length>256||p.ClientId.Any(char.IsControl)))throw new DemoException("Érvénytelen providerbeállítás.");
+        ServicePricing.Validate(settings.Prices,settings.Services);
+        if(settings.Providers.Length!=9||settings.Providers.Select(p=>p.Id).Distinct().Count()!=9||settings.Providers.Any(p=>!new[]{"dummy","paypal","stripe","mollie","barion","simplepay","revolut","viva","adyen"}.Contains(p.Id)||p.Id is not ("dummy" or "paypal" or "stripe")&&p.Enabled))throw new DemoException("Ez a fizetési megoldás még nem aktiválható.");
+        if(settings.Providers.Any(p=>p.Environment is not ("sandbox" or "live")||p.ClientId is null||p.ClientId.Length>256||p.ClientId.Any(char.IsControl)||p.WebhookId is null||p.WebhookId.Length>128||p.WebhookId.Any(char.IsControl)))throw new DemoException("Érvénytelen providerbeállítás.");
     }
     public async Task<CommandResult> ExecuteAsync(PortalActor actor,CommandRequest request,CancellationToken token=default)
     {
@@ -129,6 +129,7 @@ public sealed partial class NativeBackend
     private async Task<CommandResult> ExecuteCore(PortalActor actor,CommandRequest request,CancellationToken token)
     {
         actor=await GetSessionAsync(actor,token);if(!options.EnableAdminActions)throw NotConnected();
+        if(request.Operation==DemoOperation.Unstuck)return await PlayerUnstuck(actor,request,token);
         if(!actor.IsAdmin)throw new DemoException("Adminjog szükséges.",403);
         NativeAdminCommands.RequestKey(request.RequestId);var scope=await AdminRealms(actor,token);var global=await GlobalAdmin(actor,token);
         var state=await portalState.Read(token);var key=actor.AccountId+":"+request.RequestId;var hash=NativeRequestFingerprint.Hash(request);
@@ -162,13 +163,19 @@ public sealed partial class NativeBackend
             await portalState.Update(doc=>
             {
                 if(doc.Receipts.TryGetValue(key,out var duplicate)){if(duplicate.Hash!=hash)throw new DemoException("Eltérő ismételt kérés.",409);return;}
-                if(settings is not null){if(settings.Revision!=doc.Settings.Revision)throw new DemoException("Másik admin módosította a beállításokat. Frissítsd az oldalt.",409);doc.Settings=settings with{Revision=settings.Revision+1,PortalTitle=settings.PortalTitle.Trim()};}
+                if(settings is not null){if(settings.Revision!=doc.Settings.Revision)throw new DemoException("Másik admin módosította a beállításokat. Frissítsd az oldalt.",409);doc.Settings=settings with{Prices=ServicePricing.Complete(settings.Prices),Services=ServicePricing.CompleteServices(settings.Services),Revision=settings.Revision+1,PortalTitle=settings.PortalTitle.Trim()};}
                 foreach(var credential in request.Credentials??[]){if(Realm(credential.RealmId) is null||credential.Password is null||credential.Password.Length is <1 or >16)throw new DemoException("Érvénytelen realmhitelesítés.");doc.Secrets[credential.RealmId]=portalState.Protect(credential.Password);}
                 foreach(var credential in request.ProviderCredentials??[])
                 {
-                    if(credential is null||!doc.Settings.Providers.Any(p=>p.Id==credential.ProviderId&&p.Id!="dummy")||credential.Secret is null||credential.Secret.Length>4096||credential.Clear&&credential.Secret.Length>0)throw new DemoException("Érvénytelen providerhitelesítés.");
+                    if(credential is null||!doc.Settings.Providers.Any(p=>p.Id==credential.ProviderId&&p.Id!="dummy")||credential.Secret is null||credential.Secret.Length>4096||credential.Clear&&credential.Secret.Length>0||credential.WebhookSecret is null||credential.WebhookSecret.Length>4096||credential.ClearWebhook&&credential.WebhookSecret.Length>0)throw new DemoException("Érvénytelen providerhitelesítés.");
                     var secretKey="provider:"+credential.ProviderId;
                     if(credential.Clear)doc.Secrets.Remove(secretKey);else if(credential.Secret.Length>0)doc.Secrets[secretKey]=portalState.Protect(credential.Secret);
+                    var webhookKey="webhook:"+credential.ProviderId;if(credential.ClearWebhook)doc.Secrets.Remove(webhookKey);else if(credential.WebhookSecret.Length>0)doc.Secrets[webhookKey]=portalState.Protect(credential.WebhookSecret);
+                }
+                foreach(var provider in doc.Settings.Providers.Where(p=>p.Enabled&&p.Id!="dummy"))
+                {
+                    if(!doc.Secrets.ContainsKey("provider:"+provider.Id)||provider.Id=="paypal"&&(string.IsNullOrEmpty(provider.ClientId)||string.IsNullOrEmpty(provider.WebhookId))||provider.Id=="stripe"&&!doc.Secrets.ContainsKey("webhook:"+provider.Id))throw new DemoException("Az engedélyezéshez provider- és webhookhitelesítés szükséges.");
+                    if(provider.Id=="stripe"){var value=portalState.Unprotect(doc.Secrets["provider:stripe"]);var prefix=provider.Environment=="live"?"_live_":"_test_";if(!(value.StartsWith("sk"+prefix,StringComparison.Ordinal)||value.StartsWith("rk"+prefix,StringComparison.Ordinal))||!portalState.Unprotect(doc.Secrets["webhook:stripe"]).StartsWith("whsec_",StringComparison.Ordinal))throw new DemoException("A Stripe kulcs nem egyezik a kiválasztott környezettel.");}
                 }
                 if(request.Operation==DemoOperation.ActivateTheme)doc.Settings=doc.Settings with{ThemeManifest=request.Value!,Revision=doc.Settings.Revision+1};
                 doc.Audit.Add(new("global",new(actor.Name,request.Operation.ToString(),request.Operation==DemoOperation.SaveSupportNote?request.Value!:request.Reason??"Portálbeállítás",message,time.GetUtcNow())));
@@ -185,18 +192,21 @@ public sealed partial class NativeBackend
             state=await portalState.Read(token);if(state.Receipts.TryGetValue(key,out previous)){if(previous.Hash!=hash)throw new DemoException("Eltérő ismételt kérés.",409);return new(previous.Message,await GetSnapshotAsync(actor,token));}
             var action=preview.Quote.Request.AdminAction!;var current=preview.Character is null?null:await AdminCharacter(actor,preview.Quote.RealmId,preview.Character.Id,token);
             if(current is not null&&current.Revision!=preview.Character!.Revision)throw new DemoException("A célkarakter állapota megváltozott. Készíts új előnézetet.",409);
+            CharacterActionRules.Validate(action.Action,current,preview.Quote.Request.FastForward?.Mode);
             var jobId=action.Action=="ff"?"portal-"+Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(actor.AccountId+":"+request.RequestId)))[..40]:null;
             var command=action.Action=="ff"?NativeAdminCommands.FastForward(current?.Name??preview.TargetAccount,preview.Quote.Request.FastForward!,false,jobId!):NativeAdminCommands.Action(action.Action,current!.Name,action.Level,action.Action=="unstuck"&&current.Homebind is null?Capital(current.Capital):null);
             var receipt=new NativeReceipt(actor.AccountId,request.RequestId,hash,preview.Quote.RealmId,current?.Id,preview.Quote.Name,action.Reason,"unknown","A művelet eredménye ellenőrzést igényel; ne indítsd új azonosítóval.",time.GetUtcNow(),jobId);
             await portalState.Update(doc=>doc.Receipts[key]=receipt,token);
             previews.TryRemove(preview.Quote.Id,out _);
+            var moved=false;
             try
             {
-                var response=await Soap(realmTarget,command,token);var status="accepted";var message="A realm elfogadta a műveletet.";
+                var response=await Soap(realmTarget,command,token);if(action.Action=="unstuck")moved=true;var status="accepted";var message="A realm elfogadta a műveletet.";
+                if(action.Action=="unstuck"&&current is {IsDead:true,ResurrectionPending:false}){await Soap(realmTarget,NativeAdminCommands.Action("revive",current.Name),token);message="A karakter visszakerült a célhelyre. A feltámasztás a következő belépéskor teljesül.";}
                 if(action.Action=="ff"){using var json=FastForwardReply(response);status=json.RootElement.TryGetProperty("status",out var nativeState)?nativeState.GetString()??"queued":"queued";message=status is "completed" or "complete"?"A FastForward művelet befejeződött.":"A FastForward kérés rögzítve. Az állapot a műveleti naplóban követhető.";}
                 receipt=receipt with{Status=status,Message=message};
             }
-            catch(DemoException e)when(e.StatusCode<500){receipt=receipt with{Status="failed",Message=e.Message};}
+            catch(DemoException e)when(e.StatusCode<500){receipt=receipt with{Status=moved?"partial":"failed",Message=moved?"A teleportálás sikerült, a feltámasztást ellenőrizni kell.":e.Message};}
             catch(Exception e)when(e is HttpRequestException or TaskCanceledException or JsonException or System.Xml.XmlException or DemoException){/* Preserve uncertain outcome; never resend an unsafe command. */}
             await portalState.Update(doc=>{doc.Receipts[key]=receipt;doc.Audit.Add(new(receipt.RealmId,new(actor.Name,receipt.Action,receipt.Reason,receipt.Message,time.GetUtcNow())));},CancellationToken.None);
             return new(receipt.Message,await GetSnapshotAsync(actor,token));
