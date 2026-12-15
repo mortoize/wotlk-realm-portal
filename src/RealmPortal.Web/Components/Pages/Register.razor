@@ -5,7 +5,7 @@
 @inject PortalRuntimeState Runtime
 @inject NavigationManager Nav
 <PageTitle>@L["WotLK account regisztráció"] · RealmPortal</PageTitle>
-<section class="login"><h1>@L["WotLK account regisztráció"]</h1>
+<section class="login">@if(Nav.Uri.Contains("pending=1")){<p class="notice" role="status">@L["A regisztráció megerősítésre vár. Ellenőrizd az e-mail-címedet."]</p>}<h1>@L["WotLK account regisztráció"]</h1>
 @if(Runtime.Runtime?.RegistrationEnabled==true)
 {
  <p class="note">@L["Ez a fiók a játékban és a portálon is használható. Nem kap GM-jogot."]</p>
@@ -13,8 +13,8 @@
  <label>@L["Accountnév · 1–17 angol betű, szám vagy aláhúzás"]<input name="account" autocomplete="username" pattern="[A-Za-z0-9_]{1,17}" maxlength="17" required/></label>
  <label>@L["Jelszó · 8–16 ASCII karakter"]<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="16" required/></label>
  <label>@L["Jelszó újra"]<input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="16" required/></label>
- <label>@L["E-mail-cím · nem kötelező"]<input name="email" type="email" autocomplete="email" maxlength="255"/></label>
- <p class="note">@L["A WotLK jelszava nem különbözteti meg a kis- és nagybetűt. Megerősítő e-mailt ebben a körben nem küldünk."]</p>
+ <label>@L[Runtime.Runtime?.EmailRequired==true?"E-mail-cím · kötelező":"E-mail-cím · nem kötelező"]<input name="email" type="email" autocomplete="email" maxlength="255" required="@(Runtime.Runtime?.EmailRequired==true)"/></label>
+ <p class="note">@L["A WotLK jelszava nem különbözteti meg a kis- és nagybetűt. Kötelező e-mail-ellenőrzés esetén a fiók a megerősítés után készül el."]</p>
  @if(Nav.Uri.Contains("error=")){<p role="alert">@L[ErrorText]</p>}
  <button class="primary" type="submit">@L["WotLK account létrehozása"]</button>
  </form>

@@ -580,6 +580,25 @@ namespace RealmPortal.Native.Persistence.Migrations
 
                     b.ToTable("portal_wallets", (string)null);
                 });
+
+            modelBuilder.Entity("RealmPortal.Native.Security.SecurityDocumentRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("portal_security", (string)null);
+                });
 #pragma warning restore 612, 618
         }
     }

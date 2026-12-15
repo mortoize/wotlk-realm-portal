@@ -1,0 +1,28 @@
+@page "/account/email"
+@page "/forgot-password"
+@attribute [AllowAnonymous]
+@layout PublicLayout
+@inject IPortalSecurity Security
+@inject Microsoft.JSInterop.IJSRuntime JS
+@inject NavigationManager Nav
+@implements IAsyncDisposable
+<PageTitle>@L["Account helyreállítása"] · RealmPortal</PageTitle>
+<section class="login security-page"><h1>@L["Account helyreállítása"]</h1>
+@if(message.Length>0){<p role="@(error?"alert":"status")" class="notice">@L.Text(message)</p>}
+@if(!initialized){<p role="status">@L["A hivatkozás ellenőrzése"]</p>}
+else if(!done)
+{
+ <EditForm Model="this" OnSubmit="Submit" FormName="email-action"><fieldset class="fields" disabled="@(busy||!RendererInfo.IsInteractive)">
+ @if(string.IsNullOrEmpty(Token)){<p>@L["Ellenőrzött e-mail-cím esetén elküldjük a jelszó-visszaállítás lépéseit."]</p><label>@L["WotLK account"]<input @bind="account" autocomplete="username" maxlength="17" required/></label>}
+ else if(kind=="password"){<p>@L["Az új jelszó a játékban és a portálon is érvényes lesz. A TOTP-védelem megmarad."]</p><label>@L["Új jelszó"]<input @bind="password" type="password" autocomplete="new-password" minlength="8" maxlength="16" required/></label><label>@L["Jelszó újra"]<input @bind="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="16" required/></label><label>@L["TOTP-kód, ha be van állítva"]<input @bind="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"/></label>}
+ else{<p>@L["Erősítsd meg az e-mail-címedet a folytatáshoz."]</p>}
+ <button class="primary" type="submit" disabled="@(!string.IsNullOrEmpty(Token)&&kind.Length==0)">@L[string.IsNullOrEmpty(Token)?"Helyreállító levél kérése":kind=="password"?"Jelszó megváltoztatása":"E-mail-cím megerősítése"]</button></fieldset></EditForm>
+}
+<p><a href="/login" data-enhance-nav="false">@L["Vissza a belépéshez"]</a></p></section>
+@code{
+ private string? Token;private EmailLinkInterop? interop;private bool initialized;
+ private string account="",password="",confirm="",code="",kind="",message="";private bool busy,error,done;
+ protected override async Task OnAfterRenderAsync(bool firstRender){if(!firstRender)return;interop=new(JS);try{Token=await interop.ReadTokenAsync();if(!string.IsNullOrEmpty(Token))kind=(await Security.PublicEmailAsync(new("inspect",Token:Token))).Message;else if(!new Uri(Nav.Uri).AbsolutePath.Equals("/forgot-password",StringComparison.Ordinal)){message="Az ellenőrző hivatkozás érvénytelen vagy lejárt.";error=true;done=true;}}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException or Microsoft.JSInterop.JSException){message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";error=true;done=true;}finally{initialized=true;StateHasChanged();}}
+ public async ValueTask DisposeAsync(){if(interop is not null)await interop.DisposeAsync();}
+ private async Task Submit(){if(busy)return;busy=true;error=false;try{var r=await Security.PublicEmailAsync(new(string.IsNullOrEmpty(Token)?"forgot-password":kind=="password"?"reset-password":"confirm",account,Token??"",password,confirm,L.Language,code));message=r.Message;done=true;password="";confirm="";code="";}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}finally{busy=false;}}
+}

@@ -5,6 +5,7 @@ namespace RealmPortal.Native.Persistence;
 
 public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) : DbContext(options)
 {
+    public DbSet<RealmPortal.Native.Security.SecurityDocumentRow> SecurityDocuments => Set<RealmPortal.Native.Security.SecurityDocumentRow>();
     public DbSet<PortalConfigurationRow> Configurations => Set<PortalConfigurationRow>();
     public DbSet<PortalRealmRow> Realms => Set<PortalRealmRow>();
     public DbSet<PortalPriceRow> Prices => Set<PortalPriceRow>();
@@ -23,6 +24,7 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.UseCollation("utf8mb4_bin");
+        model.Entity<RealmPortal.Native.Security.SecurityDocumentRow>(b=>{b.ToTable("portal_security");b.HasKey(x=>x.Id);b.Property(x=>x.Id).HasMaxLength(64);b.Property(x=>x.Revision).IsConcurrencyToken();b.Property(x=>x.Ciphertext).HasColumnType("longtext");});
         model.Entity<PortalConfigurationRow>(b =>
         {
             b.ToTable("portal_configuration"); b.HasKey(x => x.Id); b.Property(x => x.Version).IsConcurrencyToken();

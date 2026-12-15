@@ -1,0 +1,14 @@
+<section class="security-enrollment" aria-labelledby="totp-pairing-title">
+ <h2 id="totp-pairing-title">@L["Authenticator párosítása"]</h2>
+ <p>@L["Olvasd be a QR-kódot az alkalmazásban, vagy másold be a kézi kulcsot."]</p>
+ <div class="enrollment-grid"><div class="totp-qr" role="img" aria-label="@L["TOTP párosítási QR-kód"]">@((MarkupString)Enrollment.QrSvg)</div>
+ <div class="fields"><label>@L["Kézi párosítási kulcs"]<input value="@Enrollment.Secret" readonly autocomplete="off" spellcheck="false" class="secret-value"/></label><p class="note">@L["Ez a kulcs a játékbeli belépést is védi. Ne oszd meg másokkal."]</p><p>@L["Érvényesség vége"]: @Enrollment.ExpiresAt.ToLocalTime().ToString("t")</p></div></div>
+ <EditForm Model="this" OnSubmit="Confirm" FormName="confirm-totp"><fieldset disabled="@(Busy||!RendererInfo.IsInteractive)" class="fields"><label>@L["Az alkalmazás hatjegyű kódja"]<input @bind="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required/></label><button class="primary" type="submit">@L["TOTP aktiválása"]</button></fieldset></EditForm>
+</section>
+@code {
+ [Parameter,EditorRequired]public TotpEnrollment Enrollment{get;set;}=default!;
+ [Parameter]public bool Busy{get;set;}
+ [Parameter]public EventCallback<string> OnConfirm{get;set;}
+ private string code="";
+ private Task Confirm()=>Busy?Task.CompletedTask:OnConfirm.InvokeAsync(code);
+}

@@ -16,6 +16,7 @@ COPY src/RealmPortal.Web/RealmPortal.Web.csproj src/RealmPortal.Web/
 RUN --mount=type=cache,target=/root/.nuget/packages dotnet restore src/RealmPortal.Web/RealmPortal.Web.csproj
 COPY src/RealmPortal.Contracts/ src/RealmPortal.Contracts/
 COPY src/RealmPortal.Web/ src/RealmPortal.Web/
+COPY deploy/sql/portal-security-grants.example.sql deploy/sql/
 COPY --from=client /assets/src/RealmPortal.Web/wwwroot/js/ src/RealmPortal.Web/wwwroot/js/
 RUN --mount=type=cache,target=/root/.nuget/packages dotnet publish src/RealmPortal.Web/RealmPortal.Web.csproj -c Release --no-restore -o /app/web /p:UseAppHost=false
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime
@@ -28,5 +29,5 @@ EXPOSE 8080
 ARG SOURCE_REVISION=development
 LABEL org.opencontainers.image.revision=$SOURCE_REVISION
 LABEL org.opencontainers.image.source="https://github.com/mortoize/wotlk-realm-portal"
-HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=5 CMD ["dotnet","RealmPortal.Web.dll","--healthcheck","http://localhost:8080/health/ready"]
+HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=5 CMD ["dotnet","RealmPortal.Web.dll","--healthcheck","http://localhost:8080/health"]
 ENTRYPOINT ["dotnet","RealmPortal.Web.dll"]

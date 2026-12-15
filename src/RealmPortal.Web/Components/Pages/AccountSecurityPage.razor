@@ -1,0 +1,41 @@
+@page "/account/security"
+@page "/admin/security"
+@attribute [Authorize(Policy="PortalSecurity")]
+@layout PublicLayout
+@inject IPortalSecurity Security
+@inject AuthenticationStateProvider Authentication
+@inject NavigationManager Nav
+@using RealmPortal.Web.Components.Security
+<PageTitle>@L["Fiókbiztonság"] · RealmPortal</PageTitle>
+<div class="security-page"><PageHeading Title="@L["Fiókbiztonság"]" Description="@L["Ugyanazt a jelszót és TOTP-védelmet használod a játékban és a portálon."]"/>
+@if(message.Length>0){<p class="notice @(error?"alert-error":"")" role="@(error?"alert":"status")">@L.Text(message)</p>}
+@if(forbidden){<p role="alert">@L["Ehhez adminjog szükséges."]</p>}
+else if(codes is{Length:>0}){<RecoveryCodesPanel Codes="codes" LoginUrl="@(actor?.IsAdmin==true?"/admin/login":"/login")"/>}
+else if(enrollment is not null){<TotpEnrollmentPanel Enrollment="enrollment" OnConfirm="Confirm" Busy="busy"/>}
+else if(status is null){<p role="status">@L["A biztonsági beállítások betöltése"]</p><button @onclick="Load" disabled="@busy">@L["Újrapróbálás"]</button>}
+else
+{
+ @if(status.EnrollmentOnly){<p class="notice">@L["A folytatáshoz állítsd be a TOTP-védelmet. Addig más accountművelet nem végezhető."]</p>}
+ <section class="security-status"><h2>@L["TOTP-védelem"]</h2><dl class="security-facts"><div><dt>@L["Állapot"]</dt><dd>@L[status.TotpEnabled?"Bekapcsolva":"Nincs bekapcsolva"]</dd></div><div><dt>@L["Szabály"]</dt><dd>@L[status.TotpRequired?"Kötelező":"Választható"]</dd></div><div><dt>@L["Felhasználható recovery kódok"]</dt><dd>@status.RecoveryCodesRemaining</dd></div></dl>
+ <p class="note">@L["Használhatsz Google vagy Microsoft Authenticatort, illetve más szabványos TOTP-alkalmazást."]</p></section>
+ @if(actor?.SessionToken is null){<p class="notice">@L["Bemutató biztonsági jelszó: DemoPass123! A mintaaccountok nem valódi WotLK accountok."]</p>}
+ <EditForm Model="this" OnSubmit="Begin" FormName="account-security"><fieldset class="fields security-proof" disabled="@(busy||!RendererInfo.IsInteractive)"><h2>@L["Hozzáférés megerősítése"]</h2><label>@L["Jelenlegi WotLK-jelszó"]<input @bind="password" type="password" autocomplete="current-password" maxlength="16" required/></label>
+ @if(status.TotpEnabled&&!status.EnrollmentOnly){<label>@L["Jelenlegi TOTP-kód"]<input @bind="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"/></label><details><summary>@L["Recovery kód használata"]</summary><label>@L["Egyszer használatos recovery kód"]<input @bind="recovery" autocomplete="off" spellcheck="false" maxlength="20"/></label></details>}
+ <div class="actions"><button class="primary" type="submit">@L[status.TotpEnabled?"Authenticator cseréje":"TOTP beállítása"]</button>
+ @if(status.TotpEnabled&&!status.EnrollmentOnly){<button type="button" @onclick="Regenerate">@L["Új recovery kódok"]</button>@if(!status.TotpRequired){<button type="button" @onclick="Disable">@L["TOTP kikapcsolása"]</button>}}</div>
+ @if(!status.EnrollmentOnly){<hr/><h2>@L["E-mail-cím"]</h2><p>@(status.Email.Length>0?status.Email:L["Nincs megadva"]) · @L[status.EmailVerified?"Ellenőrzött":"Nincs ellenőrizve"]</p>
+ <label>@L["Új e-mail-cím"]<input @bind="email" type="email" autocomplete="email" maxlength="255"/></label><div class="actions"><button type="button" @onclick="ChangeEmail">@L["Címcsere megerősítése"]</button><button type="button" @onclick="VerifyEmail" disabled="@(status.Email.Length==0||status.EmailVerified)">@L["Ellenőrző levél kérése"]</button></div>}
+ </fieldset></EditForm>
+ @if(status.CanManageAccounts&&actor is not null){<AdminTotpReset Actor="actor"/>}
+ @if(!status.EnrollmentOnly){<p><a href="@(actor?.IsAdmin==true?"/admin":"/account")">@L["Vissza az áttekintéshez"]</a></p>}
+}
+</div>
+@code{
+ private PortalActor? actor;private AccountSecurity? status;private TotpEnrollment? enrollment;private string[]? codes;
+ private string password="",code="",recovery="",email="",message="";private bool busy,error,forbidden;
+ protected override async Task OnInitializedAsync(){var auth=await Authentication.GetAuthenticationStateAsync();actor=SecurityIdentity.From(auth.User);forbidden=new Uri(Nav.Uri).AbsolutePath.StartsWith("/admin",StringComparison.Ordinal)&&!actor.IsAdmin;if(!forbidden)await Load();}
+ private async Task Load(){if(actor is null||busy)return;busy=true;try{status=await Security.GetSecurityAsync(actor);error=false;}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}finally{busy=false;}}
+ private async Task Execute(SecurityAction action,string nextCode="")
+ {if(actor is null||busy)return;busy=true;error=false;try{var r=await Security.SecurityAsync(actor,new(action,password,nextCode.Length>0?nextCode:code,enrollment?.ChallengeId??"",email,RecoveryCode:recovery,Language:L.Language));message=r.Message;status=r.Status??status;enrollment=r.Enrollment;codes=r.RecoveryCodes;password="";code="";recovery="";}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}finally{busy=false;}}
+ private Task Begin()=>Execute(SecurityAction.BeginTotp);private Task Confirm(string value)=>Execute(SecurityAction.ConfirmTotp,value);private Task Regenerate()=>Execute(SecurityAction.RegenerateRecovery);private Task Disable()=>Execute(SecurityAction.DisableTotp);private Task VerifyEmail()=>Execute(SecurityAction.VerifyEmail);private Task ChangeEmail()=>Execute(SecurityAction.ChangeEmail);
+}

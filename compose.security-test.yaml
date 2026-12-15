@@ -1,0 +1,5 @@
+# Local browser checks; no game stack or native account is modified.
+services:
+  functions:
+    ports:
+      - "127.0.0.1:17841:8080"

@@ -1,0 +1,13 @@
+<section class="mail-templates"><h2>@L["Levélsablonok"]</h2><div class="fields-pair"><label>@L["Nyelv"]<select @bind="language">@foreach(var l in L.Languages){<option value="@l.Code">@L.LanguageName(l)</option>}</select></label><label>@L["Levél típusa"]<select @bind="kind">@foreach(var k in Kinds){<option value="@k">@L[Name(k)]</option>}</select></label></div>
+@if(Current is {} current){<div class="fields"><label>@L["Tárgy"]<input value="@current.Subject" @onchange='e=>Change(current with{Subject=e.Value?.ToString()??""})' maxlength="200"/></label><label>@L["Levél szövege"]<textarea value="@current.Text" @onchange='e=>Change(current with{Text=e.Value?.ToString()??""})' rows="7" maxlength="12000"></textarea></label><p class="note">@L["Használható változók: {server}, {link}. A HTML-változatot biztonságosan ebből készítjük."]</p><div class="actions"><button class="primary" @onclick="()=>OnSave.InvokeAsync(templates)" disabled="@Busy">@L["Sablonok mentése"]</button><button @onclick="Preview" disabled="@Busy">@L["Előnézet"]</button></div></div>}
+</section>
+@code{
+ [Parameter]public IReadOnlyList<MailTemplate> Templates{get;set;}=[];[Parameter]public bool Busy{get;set;}[Parameter]public EventCallback<MailTemplate[]> OnSave{get;set;}[Parameter]public EventCallback<MailAction> OnPreview{get;set;}
+ private MailTemplate[] templates=[];private IReadOnlyList<MailTemplate>? previous;private string language="hu",kind="verify-email";
+ private static string[] Kinds=["verify-email","reset-password","email-changed","password-changed","totp-changed","test"];
+ private MailTemplate? Current=>templates.FirstOrDefault(x=>x.Kind==kind&&x.Language==language);
+ protected override void OnParametersSet(){if(!ReferenceEquals(previous,Templates)){templates=Templates.ToArray();previous=Templates;}}
+ private Task Preview()=>OnPreview.InvokeAsync(new MailAction("preview",Language:language,Kind:kind));
+ private void Change(MailTemplate value)=>templates=templates.Select(x=>x.Kind==value.Kind&&x.Language==value.Language?value:x).ToArray();
+ private static string Name(string kind)=>kind switch{"verify-email"=>"E-mail-cím ellenőrzése","reset-password"=>"Jelszó-visszaállítás","email-changed"=>"E-mail-cím módosítva","password-changed"=>"Jelszó megváltozott","totp-changed"=>"TOTP-védelem megváltozott",_=>"Tesztlevél"};
+}

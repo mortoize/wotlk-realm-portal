@@ -8,11 +8,14 @@ services:
       BackendServiceKey: ${BACKEND_SERVICE_KEY:-local-ui-skeleton-only}
       Payments__PublicBaseUrl: ${PORTAL_PUBLIC_BASE_URL:-http://localhost:17810}
       Portal__Mode: ${PORTAL_MODE:-Dummy}
+      Security__StatePath: /home/site/portal-security
       PortalData__Provider: ${PORTAL_DATA_PROVIDER:-MySql}
       PortalData__ConnectionString: ${PORTAL_DATA_CONNECTION_STRING:-}
       PortalData__ServerVersion: ${PORTAL_DATA_SERVER_VERSION:-8.4.0}
       PortalData__ApplyMigrations: ${PORTAL_DATA_APPLY_MIGRATIONS:-false}
       PortalData__LegacyJsonPath: ${PORTAL_DATA_LEGACY_JSON_PATH:-}
+    volumes:
+      - functions-security:/home/site/portal-security
     expose:
       - "8080"
     restart: unless-stopped
@@ -38,3 +41,4 @@ services:
     restart: unless-stopped
 volumes:
   web-keys:
+  functions-security:

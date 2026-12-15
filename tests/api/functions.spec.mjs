@@ -16,7 +16,7 @@ test('Functions owns dummy login identities and rejects invalid credentials',asy
  const login=async(data,h=headers)=>request.post(`${url}/auth/demo-login`,{headers:h,data});
  for(const [account,area,id,isAdmin] of [['TESTACCOUNT','player','101',false],['FAMILYTEST','player','102',false],['SERVERADMIN','admin','9001',true]]){
   const response=await login({account,area,code:'123456'});expect(response.status()).toBe(200);
-  expect(await response.json()).toEqual({account:{authDomainId:'family-auth',accountId:id,name:account,isAdmin}});
+  expect(await response.json()).toEqual({account:{authDomainId:'family-auth',accountId:id,name:account,isAdmin,securityOnly:false}});
  }
  for(const data of [{account:'TESTACCOUNT',area:'player',code:'wrong'},{account:'TESTACCOUNT',area:'admin',code:'123456'},{account:'SERVERADMIN',area:'player',code:'123456'},{account:'TESTACCOUNT',area:'unknown',code:'123456'},{}])expect((await login(data)).status()).toBe(401);
  expect((await login({account:'TESTACCOUNT',area:'player',code:'123456'},{})).status()).toBe(401);
@@ -55,7 +55,7 @@ test('support notes are admin-only and retained once in the Functions audit',asy
 test('service key, player/admin boundary and public armory projection', async ({ request }) => {
   expect((await request.get(`${url}/bootstrap`)).status()).toBe(401);
   const player = await (await request.get(`${url}/bootstrap`, { headers })).json();
-  expect(player.account).toEqual({ authDomainId: 'family-auth', accountId: '101', name: 'TESTACCOUNT', isAdmin: false });
+  expect(player.account).toEqual({ authDomainId: 'family-auth', accountId: '101', name: 'TESTACCOUNT', isAdmin: false, securityOnly: false });
   expect(player).not.toHaveProperty('admin'); expect(player.characters.map(c => c.accountId)).toEqual(['101', '101', '101']);
   expect((await cmd(request, 'SaveSettings', { settings: {} })).status()).toBe(403);
   const armory = await (await request.get(`${url}/armory`, { headers })).json();

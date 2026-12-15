@@ -1,0 +1,9 @@
+<div class="oauth-guide"><h3>@L["Postafiók engedélyezése"]</h3>
+@if(Settings.Provider=="microsoft365"||Settings.Authentication.StartsWith("microsoft-",StringComparison.Ordinal))
+{
+ <p>@L["Regisztrálj saját alkalmazást a Microsoft Entra felületen. Az engedélyt a választott küldő postafiókra korlátozd."]</p><p>@L["API-jogosultság"]: @(Settings.Provider=="microsoft365"?"Mail.Send":Settings.Authentication=="microsoft-app"?"SMTP.SendAsApp":"SMTP.Send")</p><a href="https://learn.microsoft.com/en-us/graph/api/user-sendmail?view=graph-rest-1.0" target="_blank" rel="noopener noreferrer">@L["Microsoft beállítási útmutató"]</a>
+}
+else{<p>@L["A Google Cloud projektben engedélyezd a Gmail API-t és hozz létre Web application OAuth klienst. Engedélyezd az offline hozzáférést."]</p><p>@L["Google Testing állapotban a tartós engedély is lejárhat; éles használathoz ellenőrizd a projekt publikálási állapotát."]</p><a href="https://developers.google.com/workspace/gmail/api/auth/web-server" target="_blank" rel="noopener noreferrer">@L["Google beállítási útmutató"]</a>}
+@if(Settings.Authentication is not ("client-credentials" or "microsoft-app")){<label>@L["Engedélyezett visszatérési cím"]<input readonly value="@(Settings.PublicBaseUrl.TrimEnd('/')+"/mail/oauth/callback")"/></label>}
+<p class="note">@L["Az OAuth csak a levélküldő postafiókot engedélyezi. Nem változtatja meg a WotLK-belépést."]</p></div>
+@code{[Parameter,EditorRequired]public MailSettings Settings{get;set;}=new();}

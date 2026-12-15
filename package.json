@@ -12,7 +12,8 @@
     "pretest": "npm run check:locales && npm run build:client",
     "explore": "playwright test --config playwright.explore.config.mjs",
     "explore:ui": "playwright test --config playwright.explore.config.mjs --ui",
-    "explore:report": "playwright show-report artifacts/exploration/report"
+    "explore:report": "playwright show-report artifacts/exploration/report",
+    "test:security": "playwright test --config playwright.security.config.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

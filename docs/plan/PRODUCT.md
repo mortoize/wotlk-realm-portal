@@ -54,3 +54,6 @@ A preview.html a régi, közös menüs vázlat. A második körben a player-prev
 ## Open Decisions
 
 További payment providerek kiválasztása; tarifák és árfolyamok; szervernap időzónája és a késve érkező belépési bizonyíték kezelése; végleges terméknév. A claim alaplejárata eldőlt: szervernap vége. Az architektúrában jelölt további részletek döntésjavaslatok.
+
+
+2026-12-15: A közös TOTP, recovery, levélküldés és védett telepítés megvalósítása külön feature ágon készült. A korábbi prototípus-leírás történeti anyag; a működő Native/Dummy határokat, konfigurációt és core-korlátokat a [SECURITY-SETUP](../SECURITY-SETUP.md) dokumentum rögzíti. A kapcsolódó UI-kiterjesztés: [SECURITY-SETUP-UI](SECURITY-SETUP-UI.md).

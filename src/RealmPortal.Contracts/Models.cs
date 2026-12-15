@@ -2,17 +2,17 @@ using System.Text.Json.Serialization;
 namespace RealmPortal.Contracts;
 
 /// <summary>Trusted Web caller identity; it represents the same WotLK account.</summary>
-public sealed record PortalActor(string AuthDomainId, string AccountId, string Name, bool IsAdmin, [property: JsonIgnore] string? SessionToken = null);
+public sealed record PortalActor(string AuthDomainId, string AccountId, string Name, bool IsAdmin, [property: JsonIgnore] string? SessionToken = null, bool SecurityOnly=false);
 /// <summary>Version-one login contract. Password and TOTP are used only by the explicit Native backend.</summary>
-public sealed record DemoLoginRequest(string Account, string Code, string Area, string? Password = null, string? ClientAddress = null);
+public sealed record DemoLoginRequest(string Account, string Code, string Area, string? Password = null, string? ClientAddress = null, string RecoveryCode="");
 /// <summary>Identity verified by Functions; the Web owns the resulting session cookie.</summary>
 public sealed record DemoLoginResponse(PortalActor Account, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SessionToken = null);
 /// <summary>Capabilities and public realm identities for the selected backend mode.</summary>
-public sealed record PortalRuntime(string Mode, bool NativeConnections, bool RegistrationEnabled, RealmInfo[] Realms, bool AchievementsAvailable = true, [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PortalTitle = null, bool AdministrationEnabled = false, string Theme = "dalaran");
+public sealed record PortalRuntime(string Mode, bool NativeConnections, bool RegistrationEnabled, RealmInfo[] Realms, bool AchievementsAvailable = true, [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PortalTitle = null, bool AdministrationEnabled = false, string Theme = "dalaran", bool EmailRequired=false, bool SetupRequired=false);
 /// <summary>Creates a native WotLK account; no roles or account identifier can be supplied.</summary>
-public sealed record RegistrationRequest(string Account, string Password, string ConfirmPassword, string? Email = null, string? ClientAddress = null);
+public sealed record RegistrationRequest(string Account, string Password, string ConfirmPassword, string? Email = null, string? ClientAddress = null, string Language="hu");
 /// <summary>Registration acknowledgement without credentials or automatic login.</summary>
-public sealed record RegistrationResult(string Account, string Message);
+public sealed record RegistrationResult(string Account, string Message, bool PendingEmail=false);
 /// <summary>Public service status without realm hosts, credentials or account data.</summary>
 public sealed record PortalStatus(string Service, string Mode, bool NativeConnections, RealmInfo[] Realms, DateTimeOffset CheckedAt);
 /// <summary>Admin realm targets; a probe never saves configuration.</summary>

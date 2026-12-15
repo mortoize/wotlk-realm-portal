@@ -1,0 +1,10 @@
+<section class="recovery-codes" aria-labelledby="recovery-title"><h2 id="recovery-title">@L["Mentsd el a recovery kódokat"]</h2><p>@L["Mindegyik kód egyszer használható, a jelszavaddal együtt. Ezt a listát később nem mutatjuk meg újra."]</p>
+<ul class="recovery-code-list">@foreach(var code in Codes){<li @key="code"><code>@(code)</code></li>}</ul>
+<label class="check"><input type="checkbox" @bind="saved"/>@L["A recovery kódokat biztonságos helyre mentettem."]</label>
+@if(saved){<p><a class="button primary" href="@LoginUrl" data-enhance-nav="false">@L["Új belépés friss TOTP-kóddal"]</a></p>}
+</section>
+@code{
+ [Parameter,EditorRequired]public IReadOnlyList<string> Codes{get;set;}=[];
+ [Parameter]public string LoginUrl{get;set;}="/login";
+ private bool saved;
+}

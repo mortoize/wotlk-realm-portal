@@ -44,6 +44,10 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:17810
           FUNCTIONS_URL: http://127.0.0.1:17811/api/v1
+      - run: npm run test:security
+        env:
+          BASE_URL: http://127.0.0.1:17810
+          FUNCTIONS_URL: http://127.0.0.1:17811/api/v1
       - name: Container diagnostics
         if: always()
         run: |

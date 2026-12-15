@@ -273,3 +273,49 @@
 .armory-column-filters select{padding-inline:8px}
 
 .talent-readout{position:sticky;top:8px;z-index:3;min-height:144px;padding:12px;background:var(--rp-bg);border-block:1px solid var(--rp-line);margin-top:16px}.talent-readout .talent-inspect{margin:0;padding:0;border:0}.talent-readout :is(h3,p){overflow-wrap:anywhere}.talent-readout h3{margin-bottom:8px}.talent-readout p{margin-block:4px}.portal .talent-node{scroll-margin-block:180px 24px}
+/* Account security and guided installation extend the existing Dalaran controls. */
+.security-page{max-width:860px;margin-inline:auto}
+.security-page>section,.security-proof,.mail-administration>section,.mail-administration>form{margin-block:24px;padding-block:8px 24px;border-bottom:1px solid var(--rp-line,#d8d0e0)}
+.security-page h2,.mail-administration h2,.setup-content h2{margin-block:24px 12px}
+.security-facts{display:flex;flex-wrap:wrap;gap:20px 40px;margin-block:20px}
+.security-facts dt{color:var(--rp-muted,#675c72);font-size:.875rem}
+.security-facts dd{margin:6px 0 0;font-weight:600}
+.security-proof{max-width:620px}
+.enrollment-grid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:center;margin-block:24px}
+.totp-qr{background:#fff;padding:12px;border:1px solid #d8d0e0;border-radius:8px;width:220px;height:220px}
+.totp-qr svg{display:block;width:100%;height:100%}
+.secret-value{font-family:ui-monospace,monospace;letter-spacing:.04em}
+.recovery-code-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;list-style:none;padding:20px 0;margin:0;max-width:600px}
+.recovery-code-list li{padding:10px 12px;background:var(--rp-surface,#fff);border:1px solid var(--rp-line,#d8d0e0);border-radius:7px;overflow-wrap:anywhere;user-select:all}
+.recovery-code-list code{font-size:.95rem;font-variant-numeric:tabular-nums}
+.mail-administration{max-width:900px}
+.mail-administration form{max-width:760px}
+.mail-administration textarea{width:100%;min-height:180px;resize:vertical}
+.oauth-guide{padding:16px;background:var(--rp-soft,#ece5f3);border:1px solid var(--rp-line,#d8d0e0);border-radius:8px}
+.oauth-guide p{max-width:68ch}
+.mail-preview,.setup-command{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;padding:16px;border:1px solid var(--rp-line,#d8d0e0);border-radius:7px;background:var(--rp-surface,#fff);font:inherit}
+.setup-command{font-family:ui-monospace,monospace;font-size:.875rem;user-select:all}
+.setup-page{max-width:1120px;margin-inline:auto}
+.setup-workspace{display:grid;grid-template-columns:220px minmax(0,1fr);gap:36px;margin-block:24px}
+.setup-steps{display:flex;flex-direction:column;gap:8px;align-self:start;position:sticky;top:24px}
+.setup-steps button{text-align:start;padding:14px 16px;display:grid;gap:4px;white-space:normal}
+.setup-steps button span{font-size:.8rem;color:var(--rp-muted,#675c72)}
+.setup-steps button.is-current{background:var(--rp-soft,#ece5f3);border-color:var(--rp-accent,#654586)}
+.setup-content{min-width:0}
+.setup-owner{max-width:680px}
+.setup-checks{display:grid;gap:12px;margin-block:20px}
+.setup-check{display:grid;gap:6px;margin:0;padding:14px 16px;border:1px solid var(--rp-line,#d8d0e0);border-radius:8px}
+.setup-check[data-state="ready"]{background:var(--rp-soft,#ece5f3)}
+.setup-check span{color:var(--rp-muted,#675c72)}
+.setup-content details>summary{cursor:pointer;margin-block:12px}
+.setup-content .actions{margin-block:20px}
+@media(max-width:768px){.setup-workspace{grid-template-columns:1fr;gap:20px}.setup-steps{position:static;flex-direction:row;overflow-x:auto;padding-block:4px}.setup-steps button{min-width:145px}.enrollment-grid{grid-template-columns:1fr;gap:16px}.totp-qr{margin-inline:auto}.security-facts{gap:16px 24px}}
+@media(max-width:420px){.recovery-code-list{grid-template-columns:1fr}.setup-steps button{min-width:132px}.security-page .actions{align-items:stretch}.security-page .actions button{white-space:normal}}
+
+.portal .security-page h2,.portal .mail-administration h2,.portal .setup-content h2{margin-block:24px 12px}
+
+.security-page fieldset,.setup-page fieldset,.mail-administration fieldset{margin:0;padding:0;border:0;min-width:0}
+
+.mail-log-scroll table{min-width:880px;table-layout:auto}.mail-log-scroll th{white-space:nowrap}.mail-log-scroll td{word-break:normal;overflow-wrap:normal;vertical-align:top}.mail-log-scroll .mail-preview{min-width:220px;max-width:380px;overflow-wrap:anywhere}
+
+.portal .setup-steps button{color:var(--rp-ink);background:transparent}.portal .setup-steps button.is-current{background:var(--rp-soft);border-color:var(--rp-accent)}
