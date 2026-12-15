@@ -68,6 +68,8 @@ test('NativeBanAndTotpChangesInvalidateSessions',async({request})=>{
 });
 
 test('NativeArmoryPagesExcludeBotsAndMatchStoredEquipment',async({request})=>{
+ control({action:'gm',name,realm:-1});const admin=await token(request,{area:'admin'});const saved=await(await api.get('/bootstrap',{headers:headers(admin)})).json();const initial=saved.admin.settings;expect((await api.post('/commands',{headers:headers(admin),data:{requestId:crypto.randomUUID(),operation:'SaveSettings',settings:{...initial,policies:{...initial.policies,showArmoryBots:false}}}})).status()).toBe(200);
+ try{
  const fixture=control({action:'character'});
  const get=async(path)=>{const response=await api.get(path,{headers:headers()});expect(response.status()).toBe(200);return response.json();};
  const facts=control({action:'publicfacts'});expect((await api.get('/armory/1/'+facts.bot.guid,{headers:headers()})).status()).toBe(404);const botSearch=await get('/armory?realm=1&search='+encodeURIComponent(facts.bot.name));expect(botSearch.rows).toEqual([]);const first=await get('/armory?realm=1&page=1&pageSize=10'),second=await get('/armory?realm=1&page=2&pageSize=10');expect(first.total).toBe(facts.humans.length);expect(first.rows.map(r=>r.id)).toEqual(facts.humans.slice(0,10).map(r=>r.guid));expect(second.page).toBe(Math.min(2,first.pages));
@@ -78,6 +80,8 @@ test('NativeArmoryPagesExcludeBotsAndMatchStoredEquipment',async({request})=>{
  const equipped=detail.equipment.find(s=>s.item);expect(equipped).toBeTruthy();const item=await get('/items/'+equipped.item.id);expect(item).toMatchObject({synthetic:false,itemId:equipped.item.itemId,name:equipped.item.name,appearanceItemId:equipped.item.itemId});expect(item.itemId).toBeGreaterThan(0);
  expect((await api.get('/armory?search='+encodeURIComponent("' OR 1=1 --"),{headers:headers()})).status()).toBe(200);
  expect((await api.get('/armory?pageSize=100000',{headers:headers()})).status()).toBe(400);
+ }finally{const latest=await(await api.get('/bootstrap',{headers:headers(admin)})).json();expect((await api.post('/commands',{headers:headers(admin),data:{requestId:crypto.randomUUID(),operation:'SaveSettings',settings:{...initial,revision:latest.admin.settings.revision}}})).status()).toBe(200);control({action:'gm',name,realm:-1,enabled:false});}
+
 });
 
 test('NativeHttpsUiRegistersLogsInAndHidesUnconnectedActions',async({page,context})=>{
@@ -97,7 +101,7 @@ test('NativeGmUiSearchShowsActionsAndRendersActualCharacter',async({page})=>{
  await page.setViewportSize({width:1440,height:1000});
  control({action:'gm',name,realm:1});const fixture=control({action:'character'});
  await page.goto('/admin/login');await page.locator('[name=account]').fill(name);await page.locator('[name=password]').fill(password);await page.locator('form[action="/auth/login"] button').click();await expect(page.locator('.portal[data-ready=true]')).toBeVisible();await page.goto('/admin/characters');await expect(page.locator('.portal[data-ready=true]')).toBeVisible();
- const search=page.getByRole('combobox',{name:/Karakter keresése/});await search.fill(fixture.name);await page.getByRole('option').filter({hasText:fixture.name}).click();await expect(page.getByRole('link',{name:'Publikus Armory-karakterlap'})).toHaveAttribute('href','/armory/1/'+fixture.guid);await expect(page.getByRole('button',{name:'Művelet ellenőrzése'})).toBeDisabled();await page.screenshot({path:'artifacts/native-admin-search.png',fullPage:true});
+ const search=page.getByRole('combobox',{name:/Karakter keresése/});await search.fill(fixture.name);await page.getByRole('option').filter({hasText:fixture.name}).click();await expect(page.getByRole('link',{name:'Publikus Armory-karakterlap'})).toHaveAttribute('href','/armory/1/'+fixture.guid);if(fixture.online==='1')await expect(page.getByRole('button',{name:'Művelet ellenőrzése'})).toBeDisabled();else await expect(page.getByRole('button',{name:'Művelet ellenőrzése'})).toBeEnabled();await page.screenshot({path:'artifacts/native-admin-search.png',fullPage:true});
  await page.getByRole('link',{name:'Publikus Armory-karakterlap'}).click();await expect(page.locator('.paper-doll')).toBeVisible();await expect(page.locator('.model-preview')).toHaveAttribute('data-model-state','ready',{timeout:45000});const stats=page.getByRole('button',{name:'Stats',exact:true});await expect(page.getByRole('button',{name:'Equipment',exact:true})).toHaveAttribute('aria-pressed','true');await stats.click();await expect(stats).toHaveAttribute('aria-pressed','true');const talents=page.getByRole('button',{name:'Talents és specializációk',exact:true});await talents.click();await expect(talents).toHaveAttribute('aria-pressed','true');await expect(stats).toHaveAttribute('aria-pressed','false');await page.getByRole('button',{name:'Equipment',exact:true}).click();await expect(page.locator('.model-preview')).toHaveAttribute('data-model-state','ready',{timeout:45000});await page.mouse.move(0,0);await page.screenshot({path:'artifacts/native-character.png',fullPage:true});
  control({action:'gm',name,realm:1,enabled:false});await page.reload();await expect(page).toHaveURL(/\/armory\//);await page.goto('/admin/characters');await expect(page).toHaveURL(/\/admin\/login/);
 });

@@ -5,7 +5,7 @@
 
  <label>@L["Jóváírás módja"]<InputSelect @bind-Value="model.Mode"><option value="false">@L["Kézi claim"]</option><option value="true">@L["Automatikus"]</option></InputSelect></label>
  <label>@L["Claim lejárata"]<InputSelect @bind-Value="model.Expiry"><option value="server-day">@L["Az adott szervernap végéig"]</option><option value="accumulate">@L["Felhalmozható jogosultság"]</option></InputSelect></label>
- <label>@L["Szervernap időzónája"]<InputSelect @bind-Value="model.Zone" name="reward-time-zone">@if(!RewardTimeZones.Ids.Contains(model.Zone)){<option value="@model.Zone">@model.Zone</option>}@foreach(var zone in RewardTimeZones.Ids){<option value="@zone">@zone</option>}</InputSelect></label>@if(zoneError){<p class="validation-message" role="alert">@L["Érvényes szervernap-időzóna szükséges."]</p>}
+ <label>@L["Szervernap időzónája"]<InputSelect @bind-Value="model.Zone" name="reward-time-zone" aria-label="@L["Szervernap időzónája"]">@if(!RewardTimeZones.Ids.Contains(model.Zone)){<option value="@model.Zone">@model.Zone</option>}@foreach(var zone in RewardTimeZones.Ids){<option value="@zone">@zone</option>}</InputSelect></label>@if(zoneError){<p class="validation-message" role="alert">@L["Érvényes szervernap-időzóna szükséges."]</p>}
  <p class="note">@L["Például UTC vagy Europe/Budapest. A napváltás a kiválasztott időzónát követi."]</p>
  <label>@L["Napváltás órája"]<InputSelect @bind-Value="model.Hour" name="reward-reset-hour">@foreach(var hour in Enumerable.Range(0,24)){<option value="@hour">@($"{hour:00}:00")</option>}</InputSelect></label>
  <button class="primary" disabled="@Session.Busy">@L[Session.Busy?"Mentés…":"Napi szabály mentése"]</button>

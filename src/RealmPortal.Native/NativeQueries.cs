@@ -7,7 +7,7 @@ public sealed partial class NativeBackend
 {
     private static readonly Dictionary<int,string> Classes=new(){{1,"warrior"},{2,"paladin"},{3,"hunter"},{4,"rogue"},{5,"priest"},{6,"death-knight"},{7,"shaman"},{8,"mage"},{9,"warlock"},{11,"druid"}};
     private static readonly Dictionary<int,string> Races=new(){{1,"Human"},{2,"Orc"},{3,"Dwarf"},{4,"Night Elf"},{5,"Undead"},{6,"Tauren"},{7,"Gnome"},{8,"Troll"},{10,"Blood Elf"},{11,"Draenei"}};
-    private static readonly Dictionary<int,string> Professions=new(){{164,"blacksmith"},{165,"leatherworking"},{171,"alchemy"},{182,"herbalism"},{186,"mining"},{197,"tailoring"},{202,"engineering"},{333,"enchanting"},{393,"skinning"},{755,"jewelcrafting"},{773,"inscription"},{185,"cooking"},{356,"fishing"},{129,"first-aid"}};
+    private static readonly Dictionary<int,string> Professions=new(){{164,"blacksmith"},{165,"leatherworking"},{171,"alchemy"},{182,"herbalism"},{186,"mining"},{197,"tailoring"},{202,"engineering"},{333,"enchanting"},{393,"skinning"},{755,"jewelcrafting"},{773,"inscription"},{185,"cooking"},{356,"fishing"},{129,"firstaid"}};
     private static string Faction(int race)=>race is 1 or 3 or 4 or 7 or 11?"Alliance":"Horde";
     private NativeRealm? Realm(string id)=>options.Realms.FirstOrDefault(r=>r.Id.ToString(CultureInfo.InvariantCulture)==id);
     private static string C(NativeRealm realm)=>NativeOptions.Identifier(realm.CharacterDatabase);
@@ -59,7 +59,7 @@ public sealed partial class NativeBackend
         await using var connection=await Open(token);var learned=new HashSet<uint>();await using(var spells=new MySqlCommand($"SELECT spell FROM {C(realm)}.character_spell WHERE guid=@guid",connection)){spells.Parameters.AddWithValue("@guid",guid);await using var reader=await spells.ExecuteReaderAsync(token);while(await reader.ReadAsync(token))learned.Add(reader.GetUInt32(0));}
         await using var command=new MySqlCommand($"SELECT skill,value,`max` FROM {C(realm)}.character_skills WHERE guid=@guid",connection);command.Parameters.AddWithValue("@guid",guid);
         await using var skills=await command.ExecuteReaderAsync(token);var result=new List<ProfessionInfo>();
-        while(await skills.ReadAsync(token))if(Professions.TryGetValue(skills.GetInt32("skill"),out var key)){var recipes=(dbc.Armory.Recipes.GetValueOrDefault(skills.GetInt32("skill"))??[]).Where(learned.Contains).Select(id=>dbc.Armory.Spells[id]).OrderBy(s=>s.Name,StringComparer.Ordinal).Select(s=>new ProfessionRecipe((int)s.Id,s.Name,s.Icon)).ToArray();result.Add(new(key,CatalogRules.Professions.GetValueOrDefault(key,key),skills.GetInt32("value"),recipes.Length,key is "cooking" or "fishing" or "first-aid",skills.GetInt32("max"),recipes));}
+        while(await skills.ReadAsync(token))if(Professions.TryGetValue(skills.GetInt32("skill"),out var key)){var recipes=(dbc.Armory.Recipes.GetValueOrDefault(skills.GetInt32("skill"))??[]).Where(learned.Contains).Select(id=>dbc.Armory.Spells[id]).OrderBy(s=>s.Name,StringComparer.Ordinal).Select(s=>new ProfessionRecipe((int)s.Id,s.Name,s.Icon)).ToArray();result.Add(new(key,CatalogRules.Professions.GetValueOrDefault(key,key),skills.GetInt32("value"),recipes.Length,CatalogRules.Secondary(key),skills.GetInt32("max"),recipes));}
         return result.ToArray();
     }
     private async Task<NativeRealm[]> AdminRealms(PortalActor actor,CancellationToken token)

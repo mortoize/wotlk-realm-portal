@@ -268,4 +268,6 @@
 .talent-col-2{grid-column:3}
 .talent-col-3{grid-column:4}
 
-.armory-grid th{padding:8px 4px}.armory-column-filters td:nth-child(2){min-width:190px}.armory-column-filters td:nth-child(3){min-width:150px}.armory-column-filters td:nth-child(4){min-width:145px}.armory-column-filters td:nth-child(5){min-width:140px}.armory-column-filters td:last-child{min-width:150px}
+.armory-grid th{padding:8px 4px}.armory-column-filters td:nth-child(2){min-width:190px}.armory-column-filters td:nth-child(3){min-width:150px}.armory-column-filters td:nth-child(4){min-width:145px}.armory-column-filters td:nth-child(5){min-width:150px}.armory-column-filters td:last-child{min-width:150px}
+
+.armory-column-filters select{padding-inline:8px}

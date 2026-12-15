@@ -1,7 +1,7 @@
 @if(Professions.Length==0){<p class="empty">@L["Nincs megadott szakma."]</p>}
 else
 {
- @foreach(var category in Professions.GroupBy(p=>p.Secondary))
+ @foreach(var category in Professions.GroupBy(p=>p.Secondary).OrderBy(g=>g.Key))
  {<section class="profession-group"><h2>@L[category.Key?"Secondary Professions":"Primary Professions"]</h2>@foreach(var profession in category){<article class="profession-record" @key="profession.Key"><header><h3>@profession.Name</h3><strong>Skill @profession.Rank / @profession.MaxRank</strong></header><progress value="@profession.Rank" max="@Math.Max(1,profession.MaxRank)" aria-label="@profession.Name"></progress><p>@L.Format("{0} ismert recept",profession.KnownRecipes)</p>@if(profession.Recipes is {Length:>0} recipes){<details><summary>@L["Megtanult receptek"]</summary><ProfessionRecipes Recipes="recipes"/></details>}</article>}</section>}
 }
 @code{[Parameter,EditorRequired]public ProfessionInfo[] Professions{get;set;}=[];}

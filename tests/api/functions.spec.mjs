@@ -97,7 +97,8 @@ test('daily reward once, free recovery, unknown hold and admin reconciliation', 
   await cmd(request,'ResolveOrder',{quoteId:order.id,value:'unknown'});
   const unknown=await (await cmd(request,'ResolveOrder',{quoteId:order.id,value:'success'})).json();
   expect(unknown.snapshot.orders[0].status).toBe('unknown'); expect(unknown.snapshot.wallet.held).toBe('8');
-  expect((await cmd(request,'ResolveOrder',{quoteId:order.id,value:'failed'},admin)).status()).toBe(400);
+  expect((await cmd(request,'ResolveOrder',{quoteId:order.id,value:'invalid'},admin)).status()).toBe(400);
+  expect((await cmd(request,'ResolveOrder',{quoteId:order.id,value:'failed'},admin)).status()).toBe(200);
   expect((await cmd(request,'ResolveOrder',{quoteId:order.id,value:'failed',reason:'Dummy egyeztetés'},admin)).ok()).toBe(true);
   const end=await (await request.get(`${url}/bootstrap`,{headers})).json();expect(end.wallet).toEqual({total:'25',held:'0',available:'25'});
 });
