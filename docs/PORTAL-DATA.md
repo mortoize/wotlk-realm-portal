@@ -20,7 +20,7 @@ A normál `compose.yaml` ugyanezt a `.env.example` `PORTAL_DATA_*` változóin k
 
 ## Séma és migráció
 
-Táblák: `portal_configuration`, `portal_realms`, `portal_prices`, `portal_services`, `portal_providers`, `portal_secrets`, `portal_receipts`, `portal_audit`, `portal_packages`, `portal_payments`, `portal_wallets`, `portal_ledger`, `portal_payment_events`, valamint az EF migrációtörténete. A beállítások és nyugták külön EF entitások; nem egyetlen JSON-blob kerül SQL-be. A `PortalPolicies` értékobjektum típusos oszlopokra képeződik.
+Táblák: `portal_configuration`, `portal_realms`, `portal_prices`, `portal_services`, `portal_providers`, `portal_secrets`, `portal_receipts`, `portal_audit`, `portal_packages`, `portal_payments`, `portal_wallets`, `portal_ledger`, `portal_payment_events`, `portal_security`, `portal_profiles`, `portal_service_quotes`, `portal_service_orders`, valamint az EF migrációtörténete (összesen 18 tábla). A beállítások és nyugták külön EF entitások. A security aggregate titkosított dokumentum a saját táblájában; a lokalizált welcome értékobjektum külön nullable `WelcomeJson` oszlop. Nem egyetlen teljes portálállapot-blob kerül SQL-be. A `PortalPolicies` értékobjektum típusos oszlopokra képeződik.
 
 ```sh
 dotnet tool restore
@@ -45,7 +45,7 @@ Minden művelet saját DbContextet használ. Az írások tranzakcióban, a konfi
 
 A titkok továbbra is AES-256-GCM védelemmel tárolódnak. Az SQL-mentést és a külön privát `Native.SecretsKey` kulcsot együtt kell megőrizni. A régi JSON-providerre visszakapcsolás nem másolja vissza a későbbi SQL-írásokat; mentés/visszaállításkor az aktuális SQL-állapot az irányadó.
 
-A bootstrap legfeljebb 100 auditot/műveletet vetít ki; a külön adminnapló a teljes SQL-történetet kérdezi le 10/25/50 soros szerveroldali lapozással. Az SQL-tárolásban nincs csendes auditcsonkítás vagy 5000 nyugtás keret. A JSON-kompatibilitási mód régi nyugtakerete külön üzemeltetési korlát marad. A kereskedelmi ledger/rendelési és jutalmazási teljesítés külön későbbi funkció.
+A bootstrap legfeljebb 100 auditot/műveletet vetít ki; a külön adminnapló a teljes SQL-történetet kérdezi le 10/25/50 soros szerveroldali lapozással. Az SQL-tárolásban nincs csendes auditcsonkítás vagy 5000 nyugtás keret. A JSON-kompatibilitási mód régi nyugtakerete külön üzemeltetési korlát marad. A payment ledger és a szolgáltatásrendelések tartósak; a natív napi jutalom belépésfeldolgozása és a Store/Trade teljesítése külön későbbi funkció.
 
 ## Valódi MySQL-tesztek
 
@@ -60,3 +60,7 @@ dotnet test tests/RealmPortal.Native.Tests -c Release
 A teszt kifejezetten ellenőrzi a localhost/17831/realmportal_tests célt. Import, titkosítás, újranyitás, párhuzamos mentés, rollback, egyedi nyugta és adatbázishiba vizsgált; az EF InMemory provider nem helyettesíti a MySQL-t. A CI saját ideiglenes MySQL-szolgáltatással futtatja ezt is.
 
 A második migráció (`20261215063031_CharacterPoliciesPayments`) botláthatóságot, provider webhookmetaadatokat, pénznemet és öt payment táblát ad hozzá. Az immutable rendelés és a jóváírási ledger saját, egymástól külön entitás; a pénzügyi tranzakciók nem írják a játék adatbázisát. Részletek: [Payments](PAYMENTS.md).
+
+## Aktuális migrációk
+
+Hét migráció: InitialPortalData; CharacterPoliciesPayments; AccountSecurityAndMail; ConfigurableDailyReward; AccountProfiles; PlayerServiceOrders; WelcomePage. Az utolsó (`20261215153522_WelcomePage`) kizárólag a saját konfigurációs tábla nullable WelcomeJson oszlopa. Egyik sem módosít natív sémát. A legacy kéréslenyomatok hiányzó welcome mezővel változatlanok. Profil, security, service quote/order és welcome újranyitását izolált valódi MySQL-tesztek ellenőrzik.

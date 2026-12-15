@@ -1,0 +1,13 @@
+-- Run AFTER the matching native db-import completes, on the new environment.
+GRANT SELECT ON acore_auth.* TO 'portal_native'@'%';
+GRANT SELECT ON acore_world.* TO 'portal_native'@'%';
+GRANT SELECT ON acore_characters.* TO 'portal_native'@'%';
+GRANT SELECT ON acore_playerbots.* TO 'portal_native'@'%';
+GRANT INSERT ON acore_auth.account TO 'portal_native'@'%';
+GRANT INSERT ON acore_auth.realmcharacters TO 'portal_native'@'%';
+GRANT UPDATE (totp_secret,email,salt,verifier,session_key) ON acore_auth.account TO 'portal_native'@'%';
+-- Temporary first-human-GM bootstrap identity, not a runtime credential.
+GRANT SELECT ON acore_auth.* TO 'portal_bootstrap'@'%';
+GRANT INSERT ON acore_auth.account TO 'portal_bootstrap'@'%';
+GRANT INSERT ON acore_auth.realmcharacters TO 'portal_bootstrap'@'%';
+GRANT INSERT ON acore_auth.account_access TO 'portal_bootstrap'@'%';

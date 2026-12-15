@@ -1,6 +1,6 @@
 # Többnyelvű Armory, karakterlap és itemnézet
 
-Ez a futtatható UI skeleton folytatása. Minden account-, karakter-, gear-, stat-, ranking- és rendelésadat dummy; a játékos accountja továbbra is ugyanaz a tervezett WotLK account. Natív szerverkapcsolat nincs.
+A közös karakter-/itemfelület külön Dummy és Native adatforrást használ. Natív módban a meglévő WotLK account és valódi SQL-adatok látszanak, botok alapból rejtve; [Armory-adatforrások](ARMORY-DATA.md). Az alábbi p1/A17 és 76 karakteres példák kizárólag a szintetikus Dummy katalógusra vonatkoznak, nem a natív szerver teljes készletére.
 
 ## Kipróbálható nézetek
 
@@ -14,7 +14,7 @@ A publikus Functions-projekció nem tartalmaz accountazonosítót, goldot, banko
 
 ## Öt nyelv egyszerű JSON-fájlokkal
 
-A `src/RealmPortal.Web/Localization/` könyvtárban magyar (`hu`), angol (`en`), német (`de`), spanyol (`es`) és orosz (`ru`) katalógus található. A magyar az alapnyelv. A nyelvválasztó a publikus, játékos- és adminfelületen is elérhető; antiforgery-védett POST után sütiben marad meg, és a dokumentum `lang` attribútuma is változik.
+A `src/RealmPortal.Web/Localization/` könyvtárban magyar (`hu`), angol (`en`), német (`de`), spanyol (`es`) és orosz (`ru`) katalógus található. A magyar az alapnyelv. A nyelvválasztó a publikus, játékos- és adminfelületen is elérhető; a dropdown változásakor automatikus antiforgery-védett POST után sütiben marad meg, és a dokumentum `lang` attribútuma is változik.
 
 Új nyelv PR-ral:
 
@@ -57,6 +57,6 @@ Média nélkül a karakterlap, felszerelés, tooltip és itemadatok teljesen bö
 
 `Armory` birtokolja a lekérdezést; `ArmoryGrid` a sorokat, `ArmoryPager` a lapozást jeleníti meg. `ArmoryCharacterPage` és a saját `Characters` ugyanazt a `CharacterSheet` komponenst használja. Az `EquipmentSlot` / `ItemTooltip` / `ItemIcon` közös itemmegjelenítés, a `ModelPreview` típusos JS interop wrapperen át kapcsolódik a lokálisan bundle-ölt rendererhez.
 
-`LocalMedia` csak a kijelölt csomag indexelt `.dbc/.m2/.skin/.anim/.blp` fájljait szolgálja ki; nem tetszőleges fájlrendszeri útvonalat. A Functions csak típusos dummy karakter- és itemprojekciót ad. A két image-es határ megmarad.
+`LocalMedia` csak a kijelölt csomag indexelt `.dbc/.m2/.skin/.anim/.blp` fájljait szolgálja ki; nem tetszőleges fájlrendszeri útvonalat. A Functions típusos, külön Dummy vagy Native karakter- és itemprojekciót ad; a hiányzó natív adathoz nem gyárt helyettesítő értéket. A két image-es határ megmarad.
 
 Külső MIT-licencek: [wotlk-viewer](licenses/wotlk-viewer-MIT.txt), [three.js](licenses/three-MIT.txt). A bundle saját licencmegjegyzései szintén megmaradnak.

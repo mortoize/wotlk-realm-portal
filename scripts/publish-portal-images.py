@@ -16,11 +16,13 @@ def main():
  git=os.environ.get('PORTAL_GIT','git')
  if run([git,'status','--porcelain']):raise SystemExit('Commit and verify the candidate before publishing images.')
  revision=run([git,'rev-parse','HEAD']);tag=args.tag or 'foundations-'+revision[:12]
+ version=(root/'VERSION').read_text(encoding='utf-8').strip()
+ if not re.fullmatch(r'\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?',version):raise SystemExit('Invalid product version')
  if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',tag):raise SystemExit('Invalid image tag')
- receipt={'source_commit':revision,'tag':tag,'registry':args.registry,'images':{}}
+ receipt={'source_commit':revision,'version':version,'tag':tag,'registry':args.registry,'images':{}}
  for role,dockerfile in [('functions','Functions.Dockerfile'),('web','Web.Dockerfile')]:
   image=args.registry+'/ac-wotlk-portal-'+role+':'+tag
-  subprocess.run(['docker','build','--platform','linux/amd64','--build-arg','SOURCE_REVISION='+revision,'-f','docker/'+dockerfile,'-t',image,'.'],cwd=root,check=True)
+  subprocess.run(['docker','build','--platform','linux/amd64','--build-arg','SOURCE_REVISION='+revision,'--build-arg','PRODUCT_VERSION='+version,'-f','docker/'+dockerfile,'-t',image,'.'],cwd=root,check=True)
   image_id=run(['docker','image','inspect',image,'--format','{{.Id}}'])
   probe=subprocess.run(['docker','buildx','imagetools','inspect','--raw',image],text=True,capture_output=True,timeout=60)
   if probe.returncode==0:

@@ -1,5 +1,7 @@
 # Dummy Functions bekötés
 
+> Történeti, több mérföldkövet megőrző megvalósítási jegyzet. Az aktuális hatókör, konfiguráció és korlátok: [dokumentációs index](README.md), [architektúra](ARCHITECTURE.md), [üzemeltetés](OPERATIONS.md). A korábbi dummy-only állítások az akkori fázisra vonatkoznak.
+
 A Web kizárólag a `HttpPortalBackend` típusos kliensét használja. A `RealmPortal.Dummy` assembly csak a Functions hostban fut; a Web nem hivatkozza és nem publikálja. A `Backend:Mode` értéke `Http`, az `InMemory` mód indítási hiba. A két runtime image és a meglévő Dalaran/öt nyelvű felület megmarad.
 
 | Belső API (`/api/v1`) | Feladat |

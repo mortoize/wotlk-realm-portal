@@ -1,0 +1,48 @@
+# Overlay for an EXISTING stack. Do not combine with the fresh-environment example.
+services:
+  portal-functions:
+    image: ${PORTAL_FUNCTIONS_IMAGE:?Set a versioned Functions image}
+    environment:
+      PortalConfigPath: /run/secrets/portal-functions.json
+      Security__StatePath: /home/site/portal-security
+    volumes:
+      - type: bind
+        source: ./portal-secrets/portal-functions.json
+        target: /run/secrets/portal-functions.json
+        read_only: true
+        bind: {create_host_path: false}
+      - portal-functions-security:/home/site/portal-security
+      - type: bind
+        source: ${WOTLK_CLIENT_DATA_ROOT:?Set existing game data root}
+        target: /data/client
+        read_only: true
+        bind: {create_host_path: false}
+    networks: [existing-game]
+    restart: unless-stopped
+  portal-web:
+    image: ${PORTAL_WEB_IMAGE:?Set a versioned Web image}
+    environment:
+      PortalWebConfigPath: /run/secrets/portal-web.json
+      DataProtectionPath: /home/app/keys
+      Media__Root: /app/media/client
+    volumes:
+      - type: bind
+        source: ./portal-secrets/portal-web.json
+        target: /run/secrets/portal-web.json
+        read_only: true
+        bind: {create_host_path: false}
+      - portal-web-keys:/home/app/keys
+      - portal-media:/app/media/client:ro
+    ports: ["127.0.0.1:${WEB_PORT:-17810}:8080"]
+    networks: [existing-game]
+    depends_on:
+      portal-functions: {condition: service_healthy}
+    restart: unless-stopped
+networks:
+  existing-game:
+    external: true
+    name: ${WOTLK_NETWORK:?Set the exact existing network name}
+volumes:
+  portal-functions-security:
+  portal-web-keys:
+  portal-media:

@@ -4,9 +4,9 @@ Blazor Web App, global Interactive Server. Login is excluded from interactive ro
 
 AppFrame owns the authenticated workspace shell. PortalSession owns account/realm/character selection, backend responses, quote invalidation and pending request identity. Typed IPortalBackend calls flow from Web to Functions; components never access native databases or SOAP.
 
-- PublicLayout: landing, status, public Armory list/detail and item pages, with LanguagePicker. Public projections exclude account identifiers, gold, bank, inventory and admin settings.
+- PublicLayout: anonymous landing, status, public Armory list/detail and item pages, with LanguagePicker; signed-in public pages use the authenticated shell. PublicHome/WelcomeGuide render the configurable welcome and connection steps. Public projections exclude account identifiers, gold, bank, inventory and admin settings.
 - MainLayout → AppFrame → player pages. CharacterRow, CharacterSelector and QuotePanel are shared leaves.
-- ServicesPage → FastForwardForm / ProfessionForm → typed quote → QuotePanel → Orders.
+- ServicesPage → service/configuration form → automatic debounced typed quote → PlayerServiceCheckout → explicit confirm → Orders. Own native FastForward reservations and owned access status come through the typed player-services contract. Profession fulfillment remains deferred.
 - Store → ProductTable; Trade → TradeTable and full manifest. Page owns filters, child receives IReadOnlyList and EventCallback.
 - AdminLayout → separate AppFrame navigation. Admin settings are never returned in player snapshots.
 - AdminCharacters → CharacterSearch (debounce/cancellation/exact selection) and the shared FastForwardForm.

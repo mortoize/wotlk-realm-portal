@@ -1,0 +1,31 @@
+# RealmPortal · WotLK portál
+
+Saját szerveren futtatható játékos- és adminportál, Mortoize fejlesztése. Két Linux Docker image: Blazor Web és privát Azure Functions host. Azure, Service Bus és Azurite nem szükséges. A portálfiók a meglévő WotLK account; nincs külön jelszó. A kiegészítő portáladatokat külön MySQL-adatbázisban, EF Core DAL tárolja.
+
+[English README](README.md) · [Dokumentációs tartalomjegyzék](docs/README.md) · [Teljes telepítési HOWTO](docs/INSTALLATION.md)
+
+## Gyors helyi próba
+
+```sh
+git clone https://github.com/mortoize/wotlk-realm-portal.git
+cd wotlk-realm-portal
+docker compose up --build -d --wait
+```
+
+Kezdőlap: http://localhost:17810/ · játékos: http://localhost:17810/login · admin: http://localhost:17810/admin/login · Armory: http://localhost:17810/armory.
+
+Dummy játékos: TESTACCOUNT vagy FAMILYTEST; admin: SERVERADMIN; mintakód:123456. Valódi jelszót ne adj meg. A Dummy nem valódi vásárlás, SOAP vagy játékállapot; újraindításkor a mintaadatok elvesznek. Leállítás: `docker compose stop`.
+
+## Natív használat
+
+A [HOWTO](docs/INSTALLATION.md) külön kezeli az új családi/teszt környezetet és a portál hozzáadását egy meglévő WotLK stackhez. A [Compose-példák](examples/selfhost/README.md) kész natív image-eket használnak; ebben a repository-ban nem építjük vagy módosítjuk az AzerothCore-t és moduljait. A portál is ugyanabba a stackbe/hálózatba kerülhet. A védett `/setup` varázsló végigvezet a hiányzó konfiguráción és az első emberi globális GM létrehozásán; az SQL-jogokat az operátor készíti elő.
+
+Natívan működik a közös WotLK-belépés/regisztráció, TOTP/recovery és levélküldés, szerverstátusz, saját karakterek és publikus Armory, karakteradmin/Unstuck, a bekötött karakterváltoztatások, FastForward Prepare/Apply és DM/Playerbots hozzáférés. A szolgáltatásválasztás automatikusan árat számol, egyszeri megerősítéssel, tartós SHARD-foglalással és nyugtaellenőrzéssel. A már meglévő hozzáférés eltűnik a kínálatból; a saját, portálon kívül készített FF-foglalások is listázhatók.
+
+A Store/Trade és a profession/recipe csomag natív teljesítése még nincs bekötve. Az utóbbi szerveroldali végrehajtóját külön chatben készítjük el. A napi jutalom beállításai nem jelentenek kész natív world-entry jutalomfeldolgozást. Hiányzó statlapot nem helyettesítünk kitalált adattal.
+
+Öt UI-nyelv és egyszerű JSON-os bővítés; a WoW class/race/spec/skill/stat/item/spell/profession nevek angolul maradnak. Három megjelenési sablon, szerkeszthető profil és adminból állítható többnyelvű welcome/realmlist útmutató érhető el.
+
+[Biztonság és levélküldés](docs/SECURITY-SETUP.md) · [Portáladatok/EF](docs/PORTAL-DATA.md) · [Játékos-szolgáltatások](docs/PLAYER-SERVICES.md) · [Docker image-ek](docs/CONTAINER-IMAGES.md) · [Üzemeltetés](docs/OPERATIONS.md)
+
+Copyright ©2026 Mortoize · [MIT](LICENSE) · [Külső függőségek és kreditek](THIRD-PARTY-NOTICES.md).

@@ -8,6 +8,8 @@ test-results
 playwright-report
 .env
 .env.*
+**/.env
+**/.env.*
 **/local.settings.json
 **/.npmrc
 **/*.pfx
@@ -15,8 +17,15 @@ playwright-report
 **/id_rsa
 **/id_ed25519
 .dotnet
-docs
 .impeccable
+
+!examples/**/.env.example
+examples/selfhost/secrets/*.json
+examples/selfhost/init/*.sql
+examples/selfhost/sql/*.sql
+examples/selfhost/portal.images.env
+examples/selfhost/portal-secrets/
+examples/selfhost/data/
 
 src/RealmPortal.Web/wwwroot/lib
 src/RealmPortal.Web/wwwroot/favicon.png

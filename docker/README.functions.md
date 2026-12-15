@@ -1,0 +1,22 @@
+# RealmPortal Functions image
+
+The private Azure Functions isolated host, self-hosted without Azure. It owns WotLK SQL/SOAP access, separate portal EF/MySQL persistence, native authentication, service receipts and the mail outbox worker. There is no Service Bus or third permanent portal worker.
+
+- Work directory /home/site/wwwroot; internal HTTP port 8080; UID/GID 10001.
+- BackendServiceKey must match Web Backend__ServiceKey and must not reach browsers.
+- Portal__Mode=Dummy is explicitly synthetic/in-memory. Portal__Mode=Native uses existing WotLK accounts and the configured realm adapters.
+- PortalData__Provider=MySql and a separate PortalData__ConnectionString are required for normal Native persistence. Native.ConnectionString is a different, limited WotLK SQL identity.
+- Persist Security__StatePath (default example /home/site/portal-security), owner 10001, private directory 0700/key files 0600. Losing security.key loses access to encrypted portal security/installation data.
+- Native.SecretsKey and an existing Native.TotpMasterSecret must be preserved; do not generate replacements for an existing installation.
+- GET /api/v1/health is liveness. Other API calls require the internal service key, with a verified native session for protected operations. Do not publish this port to the Internet.
+
+Maintenance inside a running container:
+
+```sh
+dotnet RealmPortal.Functions.dll --setup-token
+dotnet RealmPortal.Functions.dll --migrate-portal
+```
+
+Setup-token output is a private local operator secret. Migration uses this process's portal connection; use a migration identity or pre-generated EF SQL for DDL. --recover-admin ACCOUNT resets that account's factor and is an explicit operator recovery action, not a routine startup step.
+
+See docs/SECURITY-SETUP.md, docs/PORTAL-DATA.md, docs/CONFIGURATION.md and docs/OPERATIONS.md in this directory. OCI labels record source/version/license; image documentation contains no live secrets or game media.
