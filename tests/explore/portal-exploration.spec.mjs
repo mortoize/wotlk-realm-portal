@@ -51,8 +51,10 @@ test('ExploreAdminMenuHistoryFormsAndPublicGameTerminology',async({page},info)=>
   expect(await page.evaluate(()=>window.__portalExplorationCircuit)).toBe(marker);
  }
  await page.setViewportSize({width:1440,height:1000});await page.goto('/armory');
+ await expect(page.locator('.portal[data-ready=true]')).toBeVisible();
  await expect(page.locator('.armory-grid tbody tr').first()).toBeVisible();
- await page.locator('.armory-grid tbody tr a').first().click();await expect(page.locator('.character-sheet')).toBeVisible();
+ const characterLink=page.locator('.armory-grid tbody tr a').first(),characterPath=await characterLink.getAttribute('href');
+ await characterLink.click();await expect(page).toHaveURL(new URL(characterPath,page.url()).href);await expect(page.locator('.character-sheet')).toBeVisible();
  const requireMedia=process.env.PORTAL_EXPLORE_REQUIRE_MEDIA==='true';
  if(requireMedia)await expect(page.locator('.model-preview')).toHaveAttribute('data-model-state','ready',{timeout:45000});
  const item=page.locator('.item-link').first();await expect(item).toBeVisible();await item.click();await expect(page.locator('.item-detail .item-tooltip')).toBeVisible();

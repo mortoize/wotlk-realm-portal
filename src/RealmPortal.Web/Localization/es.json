@@ -814,6 +814,7 @@
     "Játékos Unstuck cooldown · perc": "Cooldown de Unstuck · minutos",
     "A cooldown a későbbi játékos Unstuck szabálya. A GM műveleteit nem korlátozza.": "El cooldown se aplica al futuro Unstuck del jugador. No limita las acciones GM.",
     "Az adatbázis jelenleg nem érhető el.": "La base de datos no está disponible.",
-    "A portáladatok mentése nem sikerült. Próbáld újra később.": "No se pudieron guardar los datos. Inténtalo más tarde."
+    "A portáladatok mentése nem sikerült. Próbáld újra később.": "No se pudieron guardar los datos. Inténtalo más tarde.",
+    "Portálbeállítás": "Configuración del portal"
   }
 }

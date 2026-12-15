@@ -13,6 +13,6 @@
  private AuditLine[] Entries=>Session.Data?.Admin?.Audit.OrderByDescending(a=>a.At).ToArray()??[];
  private int Pages=>Math.Max(1,(Entries.Length+PageSize-1)/PageSize);
  private int Page=>Math.Clamp(page,1,Pages);
- private string Reason(AuditLine line)=>line.Action=="SaveSettings"&&new[]{"Szolgáltatáskatalógus","Árazás módosítása","Store/Trade szabály","Napi SHARD szabály","Portál és megjelenés","Realm konfiguráció"}.Contains(line.Reason)?L.Text(line.Reason):line.Reason;
+ private string Reason(AuditLine line)=>(line.Action is "SaveSettings" or "ValidateTheme" or "ActivateTheme")&&new[]{"Szolgáltatáskatalógus","Árazás módosítása","Store/Trade szabály","Napi SHARD szabály","Portál és megjelenés","Realm konfiguráció","Fizetési provider konfiguráció","Profession és recipe szabályok","Portálbeállítás"}.Contains(line.Reason)?L.Text(line.Reason):line.Reason;
  private static string ActionLabel(string action)=>action switch{"SaveSettings"=>"Portálbeállítások","ValidateTheme"=>"Manifest ellenőrzése","ActivateTheme"=>"Manifest mentése","SaveSupportNote"=>"Belső supportmegjegyzés","CharacterAction"=>"Karakterkezelés","ResolveOrder"=>"Állapot lekérdezése",_=>action};
 }
