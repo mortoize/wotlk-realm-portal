@@ -6,6 +6,22 @@ namespace RealmPortal.Native.Tests;
 
 public sealed class MailSecurityTests
 {
+    [Theory]
+    [InlineData("hu")] [InlineData("en")] [InlineData("de")] [InlineData("es")] [InlineData("ru")]
+    public async Task MailTestReturnsExactReceiptAndUsesSelectedTemplateLanguage(string language)
+    {
+        var s=new SecurityTestContext();await s.ConfigureMail("dummy");
+        var settings=(await s.Service.GetMailAsync(s.Admin,Token)).Settings;
+        var custom=new MailTemplate("test",language,"Selected "+language+" {server}","Exact body "+language+" {server}");
+        await s.Service.SaveMailAsync(s.Admin,new(settings with{Templates=[custom]}),Token);
+        var result=await s.Service.MailAsync(s.Admin,new("test","target@example.test",language),Token);
+        var row=Assert.Single((await s.Store.ReadAsync(Token)).Outbox);
+        Assert.Equal(row.Id,result.MessageId);Assert.Equal("queued",row.Status);
+        Assert.Equal("Selected "+language+" Family WotLK",row.Subject);Assert.Equal("Exact body "+language+" Family WotLK",row.Text);
+        var view=await s.Service.GetMailAsync(s.Admin,Token);Assert.Equal(30,view.Settings.Templates!.Length);
+        Assert.Equal(custom,view.Settings.Templates.Single(x=>x.Kind=="test"&&x.Language==language));
+        Assert.All(view.Settings.Templates.Where(x=>x.Kind!="test"||x.Language!=language),x=>Assert.Contains(x,MailTemplates.Defaults));
+    }
     private static CancellationToken Token=>TestContext.Current.CancellationToken;
     [Fact]public async Task MailSettingsAreGlobalAdminOnlyAndNeverExposeSecrets()
     {var s=new SecurityTestContext();await s.ConfigureMail();await Assert.ThrowsAsync<DemoException>(()=>s.Service.GetMailAsync(s.Alice,Token));var view=await s.Service.GetMailAsync(s.Admin,Token);Assert.True(view.Settings.HasSecret);Assert.DoesNotContain("private-mail-secret",JsonSerializer.Serialize(view));await Assert.ThrowsAsync<DemoException>(()=>s.Service.GetMailAsync(s.Admin with{SecurityOnly=true},Token));}

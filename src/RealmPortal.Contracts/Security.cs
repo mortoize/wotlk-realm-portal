@@ -12,7 +12,7 @@ public sealed record MailSettingsUpdate(MailSettings Settings, string Secret="",
 public sealed record MailAction(string Action, string Recipient="", string Language="hu", string Kind="verify-email", string Code="", string State="");
 public sealed record MailLogEntry(string Id, string Kind, string Recipient, string Status, int Attempts, DateTimeOffset CreatedAt, string Error, bool Synthetic=false, string? Preview=null);
 public sealed record MailAdministration(MailSettings Settings, MailLogEntry[] Messages);
-public sealed record MailActionResult(string Message, string? AuthorizationUrl=null, string? Preview=null);
+public sealed record MailActionResult(string Message, string? AuthorizationUrl=null, string? Preview=null, string? MessageId=null);
 public sealed record PublicEmailRequest(string Action, string Account="", string Token="", string Password="", string ConfirmPassword="", string Language="hu", string Code="");
 public sealed record SetupCheck(string Key, string State, string Message, bool Required=true);
 public sealed record SetupStatus(bool Authorized, bool Complete, string Mode, SetupCheck[] Checks, bool? HasHumanAdmin=null, string NextStep="owner");

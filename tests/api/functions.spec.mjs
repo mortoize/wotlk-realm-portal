@@ -103,6 +103,25 @@ test('daily reward once, free recovery, unknown hold and admin reconciliation', 
   const end=await (await request.get(`${url}/bootstrap`,{headers})).json();expect(end.wallet).toEqual({total:'25',held:'0',available:'25'});
 });
 
+test('ConfigurableDailyRewardUsesAmountForManualAndAutomaticWorldEntryOnce',async({request})=>{
+ const original=(await(await request.get(`${url}/bootstrap`,{headers:admin})).json()).admin.settings;
+ try{
+  for(const amount of [0,-1,1000001])expect((await cmd(request,'SaveSettings',{settings:{...original,policies:{...original.policies,dailyRewardAmount:amount}}},admin)).status()).toBe(400);
+  let settings={...original,automaticRewards:false,policies:{...original.policies,dailyRewardAmount:7}};
+  expect((await cmd(request,'SaveSettings',{settings},admin)).status()).toBe(200);
+  expect((await cmd(request,'ClaimReward')).status()).toBe(400);
+  await cmd(request,'SetActivity',{value:'bot'});expect((await cmd(request,'ClaimReward')).status()).toBe(400);
+  await cmd(request,'SetActivity',{value:'human'});
+  const manual=await(await cmd(request,'ClaimReward')).json();expect(manual.snapshot.reward.amount).toBe(7);expect(manual.snapshot.wallet.total).toBe('31');
+  expect((await cmd(request,'ClaimReward')).status()).toBe(409);
+  await cmd(request,'ResetDemo');settings={...settings,automaticRewards:true};expect((await cmd(request,'SaveSettings',{settings},admin)).status()).toBe(200);
+  for(const activity of ['no','pending','bot','expired']){const result=await(await cmd(request,'SetActivity',{value:activity})).json();expect(result.snapshot.wallet.total).toBe('24');}
+  for(let i=0;i<2;i++){const result=await(await cmd(request,'SetActivity',{value:'human'})).json();expect(result.snapshot.wallet.total).toBe('31');expect(result.snapshot.reward.claimed).toBe(true);}
+  settings={...settings,policies:{...settings.policies,dailyRewardAmount:9}};const changed=await(await cmd(request,'SaveSettings',{settings},admin)).json();expect(changed.snapshot.admin.settings.policies.dailyRewardAmount).toBe(9);
+  expect((await(await cmd(request,'SetActivity',{value:'human'})).json()).snapshot.wallet.total).toBe('31');
+ }finally{expect((await cmd(request,'SaveSettings',{settings:original},admin)).status()).toBe(200);}
+});
+
 test('stale admin preview and malformed theme fail as domain errors', async ({ request }) => {
   expect((await cmd(request,'CharacterAction',{characterId:'p1',value:'level',level:79,reason:'teszt',expectedRevision:0},admin)).status()).toBe(409);
   expect((await cmd(request,'ValidateTheme',{value:'{"schemaVersion":{},"kind":"theme"}'},admin)).status()).toBe(400);

@@ -8,26 +8,20 @@
 @inject NavigationManager Nav
 <PageTitle>@L["Levélküldés és biztonság"] · RealmPortal Admin</PageTitle>
 <PageHeading Title="@L["Levélküldés és biztonság"]" Description="@L["Választható levélküldő, accountvédelem és ellenőrizhető küldési napló."]"/>
+<MailNavigation/>
 @if(message.Length>0){<p class="notice @(error?"alert-error":"")" role="@(error?"alert":"status")">@L.Text(message)</p>}
 @if(data is null){<p>@L["A beállítások betöltése"]</p><button @onclick="Load" disabled="@busy">@L["Újrapróbálás"]</button><p><a href="/admin/security">@L["Saját TOTP-védelem beállítása"]</a></p>}
 else
 {
  <div class="mail-administration"><MailSettingsForm Settings="data.Settings" OnSave="Save" Busy="busy"/>
- <section class="mail-test"><h2>@L["Kapcsolat és tesztküldés"]</h2><div class="actions"><button @onclick="Probe" disabled="@busy">@L["Kapcsolat ellenőrzése"]</button>@if(data.Settings.Provider is "microsoft365" or "gmail"&&data.Settings.Authentication=="oauth2"||data.Settings.Authentication is "microsoft-oauth" or "google-oauth"){<button @onclick="Connect" disabled="@busy">@L["Postafiók csatlakoztatása"]</button>}</div><p>@L[data.Settings.Connected?"Postafiók csatlakoztatva.":"OAuth esetén a beállítások mentése után csatlakoztasd a postafiókot."]</p><EditForm Model="this" OnSubmit="Test" FormName="mail-test"><fieldset class="fields" disabled="@busy"><label>@L["Tesztlevél címzettje"]<input @bind="recipient" type="email" required/></label><button class="primary" type="submit">@L["Tesztlevél küldése"]</button></fieldset></EditForm><p class="note">@L["Saját domain esetén ellenőrizd a provider által megadott SPF-, DKIM- és DMARC-beállításokat."]</p></section>
- <MailTemplateEditor Templates="@(data.Settings.Templates??[])" OnSave="SaveTemplates" OnPreview="Action" Busy="busy"/>
- @if(preview.Length>0){<section><h2>@L["Előnézet"]</h2><pre class="mail-preview">@preview</pre></section>}
- <MailLog Messages="data.Messages" OnRefresh="Load" Busy="busy"/>
+ <MailTestPanel Settings="data.Settings" Actor="actor!" Busy="busy" OnAuthorize="Authorize"/>
  </div>
 }
 @code{
- private MailAdministration? data;private PortalActor? actor;private string recipient="",message="",preview="";private bool busy,error;
+ private MailAdministration? data;private PortalActor? actor;private string message="";private bool busy,error;
  protected override async Task OnInitializedAsync(){actor=SecurityIdentity.From((await Authentication.GetAuthenticationStateAsync()).User);await Load();if(Nav.Uri.Contains("oauth=connected",StringComparison.Ordinal))message="A küldő postafiók csatlakoztatva. Ellenőrizd tesztlevéllel.";if(Nav.Uri.Contains("oauth=failed",StringComparison.Ordinal)){message="A postafiók engedélyezése sikertelen vagy lejárt. Indítsd újra a csatlakoztatást.";error=true;}}
  private async Task Run(Func<Task> action){if(busy)return;busy=true;error=false;try{await action();}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}finally{busy=false;}}
  private Task Load()=>Run(async()=>{if(actor is not null)data=await Security.GetMailAsync(actor);});
  private Task Save(MailSettingsUpdate update)=>Run(async()=>{data=await Security.SaveMailAsync(actor!,update);message="A beállítások mentve.";var protection=await Security.GetSecurityAsync(actor!);if(protection.TotpRequired&&!protection.TotpEnabled)Nav.NavigateTo("/admin/security",forceLoad:true);});
- private Task SaveTemplates(MailTemplate[] templates)=>Save(new(data!.Settings with{Templates=templates}));
- private Task Action(MailAction action)=>Run(async()=>{var r=await Security.MailAsync(actor!,action);message=r.Message;preview=r.Preview??preview;if(r.AuthorizationUrl is not null)Nav.NavigateTo(r.AuthorizationUrl,forceLoad:true);});
- private Task Probe()=>Action(new("probe"));
- private Task Connect()=>Action(new("oauth-start"));
- private Task Test()=>Action(new("test",recipient,L.Language));
+ private void Authorize(string url)=>Nav.NavigateTo(url,forceLoad:true);
 }

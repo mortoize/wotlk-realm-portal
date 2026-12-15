@@ -5,6 +5,9 @@ services:
       context: .
       dockerfile: docker/Functions.Dockerfile
     environment:
+      Sessions__AdminIdleMinutes: ${PORTAL_ADMIN_IDLE_MINUTES:-480}
+      Sessions__PlayerIdleMinutes: ${PORTAL_PLAYER_IDLE_MINUTES:-1440}
+      Sessions__AbsoluteMinutes: ${PORTAL_ABSOLUTE_MINUTES:-10080}
       BackendServiceKey: ${BACKEND_SERVICE_KEY:-local-ui-skeleton-only}
       Payments__PublicBaseUrl: ${PORTAL_PUBLIC_BASE_URL:-http://localhost:17810}
       Portal__Mode: ${PORTAL_MODE:-Dummy}
@@ -24,6 +27,9 @@ services:
       context: .
       dockerfile: docker/Web.Dockerfile
     environment:
+      Sessions__AdminIdleMinutes: ${PORTAL_ADMIN_IDLE_MINUTES:-480}
+      Sessions__PlayerIdleMinutes: ${PORTAL_PLAYER_IDLE_MINUTES:-1440}
+      Sessions__AbsoluteMinutes: ${PORTAL_ABSOLUTE_MINUTES:-10080}
       ASPNETCORE_ENVIRONMENT: Production
       Backend__Mode: Http
       Backend__BaseUrl: http://functions:8080/api/

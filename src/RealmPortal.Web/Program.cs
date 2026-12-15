@@ -21,9 +21,11 @@ builder.Services.Configure<ForwardedHeadersOptions>(o=>{o.ForwardedHeaders=Forwa
 builder.Services.AddRateLimiter(o=>{o.RejectionStatusCode=429;o.AddPolicy("portal-auth",context=>RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString()??"unknown",_=>new FixedWindowRateLimiterOptions{PermitLimit=60,Window=TimeSpan.FromMinutes(1),QueueLimit=0,AutoReplenishment=true}));});
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddCascadingAuthenticationState();
+var sessionOptions=builder.Configuration.GetSection("Sessions").Get<PortalSessionOptions>()??new();sessionOptions.Validate();
+builder.Services.AddSingleton(sessionOptions);
 builder.Services.AddAuthentication("PortalSession").AddPolicyScheme("PortalSession", null, o => o.ForwardDefaultSelector = c => c.Request.Cookies.ContainsKey("rp.admin") ? "PortalAdmin" : "PortalPlayer")
- .AddCookie("PortalPlayer", o => { o.Cookie.Name = "rp.player"; o.Cookie.HttpOnly = true; o.Cookie.SecurePolicy=builder.Configuration.GetValue("Security:SecureCookies",false)?CookieSecurePolicy.Always:CookieSecurePolicy.SameAsRequest; o.EventsType=typeof(PortalCookieEvents); o.Cookie.SameSite = SameSiteMode.Strict; o.LoginPath = "/login"; o.AccessDeniedPath = "/account/security"; o.ExpireTimeSpan = TimeSpan.FromHours(4); })
- .AddCookie("PortalAdmin", o => { o.Cookie.Name = "rp.admin"; o.Cookie.HttpOnly = true; o.Cookie.SecurePolicy=builder.Configuration.GetValue("Security:SecureCookies",false)?CookieSecurePolicy.Always:CookieSecurePolicy.SameAsRequest; o.EventsType=typeof(PortalCookieEvents); o.Cookie.SameSite = SameSiteMode.Lax; o.LoginPath = "/admin/login"; o.AccessDeniedPath = "/admin/security"; o.ExpireTimeSpan = TimeSpan.FromMinutes(30); });
+ .AddCookie("PortalPlayer", o => { o.Cookie.Name = "rp.player"; o.Cookie.HttpOnly = true; o.Cookie.SecurePolicy=builder.Configuration.GetValue("Security:SecureCookies",false)?CookieSecurePolicy.Always:CookieSecurePolicy.SameAsRequest; o.EventsType=typeof(PortalCookieEvents); o.Cookie.SameSite = SameSiteMode.Strict; o.LoginPath = "/login"; o.AccessDeniedPath = "/account/security"; o.ExpireTimeSpan = sessionOptions.Idle(false); o.SlidingExpiration=true; })
+ .AddCookie("PortalAdmin", o => { o.Cookie.Name = "rp.admin"; o.Cookie.HttpOnly = true; o.Cookie.SecurePolicy=builder.Configuration.GetValue("Security:SecureCookies",false)?CookieSecurePolicy.Always:CookieSecurePolicy.SameAsRequest; o.EventsType=typeof(PortalCookieEvents); o.Cookie.SameSite = SameSiteMode.Lax; o.LoginPath = "/admin/login"; o.AccessDeniedPath = "/admin/security"; o.ExpireTimeSpan = sessionOptions.Idle(true); o.SlidingExpiration=true; });
 builder.Services.AddAuthorization(o => {
  o.DefaultPolicy=new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().RequireClaim("PortalScope","full").Build();
  o.AddPolicy("PortalAdmin",p=>p.AddAuthenticationSchemes("PortalAdmin").RequireAuthenticatedUser().RequireRole("Admin").RequireClaim("PortalAuth","verified").RequireClaim("PortalScope","full"));
@@ -36,6 +38,7 @@ if (backendUrl.Scheme is not ("http" or "https")) throw new InvalidOperationExce
 builder.Services.AddHttpClient<IPortalBackend, HttpPortalBackend>(client => { client.BaseAddress = backendUrl; client.Timeout = TimeSpan.FromSeconds(60); }).RedactLoggedHeaders(_=>true);
 builder.Services.AddScoped<IPortalPayments>(sp=>(IPortalPayments)sp.GetRequiredService<IPortalBackend>());
 builder.Services.AddScoped<IPortalSecurity>(sp=>(IPortalSecurity)sp.GetRequiredService<IPortalBackend>());
+builder.Services.AddScoped<IPortalProfiles>(sp=>(IPortalProfiles)sp.GetRequiredService<IPortalBackend>());
 builder.Services.AddSingleton<LocalMedia>();
 builder.Services.AddSingleton<TranslationCatalog>();
 builder.Services.AddScoped<UiText>();
@@ -43,7 +46,7 @@ builder.Services.AddScoped<PortalSession>();
 var app = builder.Build();
 app.UseForwardedHeaders();
 app.UseRouting();
-app.Use(async(context,next)=>{if(context.Request.Path.StartsWithSegments("/account/security")||context.Request.Path.StartsWithSegments("/admin/security")||context.Request.Path.StartsWithSegments("/admin/mail")||context.Request.Path.StartsWithSegments("/account/email")||context.Request.Path.StartsWithSegments("/setup")||context.Request.Path.StartsWithSegments("/mail/oauth")){context.Response.Headers.CacheControl="no-store";context.Response.Headers["Referrer-Policy"]="no-referrer";context.Response.Headers["X-Robots-Tag"]="noindex, nofollow";}await next();});
+app.Use(async(context,next)=>{if(context.Request.Path.StartsWithSegments("/account/profile")||context.Request.Path.StartsWithSegments("/admin/profile")||context.Request.Path.StartsWithSegments("/account/security")||context.Request.Path.StartsWithSegments("/admin/security")||context.Request.Path.StartsWithSegments("/admin/mail")||context.Request.Path.StartsWithSegments("/account/email")||context.Request.Path.StartsWithSegments("/setup")||context.Request.Path.StartsWithSegments("/mail/oauth")){context.Response.Headers.CacheControl="no-store";context.Response.Headers["Referrer-Policy"]="no-referrer";context.Response.Headers["X-Robots-Tag"]="noindex, nofollow";}await next();});
 app.UseRateLimiter();
 var catalog = app.Services.GetRequiredService<TranslationCatalog>();
 app.UseRequestLocalization(new RequestLocalizationOptions { DefaultRequestCulture = new RequestCulture("hu-HU"), SupportedCultures = catalog.Languages.Values.Select(l => CultureInfo.GetCultureInfo(l.Culture)).ToArray(), SupportedUICultures = catalog.Languages.Values.Select(l => CultureInfo.GetCultureInfo(l.Culture)).ToArray(), RequestCultureProviders = [new CookieRequestCultureProvider { CookieName = "rp.language" }] });
@@ -68,6 +71,7 @@ app.MapMailOAuth();
 app.MapPaymentWebhooks();
 app.MapGet("/media/status", (LocalMedia media) => Results.Ok(new { ready = media.Ready, profile = "3.3.5a" }));
 app.MapMethods("/media/client/{**path}", ["GET", "HEAD"], (string? path, HttpRequest request, LocalMedia media) => { var file = media.Find(path); if (request.Query.ContainsKey("exists")) return file is null ? Results.NoContent() : (IResult)Results.Ok(); return file is null ? Results.NotFound() : (IResult)Results.File(file, "application/octet-stream", enableRangeProcessing: true); });
-app.MapStaticAssets(); app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+app.MapStaticAssets(); app.MapGet("/auth/session/refresh",(HttpContext context)=>{context.Response.Headers.CacheControl="no-store";return Results.NoContent();}).RequireAuthorization();
+app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 await app.RunAsync(); return 0;
 public partial class Program;

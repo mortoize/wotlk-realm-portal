@@ -16,7 +16,7 @@ public static class AuthEndpoints
     private static async Task<bool> Antiforgery(HttpContext context,IAntiforgery antiforgery)
     {try{await antiforgery.ValidateRequestAsync(context);return true;}catch(AntiforgeryValidationException){return false;}}
     private static bool RequiresHttps(HttpContext context,IConfiguration configuration)=>configuration.GetValue("Security:SecureCookies",false)&&!context.Request.IsHttps;
-    private static async Task<IResult> Login(HttpContext context,IAntiforgery antiforgery,IPortalBackend backend,ILoggerFactory logs,IConfiguration configuration)
+    private static async Task<IResult> Login(HttpContext context,IAntiforgery antiforgery,IPortalBackend backend,IPortalProfiles profiles,TranslationCatalog catalog,ILoggerFactory logs,IConfiguration configuration)
     {
         if(!await Antiforgery(context,antiforgery))return Results.BadRequest("Invalid antiforgery token.");
         if(RequiresHttps(context,configuration))return Results.BadRequest("HTTPS required.");
@@ -35,6 +35,16 @@ public static class AuthEndpoints
         if(verified.SessionToken is {} access)claims.Add(new("BackendSession",access));else if(admin)claims.Add(new("DemoMfa","passed"));
         if(admin)claims.Add(new(ClaimTypes.Role,"Admin"));
         await context.SignInAsync(scheme,new ClaimsPrincipal(new ClaimsIdentity(claims,scheme)));
+        if(!account.SecurityOnly)
+        {
+            try
+            {
+                var profile=await profiles.GetProfileAsync(account with{SessionToken=verified.SessionToken},context.RequestAborted);
+                if(profile.Revision>0&&catalog.Languages.TryGetValue(profile.Language,out var language))
+                    context.Response.Cookies.Append("rp.language",Microsoft.AspNetCore.Localization.CookieRequestCultureProvider.MakeCookieValue(new Microsoft.AspNetCore.Localization.RequestCulture(language.Culture)),new CookieOptions{HttpOnly=true,SameSite=SameSiteMode.Lax,IsEssential=true,Expires=DateTimeOffset.UtcNow.AddYears(1)});
+            }
+            catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){logs.CreateLogger("PortalLogin").LogWarning("Saved profile language unavailable; using current language.");}
+        }
         return Results.LocalRedirect(account.SecurityOnly?admin?"/admin/security":"/account/security":admin?"/admin":"/account");
     }
     private static async Task<IResult> Register(HttpContext context,IAntiforgery antiforgery,IPortalBackend backend,ILoggerFactory logs,IConfiguration configuration)

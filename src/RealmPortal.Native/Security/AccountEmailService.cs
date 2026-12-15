@@ -11,14 +11,15 @@ public sealed partial class AccountSecurityService
     private sealed record PasswordChange(string Salt,string Verifier);
     private static void RealSender(SecurityDocument d){if(d.Mail.Provider is "disabled" or "dummy")throw new DemoException("Ehhez valódi levélküldőt kell beállítani.",409);}
     private static string Language(string value)=>value is "hu" or "en" or "de" or "es" or "ru"?value:"en";
-    private void Queue(SecurityDocument d,string kind,string recipient,string link="",string language="hu",DateTimeOffset? expires=null)
+    private string Queue(SecurityDocument d,string kind,string recipient,string link="",string language="hu",DateTimeOffset? expires=null)
     {
-        if(d.Mail.Provider=="disabled")return;
+        if(d.Mail.Provider=="disabled")return "";
         var template=(d.Mail.Templates??[]).FirstOrDefault(x=>x.Kind==kind&&x.Language==Language(language))??MailTemplates.Defaults.First(x=>x.Kind==kind&&x.Language==Language(language));
         var subject=template.Subject.Replace("{server}",issuer);var text=template.Text.Replace("{server}",issuer).Replace("{link}",link);
-        d.Outbox.Add(new(){Id=Guid.NewGuid().ToString("N"),Kind=kind,Recipient=recipient,Subject=subject,Text=text,Profile=d.Mail with{Templates=null,Policy=null},Secret=d.MailSecret,RefreshToken=d.RefreshToken,CreatedAt=Now,AvailableAt=Now,ExpiresAt=expires??Now.AddHours(24)});
+        var messageId=Guid.NewGuid().ToString("N");d.Outbox.Add(new(){Id=messageId,Kind=kind,Recipient=recipient,Subject=subject,Text=text,Profile=d.Mail with{Templates=null,Policy=null},Secret=d.MailSecret,RefreshToken=d.RefreshToken,CreatedAt=Now,AvailableAt=Now,ExpiresAt=expires??Now.AddHours(24)});
         d.Outbox.RemoveAll(x=>x.CreatedAt<Now.AddDays(-30)&&x.Status is not ("processing" or "queued" or "retry"));
         if(d.Outbox.Count>2000)throw new DemoException("A levélküldési várólista megtelt. Próbáld újra később.",503);
+        return messageId;
     }
     private void QueueAlert(SecurityDocument d,GameSecurityAccount a,string kind)
     {if(d.Factors.TryGetValue(a.Key,out var f)&&f.VerifiedEmail.Length>0&&string.Equals(f.VerifiedEmail,a.Email,StringComparison.OrdinalIgnoreCase)){if(d.Outbox.Count>=2000){Audit(d,a.Key,"security-mail:"+kind,"queue-full",Now);return;}Queue(d,kind,a.Email,language:f.Language);}}

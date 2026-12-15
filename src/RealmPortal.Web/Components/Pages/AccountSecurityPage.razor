@@ -1,7 +1,7 @@
 @page "/account/security"
 @page "/admin/security"
 @attribute [Authorize(Policy="PortalSecurity")]
-@layout PublicLayout
+@layout ContextLayout
 @inject IPortalSecurity Security
 @inject AuthenticationStateProvider Authentication
 @inject NavigationManager Nav
@@ -10,7 +10,7 @@
 <div class="security-page"><PageHeading Title="@L["Fiókbiztonság"]" Description="@L["Ugyanazt a jelszót és TOTP-védelmet használod a játékban és a portálon."]"/>
 @if(message.Length>0){<p class="notice @(error?"alert-error":"")" role="@(error?"alert":"status")">@L.Text(message)</p>}
 @if(forbidden){<p role="alert">@L["Ehhez adminjog szükséges."]</p>}
-else if(codes is{Length:>0}){<RecoveryCodesPanel Codes="codes" LoginUrl="@(actor?.IsAdmin==true?"/admin/login":"/login")"/>}
+else if(codes is{Length:>0}){<RecoveryCodesPanel Codes="codes" AccountName="@(actor?.Name??"")" LoginUrl="@(actor?.IsAdmin==true?"/admin/login":"/login")"/>}
 else if(enrollment is not null){<TotpEnrollmentPanel Enrollment="enrollment" OnConfirm="Confirm" Busy="busy"/>}
 else if(status is null){<p role="status">@L["A biztonsági beállítások betöltése"]</p><button @onclick="Load" disabled="@busy">@L["Újrapróbálás"]</button>}
 else

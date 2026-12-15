@@ -47,6 +47,6 @@ public sealed partial class NativeBackend
             admin=new(settings,[],[],audit,count,global,operations);
         }
         var paymentWallet=paymentService is not null?await paymentService.WalletAsync(actor,token):((WalletInfo Wallet,LedgerLine[] Ledger,RealmPortal.Native.Persistence.PortalPaymentRow[] Orders))(new("0","0","0"),[],[]);
-        return new(actor with{SessionToken=null},realms,own.ToArray(),[],[],paymentWallet.Wallet,new("unavailable",false,false,false,DateTimeOffset.MinValue),[],paymentWallet.Ledger,"azerothcore-native-v1",admin,(await portalState.ReadConfiguration(token)).Settings.Theme,runtime);
+        return new(actor with{SessionToken=null},realms,own.ToArray(),[],[],paymentWallet.Wallet,new("unavailable",false,false,false,DateTimeOffset.MinValue,(portal.Settings.Policies??new()).DailyRewardAmount),[],paymentWallet.Ledger,"azerothcore-native-v1",admin,(await portalState.ReadConfiguration(token)).Settings.Theme,runtime);
     }
 }

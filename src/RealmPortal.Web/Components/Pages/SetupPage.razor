@@ -16,7 +16,7 @@ else
 {
  <div class="setup-workspace"><nav class="setup-steps" aria-label="@L["Telepítési lépések"]">@foreach(var item in Steps){<button class="@(step==item.Key?"is-current":"")" aria-current="@(step==item.Key?"step":null)" @onclick="()=>step=item.Key" disabled="@busy">@L[item.Title]<span>@L[StepState(item.Key)]</span></button>}</nav>
  <div class="setup-content">
- @if(codes is{Length:>0}){<RecoveryCodesPanel Codes="codes" LoginUrl="/admin/login"/><button @onclick="AfterCodes">@L["Tovább az alapbeállításokhoz"]</button>}
+ @if(codes is{Length:>0}){<RecoveryCodesPanel Codes="codes" AccountName="bootstrapAccount" LoginUrl="/admin/login"/><button @onclick="AfterCodes">@L["Tovább az alapbeállításokhoz"]</button>}
  else if(enrollment is not null){<TotpEnrollmentPanel Enrollment="enrollment" OnConfirm="Confirm" Busy="busy"/>}
  else if(step=="connections")
  {<div class="setup-checks">@foreach(var check in status.Checks.Where(x=>x.Key is "database" or "wotlk" or "realms" or "totp-key")){<p class="setup-check" data-state="@check.State"><strong>@L[CheckName(check.Key)] · @L[State(check.State)]</strong><span>@L.Text(check.Message)</span></p>}</div>
@@ -36,14 +36,14 @@ else
 }
 </div>
 @code{
- private SetupStatus? status;private TotpEnrollment? enrollment;private string[]? codes;private string owner="",step="connections",message="",bootstrap="",title="",publicUrl="",theme="dalaran",zone="Europe/Budapest";private bool busy,error;
+ private SetupStatus? status;private TotpEnrollment? enrollment;private string[]? codes;private string bootstrapAccount="";private string owner="",step="connections",message="",bootstrap="",title="",publicUrl="",theme="dalaran",zone="Europe/Budapest";private bool busy,error;
  private static (string Key,string Title)[] Steps=[("connections","Adatbázis és WotLK"),("admin","Admin és TOTP"),("basics","Alapbeállítások"),("mail","Levélküldés"),("finish","Összesítés")];
  protected override async Task OnInitializedAsync(){try{status=await Security.GetSetupAsync("");}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){message="A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";error=true;}}
  private async Task Run(Func<Task> action){if(busy)return;busy=true;error=false;try{await action();}catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){error=true;message=e is DemoException?e.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}finally{busy=false;}}
  private Task Unlock()=>Run(async()=>{status=await Security.GetSetupAsync(owner);if(!status.Authorized){error=true;message="Érvényes telepítési kulcs szükséges.";}else step=status.NextStep is "database" or "wotlk" or "realms" or "totp-key"?"connections":status.NextStep is "admin" or "protection"?"admin":status.NextStep=="address"?"basics":"finish";});
  private Task Refresh()=>Run(async()=>status=await Security.GetSetupAsync(owner));
  private Task Execute(SetupCommand command)=>Run(async()=>{var r=await Security.SetupAsync(owner,command);status=r.Status;message=r.Message;enrollment=r.Enrollment;codes=r.RecoveryCodes;if(command.Action=="basics")step="mail";if(command.Action=="admin-existing")step="basics";if(command.Action=="admin-confirm")bootstrap="";});
- private Task BeginAdmin(SetupCommand command){bootstrap=command.BootstrapConnection;return Execute(command);}
+ private Task BeginAdmin(SetupCommand command){bootstrap=command.BootstrapConnection;bootstrapAccount=command.Account;return Execute(command);}
  private Task Confirm(string code)=>Execute(new("admin-confirm",Code:code,ChallengeId:enrollment?.ChallengeId??"",BootstrapConnection:bootstrap));
  private void AfterCodes(){codes=null;step="basics";}
  private void GoAdmin()=>step="admin";

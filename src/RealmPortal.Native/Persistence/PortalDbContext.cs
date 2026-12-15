@@ -5,6 +5,7 @@ namespace RealmPortal.Native.Persistence;
 
 public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) : DbContext(options)
 {
+    public DbSet<AccountProfileRow> Profiles=>Set<AccountProfileRow>();
     public DbSet<RealmPortal.Native.Security.SecurityDocumentRow> SecurityDocuments => Set<RealmPortal.Native.Security.SecurityDocumentRow>();
     public DbSet<PortalConfigurationRow> Configurations => Set<PortalConfigurationRow>();
     public DbSet<PortalRealmRow> Realms => Set<PortalRealmRow>();
@@ -24,6 +25,7 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.UseCollation("utf8mb4_bin");
+        model.Entity<AccountProfileRow>(b=>{b.ToTable("portal_profiles");b.HasKey(x=>x.Id);b.Property(x=>x.Id).HasMaxLength(128);b.Property(x=>x.DisplayName).HasMaxLength(60);b.Property(x=>x.Bio).HasMaxLength(500);b.Property(x=>x.Language).HasMaxLength(5);b.Property(x=>x.Avatar).HasColumnType("mediumtext");b.Property(x=>x.Revision).IsConcurrencyToken();});
         model.Entity<RealmPortal.Native.Security.SecurityDocumentRow>(b=>{b.ToTable("portal_security");b.HasKey(x=>x.Id);b.Property(x=>x.Id).HasMaxLength(64);b.Property(x=>x.Revision).IsConcurrencyToken();b.Property(x=>x.Ciphertext).HasColumnType("longtext");});
         model.Entity<PortalConfigurationRow>(b =>
         {
@@ -32,7 +34,7 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
             b.Property(x => x.ClaimExpiry).HasMaxLength(32); b.Property(x => x.TradeFee).HasMaxLength(60);
             b.Property(x=>x.PaymentCurrency).HasMaxLength(3).HasDefaultValue("EUR");
             b.Property(x => x.LegacyImportSha256).HasMaxLength(64);
-            b.ComplexProperty(x => x.Policies, p => p.Property(x => x.RewardTimeZone).HasMaxLength(100));
+            b.ComplexProperty(x => x.Policies, p => {p.Property(x => x.RewardTimeZone).HasMaxLength(100);p.Property(x=>x.DailyRewardAmount).HasDefaultValue(1);});
         });
         model.Entity<PortalRealmRow>(b => { b.ToTable("portal_realms"); b.HasKey(x => x.Id); b.Property(x => x.Id).HasMaxLength(32); b.Property(x => x.Name).HasMaxLength(80); b.Property(x => x.Host).HasMaxLength(255); b.Property(x => x.Username).HasMaxLength(17); });
         model.Entity<PortalPriceRow>(b => { b.ToTable("portal_prices"); b.HasKey(x => x.Id); b.Property(x => x.Id).HasMaxLength(64); b.Property(x => x.Amount).HasMaxLength(60); });

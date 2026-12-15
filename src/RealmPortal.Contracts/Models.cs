@@ -48,7 +48,7 @@ public sealed record TradeOffer(string Id, string RealmId, string Kind, string N
 /// <summary>Integer monetary amounts travel as decimal strings without floating point.</summary>
 public sealed record WalletInfo(string Total, string Held, string Available);
 /// <summary>Human world entry and claim are separate states.</summary>
-public sealed record RewardInfo(string Activity, bool Eligible, bool Claimed, bool Automatic, DateTimeOffset ExpiresAt);
+public sealed record RewardInfo(string Activity, bool Eligible, bool Claimed, bool Automatic, DateTimeOffset ExpiresAt, int Amount=1);
 /// <summary>Immutable demo ledger entry.</summary>
 public sealed record LedgerLine(string Label, string Amount, string Reference, DateTimeOffset At);
 /// <summary>FastForward's supported request profile.</summary>
@@ -69,7 +69,7 @@ public sealed record RealmSettings(string Id, string Name, string SoapHost, int 
 public sealed record RealmCredentialUpdate(string RealmId,string Password);
 /// <summary>Admin configuration. Dummy is in memory; Native persists its private portal journal.</summary>
 public sealed record AdminSettings(RealmSettings[] Realms, Dictionary<string, string> Prices, Dictionary<string, bool> Services, ProviderInfo[] Providers, bool AutomaticRewards, string ClaimExpiry, string TradeFee, int ListingHours, string Theme, string ThemeManifest, int Revision=1,string PortalTitle="",bool RegistrationEnabled=true, PortalPolicies? Policies=null, PaymentCatalogSettings? Payments=null);
-public sealed record PortalPolicies(string RewardTimeZone="UTC", int RewardResetHour=0, int UnstuckCooldownMinutes=1440, bool StoreWeapons=true, bool StoreArmor=true, bool StorePets=true, bool StoreMounts=true, bool TradeEpicItems=true, bool TradeGold=true, bool TradeCharacters=true, int ProfessionTargetSkill=450, bool IncludeSecondaryProfessions=true, bool IncludeDiscoveryRecipes=true, bool ShowArmoryBots=false);
+public sealed record PortalPolicies(string RewardTimeZone="UTC", int RewardResetHour=0, int UnstuckCooldownMinutes=1440, bool StoreWeapons=true, bool StoreArmor=true, bool StorePets=true, bool StoreMounts=true, bool TradeEpicItems=true, bool TradeGold=true, bool TradeCharacters=true, int ProfessionTargetSkill=450, bool IncludeSecondaryProfessions=true, bool IncludeDiscoveryRecipes=true, bool ShowArmoryBots=false, int DailyRewardAmount=1);
 public sealed record ProviderCredentialUpdate(string ProviderId,string Secret="",bool Clear=false,string WebhookSecret="",bool ClearWebhook=false);
 /// <summary>Administrator audit projection.</summary>
 public sealed record AuditLine(string Actor, string Action, string Reason, string Result, DateTimeOffset At);

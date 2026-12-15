@@ -4,7 +4,7 @@
 
 A portál identitása továbbra is a WotLK account. A Native backend az auth adatbázis SRP6-jelszavát és `totp_secret` mezőjét használja; nincs második felhasználói adatbázis. A Web kizárólag a privát Functions API-t hívja. A megoldás két konténerből áll, Azure-szolgáltatás, Service Bus vagy külön mail worker konténer nélkül.
 
-A játékos saját biztonsági oldala `/account/security`, az adminé `/admin/security`. A globális GM a `/admin/mail` alatt állítja a levélküldőt, TOTP-szabályokat és sablonokat. Alapértelmezésben adminnak kötelező, játékosnak választható a TOTP. A szabályváltozás a meglévő portál-sessionökre is érvényesül: szükség esetén csak párosításra használható belépést kapnak.
+A játékos saját biztonsági oldala `/account/security`, az adminé `/admin/security`. A globális GM a `/admin/mail` alatt állítja a levélküldőt és a TOTP-szabályokat, a `/admin/mail/templates` alatt az öt nyelv levélsablonjait, a `/admin/mail/log` alatt követi a küldést. Alapértelmezésben adminnak kötelező, játékosnak választható a TOTP. A szabályváltozás a meglévő portál-sessionökre is érvényesül: szükség esetén csak párosításra használható belépést kapnak.
 
 ## TOTP és helyreállítás
 
@@ -102,3 +102,21 @@ npm run test:security
 ```
 
 A külön security Playwright-kör kizárólag Dummy backend ellen fut: anonim setup-védelem, játékos párosítás/recovery/korlátozott session, admin provider/sablon/tesztlevél, 1440/768/390 px. A .NET tesztek natív AES/SRP6/Argon2-kompatibilitást, valódi izolált MySQL-migrációt és konkurenciát, megszakítás utáni folytatást, jogosultságot és fake HTTP-n Graph/Gmail protokollt vizsgálnak. Valódi provider-fiókot vagy éles WotLK accountot a teszt nem módosít.
+
+## Profil és munkamenet
+
+A `/account/profile` és `/admin/profile` ugyanannak a WotLK accountnak a saját, privát webes kiegészítése. A megjelenített név, legfeljebb 500 karakteres bemutatkozás és avatar opcionális; egyik sem nevezi át a WotLK accountot. Az avatar JPEG/PNG/WebP forrásból, legfeljebb 2 MB feltöltésből, böngészőben készül legfeljebb 256 × 256 képpontos JPEG-ként. A backend újra ellenőrzi a méretet és a JPEG-burkolatot; külső kép-URL, SVG és HTML nem fogadható el. A profil és képe külön `portal_profiles` EF-táblában, AccountRef szerint, optimista verzióellenőrzéssel tárolódik a saját portáladatbázisban. Nincs nyilvános profilvégpont. A mentett nyelv a következő bejelentkezéstől alapértelmezett; a felső nyelvválasztó közben bármikor használható. Az e-mail/TOTP és helyreállítás a Fiókbiztonságban marad.
+
+A teljes belépéssel megnyitott Fiókbiztonság és Szerverstátusz a szerepkörös alkalmazáskeretet tartja meg. A csak párosításra jogosító belépés külön, korlátozott keretben marad. A recovery kódok az egyszer látható listából TXT-fájlba tölthetők le; nincs későbbi kódlekérő végpont vagy böngészős tartós tárolás.
+
+Alapértelmezésben az admin 8, a játékos 24 óra inaktivitás után jár le. A látható oldalon végzett aktivitás ötperces HTTP-frissítéssel hosszabbítja a cookie-t és a natív sessiont. Háttérben hagyott, inaktív lap nem tartja életben a belépést. A teljes munkamenet legfeljebb 7 napos, a párosítási belépés változatlanul 10 perces. A natív jelszó-/TOTP-/GM-ellenőrzések és a visszavonás minden meghosszabbításnál megmaradnak. Az új értékek új belépéstől érvényesek.
+
+Compose-beállítások mindkét portálkonténerhez: `PORTAL_ADMIN_IDLE_MINUTES=480`, `PORTAL_PLAYER_IDLE_MINUTES=1440`, `PORTAL_ABSOLUTE_MINUTES=10080`. Közvetlen .NET konfigurációként ezek a `Sessions:AdminIdleMinutes`, `Sessions:PlayerIdleMinutes`, `Sessions:AbsoluteMinutes` kulcsok. Mindkét szolgáltatás ugyanazokat az értékeket kapja.
+
+## Napi jutalom összege
+
+Az admin Napi jutalom oldalán a SHARD-összeg egész számként állítható, alapértéke 1. Kézi és automatikus mód ugyanazt az értéket használja; az összegváltás nem hoz létre új napi jogosultságot. A beállítás saját EF-oszlopban mentődik; a meglévő sorok migrációs alapértéke 1. A Dummy a beállított összeggel ellenőrzi az emberi világba lépést és az egyszeri jóváírást. A natív napi aktivitás/jóváírás továbbra is a külön, még nem bekötött szolgáltatások közé tartozik, ezt az adminfelület jelzi.
+
+## Tesztküldés és nyelvek
+
+A tesztküldés nyelve külön választható. A gomb mellett látható várólista-/feldolgozási állapot az adott kérés azonosítójához tartozik, majd szolgáltatói átvétel, Dummy-eredmény vagy hiba jelenik meg. Az átvétel nem igazolt kézbesítés. Az állapotlekérés hibája nem küldi újra a levelet. A meglévő, egyedileg módosított nyelvi sablonok megmaradnak, a hiányzó nyelvek alapváltozatot kapnak.

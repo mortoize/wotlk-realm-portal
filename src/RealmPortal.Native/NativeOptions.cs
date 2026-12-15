@@ -3,6 +3,7 @@ namespace RealmPortal.Native;
 
 public sealed class NativeOptions
 {
+    public RealmPortal.Contracts.PortalSessionOptions Sessions { get; set; } = new();
     public string ConnectionString { get; set; } = "";
     public string AuthDomainId { get; set; } = "wotlk";
     public string StatePath { get; set; } = "";
@@ -19,6 +20,7 @@ public sealed class NativeOptions
     public NativeRealm[] Realms { get; set; } = [];
     public void Validate()
     {
+        Sessions.Validate();
         Identifier(AuthDatabase);
         if(EnableAdminActions&&(SecretsKey.Length!=64||SecretsKey.Any(c=>!Uri.IsHexDigit(c))))throw new InvalidOperationException("A 256-bit secrets key is required for native administration.");
         if(TotpMasterSecret.Length>32 || TotpMasterSecret.Any(c=>!Uri.IsHexDigit(c)))throw new InvalidOperationException("Invalid configured TOTP master secret.");

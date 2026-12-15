@@ -19,6 +19,7 @@ public sealed class PortalEngineHost
     public ISecurityStore Store {get;}
     public IGameSecurityStore Accounts {get;}
     public AccountSecurityService Security {get;}
+    public IPortalProfiles Profiles {get;}
     public SetupCoordinator Setup {get;}
     public PortalEngineHost(IConfiguration configuration)
     {
@@ -27,11 +28,12 @@ public sealed class PortalEngineHost
         if(Mode=="Native"){Store=new MySqlSecurityStore(()=>Data,Installation.Protector);Accounts=new MySqlGameSecurityStore(()=>Native,()=>configuration.GetSection("Security:TechnicalAccounts").Get<string[]>()??[]);}
         else{Store=new MemorySecurityStore();var accounts=new MemoryGameSecurityStore();accounts.Seed(101,"TESTACCOUNT","DemoPass123!");accounts.Seed(102,"FAMILYTEST","DemoPass123!");accounts.Seed(9001,"SERVERADMIN","DemoPass123!",true);Accounts=accounts;}
         Security=new(Store,Accounts,TimeProvider.System,Native.PortalTitle,new MailTransport(new HttpClient(new SocketsHttpHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(45)}));
+        Profiles=new AccountProfileService(Accounts,Mode=="Native"?new MySqlAccountProfileStore(()=>Data):new MemoryAccountProfileStore());
         Setup=new(Installation,()=>Native,()=>Data,Store,Accounts,Security,TimeProvider.System,Mode,Reload);
     }
     public void Reload()
     {
-        var saved=Installation.Read();var native=new NativeOptions();configuration.GetSection("Native").Bind(native);var data=new PortalDataOptions();configuration.GetSection("PortalData").Bind(data);
+        var saved=Installation.Read();var native=new NativeOptions();configuration.GetSection("Native").Bind(native);configuration.GetSection("Sessions").Bind(native.Sessions);var data=new PortalDataOptions();configuration.GetSection("PortalData").Bind(data);
         if(saved.Native is {} n)
         {
             if(string.IsNullOrEmpty(native.ConnectionString))native.ConnectionString=n.ConnectionString;

@@ -317,5 +317,29 @@
 .security-page fieldset,.setup-page fieldset,.mail-administration fieldset{margin:0;padding:0;border:0;min-width:0}
 
 .mail-log-scroll table{min-width:880px;table-layout:auto}.mail-log-scroll th{white-space:nowrap}.mail-log-scroll td{word-break:normal;overflow-wrap:normal;vertical-align:top}.mail-log-scroll .mail-preview{min-width:220px;max-width:380px;overflow-wrap:anywhere}
+.portal .mail-log-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.portal .mail-log-scroll:focus-visible{outline:2px solid var(--rp-accent);outline-offset:3px}
 
 .portal .setup-steps button{color:var(--rp-ink);background:transparent}.portal .setup-steps button.is-current{background:var(--rp-soft);border-color:var(--rp-accent)}
+
+/* Account and mail tasks retain the existing application surface. */
+.portal .security-page{width:100%;min-width:0}
+.portal .security-facts{display:flex;flex-wrap:wrap;gap:20px 36px;margin-block:16px 24px;padding:0}
+.portal .security-facts>div{display:block;min-width:120px;padding:0 0 12px;border-bottom:1px solid var(--rp-line)}
+.portal .security-facts dt,.portal .security-facts dd{margin:0;padding:0;border:0}
+.portal .security-facts dd{margin-top:6px;font-weight:600}
+.portal .security-proof{max-width:680px}
+.portal .security-page h2{margin-block:24px 12px}
+.portal .mail-navigation{display:flex;flex-wrap:wrap;gap:8px 20px;margin-block:16px 24px}
+.portal .mail-navigation a{color:var(--rp-ink);padding:10px 12px;border-bottom:2px solid transparent}
+.portal .mail-navigation a.active{background:var(--rp-soft);border-bottom-color:var(--rp-accent);color:var(--rp-ink)}
+.portal .mail-navigation a:hover{background:var(--rp-soft);color:var(--rp-ink)}
+.portal .mail-test-feedback{margin-block:16px;max-width:70ch;overflow-wrap:anywhere}
+.portal .mail-test-feedback .notice{max-width:none}
+.portal .mail-template-preview{max-width:900px}
+@media(max-width:760px){.portal .security-facts{gap:16px 24px}.portal .security-proof{max-width:none}.portal .mail-navigation{gap:6px}.portal .mail-navigation a{flex:1;justify-content:center;text-align:center}.portal .security-page .actions button{white-space:normal}}
+.profile-page{display:grid;grid-template-columns:minmax(180px,240px) minmax(0,680px);gap:24px;align-items:start}
+.portal .profile-chip{display:flex;align-items:center;gap:8px;max-width:260px;overflow-wrap:anywhere;white-space:normal;text-decoration:none}.profile-chip img{flex:none;object-fit:cover;border-radius:7px}.profile-chip small{display:block;color:var(--rp-muted);font-size:11px}
+.profile-form fieldset{margin:0;padding:0;border:0}
+.profile-identity{min-width:0;overflow-wrap:anywhere}.profile-avatar{width:128px;height:128px;border-radius:7px;overflow:hidden;background:var(--rp-soft);color:var(--rp-ink);display:grid;place-items:center;font-size:2rem;font-weight:700}.profile-avatar img{width:100%;height:100%;object-fit:cover}.profile-form,.profile-form fieldset{min-width:0}.profile-security{grid-column:2}.profile-form input[type=file]{max-width:100%;width:100%}
+@media(max-width:760px){.profile-page{grid-template-columns:minmax(0,1fr)}.profile-security{grid-column:auto}}

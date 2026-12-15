@@ -10,7 +10,7 @@ public sealed partial class AccountSecurityService
 {
     private async Task<GameSecurityAccount> Administrator(PortalActor actor,CancellationToken token)
     {var a=await Account(actor,token);if(!actor.IsAdmin||actor.SecurityOnly||!a.GlobalAdmin)throw new DemoException("Globális GM-jog szükséges.",403);if(a.Totp is null&&Policy(await store.ReadAsync(token)).AdminTotpRequired)throw new DemoException("Előbb állítsd be a TOTP-védelmet.",403);return a;}
-    private static MailSettings PublicSettings(SecurityDocument d)=>d.Mail with{HasSecret=d.MailSecret.Length>0,Connected=d.RefreshToken.Length>0||d.Mail.Authentication is "client-credentials" or "microsoft-app"&&d.MailSecret.Length>0,Templates=(d.Mail.Templates??[]).Length==0?MailTemplates.Defaults:d.Mail.Templates};
+    private static MailSettings PublicSettings(SecurityDocument d)=>d.Mail with{HasSecret=d.MailSecret.Length>0,Connected=d.RefreshToken.Length>0||d.Mail.Authentication is "client-credentials" or "microsoft-app"&&d.MailSecret.Length>0,Templates=MailTemplates.Defaults.Select(t=>(d.Mail.Templates??[]).FirstOrDefault(x=>x.Kind==t.Kind&&x.Language==t.Language)??t).ToArray()};
     private static string Mask(string address){var at=address.IndexOf('@');return at>0?address[..1]+"***"+address[at..]:"***";}
     public async Task<MailAdministration> GetMailAsync(PortalActor actor,CancellationToken token=default)
     {await Administrator(actor,token);return MailView(await store.ReadAsync(token));}
@@ -55,7 +55,7 @@ public sealed partial class AccountSecurityService
         {
             case "probe": await transport.ProbeAsync(d.Mail,d.MailSecret,d.RefreshToken,token);return new(d.Mail.Provider=="dummy"?"A Dummy tesztpostafiók elérhető. Nem küld valódi levelet.":"A levélküldő kapcsolata és hitelesítése működik. Kézbesítést tesztlevéllel ellenőrizhetsz.");
             case "test":
-                var recipient=Email(q.Recipient,true);await store.UpdateAsync(state=>{if(!Attempt(state,"test-mail:"+a.Key,10))throw new DemoException("Túl sok tesztlevél.",429);if(state.Mail.Provider=="disabled")throw new DemoException("Válassz levélküldőt.",409);Queue(state,"test",recipient,language:q.Language);Audit(state,a.Key,"test-mail","queued",Now);return true;},token);return new("A tesztlevél küldésre vár. Az eredmény a küldési naplóban látható.");
+                var recipient=Email(q.Recipient,true);var messageId=await store.UpdateAsync(state=>{if(!Attempt(state,"test-mail:"+a.Key,10))throw new DemoException("Túl sok tesztlevél.",429);if(state.Mail.Provider=="disabled")throw new DemoException("Válassz levélküldőt.",409);var id=Queue(state,"test",recipient,language:q.Language);Audit(state,a.Key,"test-mail","queued",Now);return id;},token);return new("A tesztlevél küldésre vár. Az eredmény a küldési naplóban látható.",MessageId:messageId);
             case "preview":
                 var template=(d.Mail.Templates??MailTemplates.Defaults).FirstOrDefault(x=>x.Kind==q.Kind&&x.Language==Language(q.Language))??MailTemplates.Defaults.First(x=>x.Kind==q.Kind&&x.Language==Language(q.Language));return new("Levélelőnézet",Preview:template.Subject.Replace("{server}",issuer)+"\n\n"+template.Text.Replace("{server}",issuer).Replace("{link}",d.Mail.PublicBaseUrl+"/account/email?token=PREVIEW"));
             case "oauth-start":

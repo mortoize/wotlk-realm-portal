@@ -1,4 +1,6 @@
-# TOTP/mail/setup ellenőrzés — 2026-12-15
+# TOTP/mail/setup első ellenőrzése — 2026-12-15
+
+A későbbi javítások és a jelenlegi 208/43/7 tesztkör: [profil és levelezés ellenőrzése](SECURITY-FEEDBACK-VERIFICATION.md).
 
 Feature: `feature/totp-mail-setup`; alapja az elfogadásra váró `feature/wotlk-foundations` b10e339. Külön saját PR mutatja csak az új csomag diffjét. Éles telepítés, core/mod módosítás és natív szerver-újraindítás nem történt ebben a körben.
 

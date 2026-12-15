@@ -7,6 +7,44 @@ namespace RealmPortal.Native.Tests;
 [Collection("PortalMySql")]
 public sealed class NativeAccountSecurityTests
 {
+    [Theory]
+    [InlineData(false,1440)]
+    [InlineData(true,480)]
+    public async Task NativeSessionIdleExpirySlidesAndRevocationStillWins(bool admin,int idleMinutes)
+    {
+        var s=await Setup();var salt=System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+        var account=await s.Accounts.CreateAsync("SESSIONUSER",salt,WotlkCredentials.Verifier("SESSIONUSER",SecurityTestContext.Password,salt),"",null,false,token:Token);
+        if(admin){await using var c=new MySqlConnection(s.Connection);await c.OpenAsync(Token);await using var q=new MySqlCommand("INSERT INTO account_access VALUES(@id,3,-1)",c);q.Parameters.AddWithValue("@id",account.Id);await q.ExecuteNonQueryAsync(Token);}
+        var clock=new SecurityClock();var backend=new NativeBackend(s.Native,clock);
+        var login=await backend.AuthenticateAsync(new("SESSIONUSER","",admin?"admin":"player",SecurityTestContext.Password),Token);
+        clock.Current=clock.Current.AddMinutes(idleMinutes-1);
+        var actor=await backend.ResolveSessionAsync(login.SessionToken,Token);Assert.Equal(admin,actor.IsAdmin);
+        clock.Current=clock.Current.AddMinutes(2); // beyond original expiry, within renewed idle window
+        actor=await backend.ResolveSessionAsync(login.SessionToken,Token);
+        await backend.RevokeSessionAsync(actor,Token);
+        Assert.Equal(401,(await Assert.ThrowsAsync<DemoException>(()=>backend.ResolveSessionAsync(login.SessionToken,Token))).StatusCode);
+        login=await backend.AuthenticateAsync(new("SESSIONUSER","",admin?"admin":"player",SecurityTestContext.Password),Token);
+        clock.Current=clock.Current.AddMinutes(idleMinutes);
+        Assert.Equal(401,(await Assert.ThrowsAsync<DemoException>(()=>backend.ResolveSessionAsync(login.SessionToken,Token))).StatusCode);
+    }
+    [Fact]public async Task NativeSessionAbsoluteCapCannotBeExtendedByActivity()
+    {
+        var s=await Setup();s.Native.Sessions=new(){AdminIdleMinutes=10,PlayerIdleMinutes=10,AbsoluteMinutes=20};
+        var salt=System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);await s.Accounts.CreateAsync("SESSIONUSER",salt,WotlkCredentials.Verifier("SESSIONUSER",SecurityTestContext.Password,salt),"",null,false,token:Token);
+        var clock=new SecurityClock();var start=clock.Current;var backend=new NativeBackend(s.Native,clock);
+        var login=await backend.AuthenticateAsync(new("SESSIONUSER","","player",SecurityTestContext.Password),Token);
+        foreach(var minutes in new[]{9,18,19}){clock.Current=start.AddMinutes(minutes);Assert.Equal("SESSIONUSER",(await backend.ResolveSessionAsync(login.SessionToken,Token)).Name);}
+        clock.Current=start.AddMinutes(20);Assert.Equal(401,(await Assert.ThrowsAsync<DemoException>(()=>backend.ResolveSessionAsync(login.SessionToken,Token))).StatusCode);
+    }
+    [Fact]public async Task NativeEnrollmentSessionStaysLimitedToTenMinutesDespiteActivity()
+    {
+        var s=await Setup();var salt=System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);await s.Accounts.CreateAsync("SESSIONUSER",salt,WotlkCredentials.Verifier("SESSIONUSER",SecurityTestContext.Password,salt),"",null,false,token:Token);
+        var store=new MemorySecurityStore();await store.UpdateAsync(d=>{d.Mail=d.Mail with{Policy=new(PlayerTotpRequired:true)};return true;},Token);
+        var clock=new SecurityClock();var start=clock.Current;var security=new AccountSecurityService(store,s.Accounts,clock,"Family",new RecordingMailTransport());var backend=new NativeBackend(s.Native,clock,security:security);
+        var login=await backend.AuthenticateAsync(new("SESSIONUSER","","player",SecurityTestContext.Password),Token);
+        clock.Current=start.AddMinutes(9);Assert.True((await backend.ResolveSessionAsync(login.SessionToken,Token)).SecurityOnly);
+        clock.Current=start.AddMinutes(10);Assert.Equal(401,(await Assert.ThrowsAsync<DemoException>(()=>backend.ResolveSessionAsync(login.SessionToken,Token))).StatusCode);
+    }
     private static CancellationToken Token=>TestContext.Current.CancellationToken;
     private static async Task<(MySqlGameSecurityStore Accounts,NativeOptions Native,string Connection)> Setup()
     {

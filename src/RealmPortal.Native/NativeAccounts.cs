@@ -18,7 +18,7 @@ public sealed partial class NativeBackend : IPortalBackend
     private readonly RealmPortal.Native.Security.IAccountSecurityGate? security;
     private readonly RealmPortal.Native.Payments.PortalPayments? paymentService;
     private readonly NativeSoap soap=new(new HttpClient{Timeout=TimeSpan.FromSeconds(45)});
-    private sealed record NativeSession(uint AccountId, bool Admin, string Fingerprint, DateTimeOffset ExpiresAt, bool SecurityOnly=false);
+    private sealed record NativeSession(uint AccountId, bool Admin, string Fingerprint, DateTimeOffset ExpiresAt, DateTimeOffset IssuedAt, bool SecurityOnly=false);
     private sealed record NativeAccount(uint Id, string Name, byte[] Salt, byte[] Verifier, byte[]? Totp, bool Banned, bool Locked, string LastIp, int GmLevel);
 
     public NativeBackend(NativeOptions options, TimeProvider? time = null, RealmPortal.Native.Persistence.IPortalDocumentStore? store = null, RealmPortal.Native.Payments.IPaymentRepository? payments = null, RealmPortal.Native.Payments.IPaymentGatewayFactory? gateways = null, RealmPortal.Native.Payments.PaymentOptions? paymentOptions = null, RealmPortal.Native.Security.IAccountSecurityGate? security = null)
@@ -71,16 +71,20 @@ public sealed partial class NativeBackend : IPortalBackend
         foreach(var old in sessions.Where(p=>p.Value.ExpiresAt<=time.GetUtcNow()).Select(p=>p.Key)) sessions.TryRemove(old,out _);
         if(sessions.Count>=10000) throw new DemoException("A szolgáltatás átmenetileg nem érhető el.",503);
         var access = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        sessions[TokenKey(access)]=new(account.Id,admin,Fingerprint(account),time.GetUtcNow().AddMinutes(securityOnly?10:admin?30:240),securityOnly);
+        sessions[TokenKey(access)]=new(account.Id,admin,Fingerprint(account),time.GetUtcNow().Add(securityOnly?TimeSpan.FromMinutes(PortalSessionOptions.EnrollmentMinutes):options.Sessions.Idle(admin)),time.GetUtcNow(),securityOnly);
         return new(new(options.AuthDomainId,account.Id.ToString(CultureInfo.InvariantCulture),account.Name,admin,SecurityOnly:securityOnly),access);
     }
     public async Task<PortalActor> ResolveSessionAsync(string? access, CancellationToken token = default)
     {
-        if(access is null || access.Length!=64 || !sessions.TryGetValue(TokenKey(access),out var session) || session.ExpiresAt<=time.GetUtcNow()) throw new DemoException("A munkamenet lejárt. Jelentkezz be újra.",401);
+        if(access is null || access.Length!=64 || !sessions.TryGetValue(TokenKey(access),out var session) || (session.ExpiresAt<=time.GetUtcNow() || session.IssuedAt.AddMinutes(options.Sessions.AbsoluteMinutes)<=time.GetUtcNow())) throw new DemoException("A munkamenet lejárt. Jelentkezz be újra.",401);
         var account=await Account("a.id",session.AccountId,token);
         if(account is null || account.Banned || Fingerprint(account)!=session.Fingerprint || session.Admin && account.GmLevel<options.MinimumGmLevel)
         { sessions.TryRemove(TokenKey(access),out _); throw new DemoException("A munkamenet lejárt. Jelentkezz be újra.",401); }
         var restricted=session.SecurityOnly||account.Totp is null&&security is not null&&await security.IsRequiredAsync(account.Id.ToString(CultureInfo.InvariantCulture),token);
+        var now=time.GetUtcNow();
+        var expiry=restricted?(session.SecurityOnly?session.ExpiresAt:DateTimeOffset.Compare(session.ExpiresAt,now.AddMinutes(PortalSessionOptions.EnrollmentMinutes))<0?session.ExpiresAt:now.AddMinutes(PortalSessionOptions.EnrollmentMinutes)):now.Add(options.Sessions.Idle(session.Admin));
+        var absolute=session.IssuedAt.AddMinutes(options.Sessions.AbsoluteMinutes);if(expiry>absolute)expiry=absolute;
+        sessions.TryUpdate(TokenKey(access),session with{ExpiresAt=expiry,SecurityOnly=restricted},session);
         return new(options.AuthDomainId,account.Id.ToString(CultureInfo.InvariantCulture),account.Name,session.Admin,access,restricted);
     }
     public Task<PortalActor> GetSessionAsync(PortalActor actor, CancellationToken token = default) => ResolveSessionAsync(actor.SessionToken,token);

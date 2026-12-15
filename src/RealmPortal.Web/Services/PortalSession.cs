@@ -6,6 +6,8 @@ namespace RealmPortal.Web.Services;
 public sealed class PortalSession(IPortalBackend backend, ILogger<PortalSession> logger, PortalRuntimeState runtime)
 {
     public PortalSnapshot? Data { get; private set; }
+    public AccountProfile? Profile {get;private set;}
+    public void UpdateProfile(AccountProfile value){Profile=value;Changed?.Invoke();}
     public PortalActor? Actor { get; private set; }
     public bool IsNative=>Data?.Runtime?.NativeConnections==true||Actor?.SessionToken is not null;
     public string RealmId { get; private set; } = "lady";
@@ -27,6 +29,11 @@ public sealed class PortalSession(IPortalBackend backend, ILogger<PortalSession>
         if (Actor is not null) return;
         if (user.Identity?.IsAuthenticated != true) return;
         Actor = new(user.FindFirstValue("AuthDomainId")??"", user.FindFirstValue("AccountId") ?? "", user.Identity.Name ?? "", user.IsInRole("Admin"),user.FindFirstValue("BackendSession")); await RefreshAsync();
+        if(Data is not null&&backend is IPortalProfiles profiles)
+        {
+            try{UpdateProfile(await profiles.GetProfileAsync(Actor));}
+            catch(Exception e)when(e is DemoException or HttpRequestException or TaskCanceledException){logger.LogWarning("Profile summary unavailable; showing WotLK account identity.");}
+        }
     }
     private void Update(PortalSnapshot snapshot) { AuthenticationRequired=false; if (Data is null) Theme = snapshot.DefaultTheme; Data = snapshot; if(snapshot.Runtime is {} current)runtime.Apply(current); if (!snapshot.Realms.Any(r => r.Id == RealmId)) RealmId = snapshot.Realms.FirstOrDefault()?.Id ?? "lady"; if (!snapshot.Characters.Any(c => c.Id == CharacterId && c.RealmId == RealmId)) CharacterId = snapshot.Characters.FirstOrDefault(c => c.RealmId == RealmId)?.Id; }
     public async Task<bool> RefreshCharacterStatesAsync(CancellationToken token){if(Actor is null||Busy||Data is null)return false;try{var snapshot=await backend.GetSnapshotAsync(Actor,token);Data=Data with{Characters=snapshot.Characters};Changed?.Invoke();return true;}catch(DemoException e)when(e.StatusCode==401){RequireAuthentication();return false;}catch(Exception e)when(e is HttpRequestException or TaskCanceledException or DemoException){return false;}}
