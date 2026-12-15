@@ -1,0 +1,18 @@
+# Changelog
+
+## 0.2.0-RC1
+
+- Connect the existing WotLK identity, registration, GM administration and richer public Armory to SQL/SOAP.
+- Persist portal-owned configuration, profiles, wallet/order/receipt/audit data through EF Core in a separate MySQL schema.
+- Add shared TOTP, recovery export, guarded setup/first admin, localized email templates/outbox and Microsoft 365/Gmail/SMTP options.
+- Add native player character changes, FastForward Prepare/Apply, DM/Playerbots access, exact SHARD holds and receipt reconciliation.
+- Automatically price service configuration, hide owned access and list native FF reservations outside portal orders.
+- Refine character sheets and role-aware shell, immediate language selection, header/footer alignment, profiles and welcome/realmlist guide.
+- Fix public email token collision with Functions invocation cancellation binding.
+- Refresh repository/operator documentation, include documentation in both images and supply full-stack/existing-stack Compose HOWTOs.
+
+Native Store/Trade and profession/recipe fulfillment remain unavailable; the profession executor is explicitly deferred to separate native development. Native daily world-entry reward processing and live provider acceptance remain outside the verified implemented flows. This is a prerelease, not a claim of complete live game/payment acceptance.
+
+## 0.1.0-RC1 · 2026-12-14
+
+Initial runnable Web/Functions skeleton with explicit dummy mode, three templates, player/admin navigation, five locales, Armory/item views, sample Store/Trade/services and separately documented native-foundation work. Original published assets/tags remain unchanged.

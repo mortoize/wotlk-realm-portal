@@ -1,154 +1,105 @@
-# RealmPortal · WotLK portál
+# RealmPortal
 
-Futtatható, ötnyelvű Blazor portál és külön **Azure Functions backend**, két saját Docker image-ben. Saját szerveren fut, kötelező Azure-előfizetés, Service Bus vagy Azurite nélkül. A natív AzerothCore és moduljai külön projektek, itt nem építjük vagy módosítjuk őket.
+[![Checks](https://github.com/mortoize/wotlk-realm-portal/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mortoize/wotlk-realm-portal/actions/workflows/ci.yml)
+[![Releases](https://img.shields.io/github/v/release/mortoize/wotlk-realm-portal?include_prereleases)](https://github.com/mortoize/wotlk-realm-portal/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Két explicit backendmód van:
+A self-hosted WotLK player and administrator portal by **Mortoize**. Two Linux images: a Blazor Web App and a private Azure Functions host. Both run on your own Docker server; Azure, Service Bus and Azurite are not required.
 
-- **Dummy** (helyi alapbeállítás): minden játékadat szintetikus, nincs SOAP/SQL/fizetési kapcsolat. A teljes korábbi szolgáltatásváz kattintható.
-- **Native**: valódi szerverstátusz, WotLK account regisztráció és SRP6/TOTP belépés, GM-alapú adminbelépés, saját karakterek és publikus Armory/felszerelés lekérése a meglévő SQL-ből. Nincs külön portálfiók vagy portáljelszó. Külön MySQL-adatbázisban, EF Core-on tárolt, hatókörhöz kötött adminbeállítások, előnézett SOAP-karakterműveletek és FastForward Prepare/Apply is elérhető. Játékosként saját Unstuck, karakterváltoztatások, FastForward és Dungeon Master/Playerbots hozzáférés is kérhető, saját MySQL-ben tárolt SHARD-foglalással és nyugtával. [Natív játékos-szolgáltatások, korlátok és egyeztetés](docs/PLAYER-SERVICES.md). Store/Trade és a recipe/profession csomagok natív teljesítése még nincs bekötve.
+[Magyar összefoglaló](README.hu.md) · [Documentation](docs/README.md) · [Build your own WotLK environment](docs/INSTALLATION.md) · [Report a bug](https://github.com/mortoize/wotlk-realm-portal/issues)
 
-Monster tesztpéldány: **https://wotlk.ovinet.hu/**; admin: **https://wotlk.ovinet.hu/admin/login**. Natív módban a meglévő játékaccountot kell használni; a dummy account és mintakód nem használható. [Natív működés és korlátok](docs/NATIVE-FOUNDATIONS.md), [adminisztráció és Armory-javítások](docs/NATIVE-ADMINISTRATION.md), [Monster overlay és célzott telepítés](deploy/monster/README.md).
+The portal account **is the WotLK account**. Functions authenticates against the existing AzerothCore account and talks to each realm's SOAP interface. Portal-owned settings, profiles, payments, orders and audit data live in a **separate MySQL database through EF Core**. Only Functions accesses SQL/SOAP; the browser talks to Web.
 
-## Accountbiztonság és levélküldés
+```mermaid
+flowchart LR
+    Browser --> Web[RealmPortal Web]
+    Web --> Functions[Private Functions API]
+    Functions --> PortalDB[(Own portal database)]
+    Functions --> GameDB[(Existing WotLK databases)]
+    Functions --> SOAP[Existing realm SOAP]
+```
 
-Közös játék-/portál-TOTP, egyszer használatos recovery kódok, e-mail-igazolás és jelszó-helyreállítás, Microsoft 365/Gmail/SMTP levélküldés, öt nyelvű sablonok és védett telepítési varázsló: [beállítás és helyreállítás](docs/SECURITY-SETUP.md). A csomag saját MySQL-t és tartós Functions security volume-ot használ Native módban.
+## Try the demo
 
-## Helyi dummy indítása Dockerrel
-
-Előfeltétel: Docker Engine/Desktop és Docker Compose v2.
+Install Docker Engine/Desktop with Compose v2, clone this repository, then run:
 
 ```sh
+git clone https://github.com/mortoize/wotlk-realm-portal.git
+cd wotlk-realm-portal
 docker compose up --build -d --wait
 ```
 
-- Játékos: **http://localhost:17810/login**
-- Admin: **http://localhost:17810/admin/login**
-- Publikus Armory: **http://localhost:17810/armory**
-- Állapot: **http://localhost:17810/status**
+| URL | Purpose |
+| --- | --- |
+| http://localhost:17810/ | Welcome and connection guide |
+| http://localhost:17810/login | Player sign-in |
+| http://localhost:17810/admin/login | Separate administrator sign-in |
+| http://localhost:17810/armory | Public Armory |
+| http://localhost:17810/status | Server status |
+| http://localhost:17810/health/ready | Web + Functions readiness |
 
-Játékosként `TESTACCOUNT` vagy `FAMILYTEST`, adminként `SERVERADMIN`; **mintakód: `123456`**. Valódi jelszót ne adj meg. A kód nem SRP6-hitelesítés vagy valódi MFA. Ez a skeleton helyi kipróbálásra készült; a port alapból csak loopback interfészen figyel.
+Demo players: `TESTACCOUNT` or `FAMILYTEST`; demo administrator: `SERVERADMIN`. Code: **123456**. Do not enter a real password in demo mode. This is synthetic data, an in-memory wallet and simulated fulfillment; restarting Functions resets it.
 
-Az alapbeállítás módosítható a [.env.example](.env.example) alapján létrehozott `.env` fájlban. A Functions alapból csak a belső Docker-hálózaton érhető el. A belső service key a Web → Functions hívásokhoz kell, és nem kerül a böngészőbe. A két image nem root felhasználóval fut.
+The default Web port is loopback-only. Functions is private. Stop the demo with `docker compose stop`; [configuration](docs/CONFIGURATION.md) describes the optional `.env` settings.
+
+## Run with your WotLK server
+
+Follow the [complete Docker/Compose HOWTO](docs/INSTALLATION.md). It covers both a new family/test environment built from existing native images and adding the two portal services to an existing stack. [Self-host example files](examples/selfhost/README.md) include Compose, configuration templates, database bootstrap examples and the URL map.
+
+This repository builds **only the two portal images**. AzerothCore, Playerbots, FastForward and other native modules remain separate products; the HOWTO consumes their already published images. A new environment needs compatible game data and database initialization. An existing environment must keep its own databases, images, network, keys and native configuration.
+
+The protected `/setup` wizard handles missing configuration and the first human global GM. It does not silently create databases or grant itself SQL privileges. See [account security and setup](docs/SECURITY-SETUP.md), [persistence](docs/PORTAL-DATA.md) and [operating/upgrading](docs/OPERATIONS.md).
+
+## Available functionality
+
+| Area | Native mode | Dummy mode |
+| --- | --- | --- |
+| WotLK identity, registration, GM administration | Existing account, SRP6, realm-scoped GM rights | Explicit sample identities |
+| TOTP, recovery, email verification/reset, profiles | Shared game/portal factor, own encrypted persistence; configurable mail providers | Isolated demo/testing flows |
+| Armory | Human characters by default; grid search/sort/page, gear, saved Stats, Talents/Specs, Professions and Achievements when source data exists | Synthetic sample characters and items |
+| Character administration and Unstuck | Typed, scoped, audited SOAP actions with online/offline checks | Simulated actions |
+| Player services | Rename, Customize, Race Change, Faction Change, FastForward Prepare/Apply, realm DM/Playerbots access | Simulated service catalog |
+| Service commerce | Persistent quotes, exact SHARD holds, native receipt reconciliation; owned access hidden; own FF reservations | Simulated orders/receipts |
+| Payment adapters | Dummy, PayPal and Stripe; credentials, currency, packages and activation configured by admin | Dummy top-up; no payment details |
+| Store/Trade and profession/recipe fulfillment | **Not connected to native fulfillment**; profession executor is deferred | Clickable, explicitly synthetic preview |
+| Welcome, languages, appearance | Editable per-language message and realmlist guide; hu/en/de/es/ru; Dalaran/Icecrown/Chronicle | Same UI components |
+
+Daily reward amount, timezone and claim policy are configurable; native automatic world-entry reward processing remains separate from the implemented admin settings. Missing native data or capabilities are shown explicitly. A saved stat sheet is not a live game inspect. Payment adapters are not automatically enabled and automated tests do not prove a live purchase.
+
+[Player services](docs/PLAYER-SERVICES.md) · [Armory data](docs/ARMORY-DATA.md) · [Payments](docs/PAYMENTS.md) · [Welcome](docs/WELCOME.md) · [Current limitations](docs/OPERATIONS.md#limitations)
+
+## Images
+
+Published repository names:
+
+- `proget.ovinet.hu/eu-ronique-docker/acore/ac-wotlk-portal-web`
+- `proget.ovinet.hu/eu-ronique-docker/acore/ac-wotlk-portal-functions`
+
+Use the versioned images/digests in the matching Release image manifest. Both images include documentation at `/usr/share/doc/realmportal`, source/version/license OCI labels and health checks. Runtime users are Web **1654:1654** and Functions **10001:10001**. No game client media or production secrets are included.
 
 ```sh
-docker compose ps
-docker compose logs --tail=80 web functions
-docker compose stop
+docker run --rm --entrypoint cat "$PORTAL_WEB_IMAGE" /usr/share/doc/realmportal/IMAGE.md
 ```
 
-A dummy állapot a Functions folyamat memóriájában él; újraindításkor elvész. A játékos az Áttekintés → Világba lépés szimulálása alatt a saját dummy állapotát külön is visszaállíthatja. A `web-keys` volume a cookie titkosítási kulcsait, a `functions-security` a privát telepítési kulcsokat őrzi. A Dummy TOTP-oldalak tesztjelszava `DemoPass123!`; valódi hitelesítő adatot itt ne használj.
+[Container contents and configuration](docs/CONTAINER-IMAGES.md) explain ports, volumes, health checks, build arguments and publication verification.
 
-## Mit lehet kattintani dummy módban?
+## Development and verification
 
-| Felület | Működő dummy folyamat |
-| --- | --- |
-| Áttekintés | emberi világba lépés / bot / nincs bizonyíték; napi 1 SHARD egyszer, kézi vagy automatikus módban |
-| Karakterek | saját karakterlap, szakmák, ingyenes offline Unstuck HS-re, különben kezdő nagyvárosba |
-| Szolgáltatások | FastForward LVLUP Prepare/Apply, 60/70/80 és gear/spec profilok; receptek; szakmahúzás receptekkel; név/kinézet és modul-hozzáférés mintarendelések |
-| Store | aukciósház jellegű keresés, szűrés és lapozás; weapon/armor/pet/mount; forrásalapú Pre-ICC szabály mintakatalógussal |
-| Trade | átadható Epic itemek minden osztályból, gold, teljes karakter részletes manifesttel; vételi ajánlat és dummy rendelés |
-| Wallet, rendelések | tetszőleges pozitív egész SHARD Dummy feltöltéssel; ajánlat → foglalás → siker/hiba/bizonytalan eredmény |
-| Fiókok | a portálfiók egyben WotLK account; karaktertranszfer és accountösszevonás követelményeinek előnézete |
-| Admin | külön login/cookie/layout és védett útvonalak; autocomplete karakterkereső, FF és GM-szintbeállítás előnézettel/indokkal, árak, szolgáltatások, realm-minták, providerek, jutalom, napló, arculat |
-| Sablonok | Dalaran alapértelmezés, Icecrown és Chronicle; theme-manifest validálás és mintamentés |
-
-Az Armory most 76 dummy karaktert, szűrhető/lapozható táblázatot, ranglistát és részletes karakterlapot tartalmaz. Öt nyelv választható: magyar, angol, német, spanyol és orosz; új nyelv JSON-fájllal, PR-ban adható hozzá. A karakterlap és az itemoldal tényleges helyi 3D renderert használhat. Részletek és a médiacsomag beállítása: [Armory és nyelvek](docs/ARMORY-LOCALIZATION.md).
-
-A Store-lista **nem teljes valódi ItemID-adatbázis**: 17 szintetikus termék szemlélteti a teljes későbbi katalógus szabályait. A Trade-feladás, accounttranszfer/merge, natív inventory és egyedi RCL-template telepítés előnézetként szerepel. A saját theme manifestje menthető, de tetszőleges CSS/JS vagy assembly feltöltése nincs bekötve. A képernyők ezt külön jelzik.
-
-A PayPal a terv kötelező későbbi integrációja. A providerlista további jelöltjei: Stripe, Mollie, Barion, SimplePay, Revolut, Viva.com és Adyen. A skeletonban kizárólag Dummy aktiválható; itt még egyik valódi provider sem hajt végre vásárlást.
-
-## Fejlesztői indítás
-
-.NET 10 SDK szükséges; a `global.json` újabb telepített stabil SDK-val is engedi a buildet. A Functions SDK verziója rögzített.
+Use the SDK selected by [global.json](global.json), Node.js22+, Docker Compose v2 and Playwright Chromium.
 
 ```sh
 npm ci
 npm run build:client
-dotnet build RealmPortal.slnx
-docker compose -f compose.yaml -f compose.test.yaml up --build -d --wait functions
-dotnet run --project src/RealmPortal.Web --no-launch-profile --urls http://localhost:17812
-```
-
-Fejlesztéskor is kötelező a külön Functions host: **böngésző → Web → HTTP Functions → dummy engine**. A fenti parancs csak a Functions konténert indítja el a teszt override loopback 17811 portjával; a Web alapbeállítása ezt használja. A Web nem tartalmaz dummy motort és nincs helyi fallback. A belépés ellenőrzése, publikus státusz, Armory, wallet, ajánlatok, rendelések és adminműveletek mind a Functions API-jára mennek. A böngésző nem kap service key-t és nem hív közvetlenül Functions adminvégpontot.
-
-A `/health` a Web folyamat életjelzése; a `/health/ready` a Functions elérhetőségét is ellenőrzi, és kieséskor 503-at ad. A Docker Web healthcheck ezt a készenléti végpontot használja. Backend nélkül a publikus státusz és a belépés hibát jelez. Dummy módban a realmpróba formátumellenőrzés, a supportmegjegyzés memóriabeli. Native módban a mentett SOAP-kapcsolat próbálható, a beállítások és az audit privát köteten maradnak meg.
-
-```text
-src/RealmPortal.Web        Blazor Web App, server interactivity, cookie scope, UI
-src/RealmPortal.Functions  HTTP-triggeres isolated Functions host
-src/RealmPortal.Contracts  típusos DTO-k és cserélhető backendhatár
-src/RealmPortal.Dummy      szintetikus állapot, katalógus, ledger és szabályok
-src/RealmPortal.Native     meglévő WotLK SQL, SRP6/TOTP, munkamenet és valós lekérések
-```
-
-A pénzértékek decimális egész sztringként utaznak, a motor `BigInteger`-t használ. A kérésazonosító szerinti ismétlés nem duplázza a jóváírást; az eltérő tartalmú ismétlés hibát kap. A bizonytalan rendelés megtartja a foglalást, és indokolt admin-egyeztetést igényel. A napi szervernap a jelenlegi dummyban **UTC**, a későbbi realm adapter szervernapja még nincs bekötve.
-
-## Ellenőrzések
-
-Node.js 22+ és Playwright Chromium szükséges a böngészős ellenőrzéshez.
-
-```sh
-npm ci
-npx playwright install chromium
-npm run test:ui
-```
-
-Valódi Functions konténeren futó szerződésellenőrzéshez a külön **teszt override** loopback 17811 portot nyit:
-
-```sh
+dotnet build RealmPortal.slnx -c Release
 docker compose -f compose.yaml -f compose.test.yaml up --build -d --wait
-```
-
-PowerShell:
-
-```powershell
-$env:BASE_URL='http://127.0.0.1:17810'
-$env:FUNCTIONS_URL='http://127.0.0.1:17811/api/v1'
-npm test
-```
-
-Bash:
-
-```sh
 BASE_URL=http://127.0.0.1:17810 FUNCTIONS_URL=http://127.0.0.1:17811/api/v1 npm test
+BASE_URL=http://127.0.0.1:17810 FUNCTIONS_URL=http://127.0.0.1:17811/api/v1 npm run test:security
 ```
 
-Az API-tesztek `FUNCTIONS_URL` nélkül jelzetten kimaradnak. CI-ben a két konténeren fut a teljes suite. A tesztkörnyezet mintáit a tesztek módosítják; élő szolgáltatásra nem használhatók. Részletek: [ellenőrzési jegyzőkönyv](docs/VERIFICATION.md).
+The separate Functions host is required in development too. For native persistence tests, use [the isolated test MySQL setup](docs/DEVELOPMENT.md); never point a test connection at a game or production database. [Manual Playwright exploration](docs/PLAYWRIGHT-EXPLORATION.md) is available separately.
 
-## Tervek és következő csatlakozási pontok
+[Development guide](docs/DEVELOPMENT.md) · [Architecture/API](docs/ARCHITECTURE.md) · [Contributing/translations](CONTRIBUTING.md) · [Security reporting](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-[Termékkövetelmények](PRODUCT.md), [designrendszer](DESIGN.md), [komponensek](docs/COMPONENTS.md), [részletes elfogadott terv](docs/plan/PRODUCT.md).
+## License and credits
 
-Későbbi munka a valódi WotLK account-hitelesítés, jogosultság/aktivitás adapter, verziózott natív SOAP-parancstérkép, engedélyezett SQL projekciók, teljes katalógus/ItemID-médiaprofil, tartós ledger/job-tár, valódi provider webhookok és a natív teljesítési nyugták. Ezeket a skeleton nem helyettesíti demo sikerválasszal.
-
-Új fejlesztés feature ágon történik. A kész skeleton felhasználói elfogadása után következik az integrálás és verziózott Release; a kiadás nem telepítés. Saját új kód: [MIT](LICENSE); a WotLK játékadatok és médiák nem tartoznak a csomaghoz.
-
-## Natív image-ek publikálása
-
-Registry: `proget.ovinet.hu/eu-ronique-docker/acore`. Külön image-ek: `ac-wotlk-portal-functions` és `ac-wotlk-portal-web`. A `scripts/publish-portal-images.py` tiszta Git-állapotból, forráscommit-alapú immutable címkével épít/publikál, és a registryből visszaolvasott digestet külön nyugtába menti. Meglévő címkét más image-tartalommal nem ír felül. A `--latest` csak a natív ellenőrzés után használandó. A két Dockerfile runtime revision címkéje is a forráscommitot tartalmazza.
-
-```sh
-python3 scripts/publish-portal-images.py
-```
-
-Windows worktree WSL Dockerrel: `PORTAL_GIT` mutasson a Windows Git executable-re; a Docker a már beállított WSL registry-hitelesítést használja. Titok nem kerül image-be vagy repositoryba. A Functions natív SQL-fiókja csak szükséges SELECT és account-regisztrációhoz INSERT jogot kap; nincs UPDATE/DELETE vagy root-jog.
-
-## Natív ellenőrzés
-
-A natív tesztkör külön konfigurációban fut, nem része a hálózat nélküli CI dummy körnek. A `tests/native/control.py` a meglévő, jogosult WSL deployment checkouton keresztül éri el a Monstert. Nem kell hozzá publikus Functions-port vagy SSH portforward. Az operátori tesztmód csak a saját `RP` + 12 hex nevű, alapállapotban nem létező ideiglenes accountjait módosítja és törli, a saját másolt tesztkarakter takarítása után. A core `pdump copy` parancsa külön másolatot készít a tesztaccountra; a módosítások csak ezt célozzák. A testek végén a saját FF-jobokat megszakítjuk és a másolatot töröljük. Eredeti karaktert nem mozgat és nem módosít. A trace mentése ki van kapcsolva; jelszó/service key nem kerül riportba.
-
-```sh
-dotnet test RealmPortal.slnx -c Release
-PLAYWRIGHT_CHANNEL=chrome npx playwright test --config playwright.native.config.mjs
-```
-
-A játékprotokoll-próba valódi authserver SRP6 challenge/proof és realm list választ ellenőriz, világba nem lép be. Ez nem helyettesít egy teljes klienses játéktesztet.
-
-## Portáladatok és kézi UI-ellenőrzés
-
-A portál saját adatainak konfigurációja: [EF Core/MySQL DAL, séma és import](docs/PORTAL-DATA.md). Monster a meglévő SQL-szerver külön `realmportal` adatbázisát használja, új SQL-konténer nélkül. A `PortalData` provider/connection/migration beállításai a Docker-konfiguráció részei; a titkok privát konfigurációban maradnak.
-
-Külön kézzel indítható bejárás: `npm run explore:ui` vagy `npm run explore`. Valódi menükattintás, billentyűzet, vissza/előre, asztali/mobil formok és WoW-terminológia, mentés/végrehajtás nélkül. [Indítás, célcím és jelentés](docs/PLAYWRIGHT-EXPLORATION.md).
-
-Payment első kör: [Dummy, PayPal, Stripe; pénznem, csomagok és webhookok](docs/PAYMENTS.md). A botláthatóság Admin → Armory alatt állítható, alapból kikapcsolt. A karakter- és árazási szabályok részletei: [Natív adminisztráció](docs/NATIVE-ADMINISTRATION.md).
+Copyright ©2026 **Mortoize**. RealmPortal-owned code is [MIT licensed](LICENSE). Third-party libraries retain their own licenses and authors; see [third-party notices](THIRD-PARTY-NOTICES.md). AzerothCore and the native modules retain their original upstream/fork credits and licenses. Game client data is provided separately by the operator.

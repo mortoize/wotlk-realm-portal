@@ -1,0 +1,171 @@
+name: ${COMPOSE_PROJECT_NAME:-wotlk-family}
+
+x-game-db: &game-db
+  AC_LOGIN_DATABASE_INFO: "mysql;3306;acore;${GAME_DB_PASSWORD:?Set GAME_DB_PASSWORD};acore_auth"
+  AC_WORLD_DATABASE_INFO: "mysql;3306;acore;${GAME_DB_PASSWORD:?Set GAME_DB_PASSWORD};acore_world"
+  AC_CHARACTER_DATABASE_INFO: "mysql;3306;acore;${GAME_DB_PASSWORD:?Set GAME_DB_PASSWORD};acore_characters"
+  AC_PLAYERBOTS_DATABASE_INFO: "mysql;3306;acore;${GAME_DB_PASSWORD:?Set GAME_DB_PASSWORD};acore_playerbots"
+
+services:
+  mysql:
+    image: mysql:8.4.13.1@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$${MYSQL_ROOT_PASSWORD}" mysql --protocol=socket -uroot --batch --execute="SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    restart: unless-stopped
+
+  client-data:
+    image: ${WOTLK_CLIENT_DATA_IMAGE:?Set matching native client-data image}
+    volumes:
+      - client-data:/azerothcore/env/dist/data
+    restart: "no"
+
+  db-import:
+    image: ${WOTLK_DB_IMPORT_IMAGE:?Set matching native importer image}
+    environment:
+      <<: *game-db
+      AC_UPDATES_ENABLE_DATABASES: "7"
+      AC_UPDATES_AUTO_SETUP: "1"
+    volumes:
+      - import-config:/azerothcore/env/dist/etc
+    depends_on:
+      mysql: {condition: service_healthy}
+      client-data: {condition: service_completed_successfully}
+    restart: "no"
+
+  auth:
+    image: ${WOTLK_AUTH_IMAGE:?Set matching native auth image}
+    environment:
+      <<: *game-db
+      AC_BIND_IP: 0.0.0.0
+      AC_UPDATES_ENABLE_DATABASES: "0"
+    volumes:
+      - auth-config:/azerothcore/env/dist/etc
+    ports:
+      - "${AUTH_BIND_IP:-127.0.0.1}:3724:3724"
+    depends_on:
+      db-import: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python3, -c, "import socket; socket.create_connection(('127.0.0.1',3724),3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  world:
+    image: ${WOTLK_WORLD_IMAGE:?Set matching native world image}
+    environment:
+      <<: *game-db
+      AC_REALM_ID: "1"
+      AC_BIND_IP: 0.0.0.0
+      AC_WORLD_SERVER_PORT: "8085"
+      AC_UPDATES_ENABLE_DATABASES: "0"
+      AC_SOAP_ENABLED: "1"
+      AC_SOAP_IP: 0.0.0.0
+      AC_SOAP_PORT: "7878"
+      AC_PLAYER_SAVE_STATS_MIN_LEVEL: "1"
+      AC_PLAYER_SAVE_STATS_SAVE_ONLY_ON_LOGOUT: "0"
+      AC_PLAYERBOTS_ENABLED: "0"
+      AC_PLAYERBOTS_RANDOM_BOT_AUTOLOGIN: "0"
+    volumes:
+      - world-config:/azerothcore/env/dist/etc
+      - client-data:/azerothcore/env/dist/data:ro
+    ports:
+      - "${WORLD_BIND_IP:-127.0.0.1}:8085:8085"
+    expose: ["7878"]
+    stdin_open: true
+    tty: true
+    depends_on:
+      db-import: {condition: service_completed_successfully}
+      client-data: {condition: service_completed_successfully}
+      auth: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python3, -c, "import socket; socket.create_connection(('127.0.0.1',8085),3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 5m
+    restart: unless-stopped
+
+  functions:
+    image: ${PORTAL_FUNCTIONS_IMAGE:?Set versioned portal Functions image}
+    environment:
+      Portal__Mode: Native
+      BackendServiceKey: ${BACKEND_SERVICE_KEY:?Generate BACKEND_SERVICE_KEY}
+      Payments__PublicBaseUrl: ${PUBLIC_BASE_URL:-http://localhost:17810}
+      Security__StatePath: /home/site/portal-security
+      Security__TechnicalAccounts__0: PORTALSOAP
+      PortalData__Provider: MySql
+      PortalData__ConnectionString: "Server=mysql;Port=3306;Database=realmportal;User=portal_data;Password=${PORTAL_DB_PASSWORD:?Set PORTAL_DB_PASSWORD};SslMode=None;AllowPublicKeyRetrieval=True"
+      PortalData__ServerVersion: "8.4.13"
+      PortalData__ApplyMigrations: "false"
+      Native__ConnectionString: "Server=mysql;Port=3306;Database=acore_auth;User=portal_native;Password=${PORTAL_NATIVE_PASSWORD:?Set PORTAL_NATIVE_PASSWORD};SslMode=None;AllowPublicKeyRetrieval=True"
+      Native__AuthDatabase: acore_auth
+      Native__AuthDomainId: family-wotlk
+      Native__SecretsKey: ${PORTAL_SECRETS_KEY:?Generate64 hex characters}
+      Native__EnableAdminActions: "true"
+      Native__DbcRoot: /data/client/dbc
+      Native__AllowedSoapHosts__0: world
+      Native__Realms__0__Id: "1"
+      Native__Realms__0__CharacterDatabase: acore_characters
+      Native__Realms__0__WorldDatabase: acore_world
+      Native__Realms__0__PlayerbotsDatabase: acore_playerbots
+      Native__Realms__0__Host: world
+      Native__Realms__0__Port: "8085"
+      Native__Realms__0__SoapHost: world
+      Native__Realms__0__SoapPort: "7878"
+      Native__Realms__0__SoapUsername: PORTALSOAP
+      Native__Realms__0__SoapPassword: ${PORTAL_SOAP_PASSWORD:?Set a dedicated WotLK SOAP password}
+      Sessions__AdminIdleMinutes: "480"
+      Sessions__PlayerIdleMinutes: "1440"
+      Sessions__AbsoluteMinutes: "10080"
+    volumes:
+      - functions-security:/home/site/portal-security
+      - client-data:/data/client:ro
+    expose: ["8080"]
+    depends_on:
+      mysql: {condition: service_healthy}
+      client-data: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  web:
+    image: ${PORTAL_WEB_IMAGE:?Set versioned portal Web image}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Backend__Mode: Http
+      Backend__BaseUrl: http://functions:8080/api/
+      Backend__ServiceKey: ${BACKEND_SERVICE_KEY:?Generate BACKEND_SERVICE_KEY}
+      Portal__Native: "true"
+      Security__SecureCookies: ${SECURE_COOKIES:-false}
+      Security__ReverseProxy: ${TRUSTED_PROXY_IP:-127.0.0.1}
+      Media__Root: /app/media/client
+      DataProtectionPath: /home/app/keys
+      Sessions__AdminIdleMinutes: "480"
+      Sessions__PlayerIdleMinutes: "1440"
+      Sessions__AbsoluteMinutes: "10080"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-17810}:8080"
+    volumes:
+      - web-keys:/home/app/keys
+      - portal-media:/app/media/client:ro
+    depends_on:
+      functions: {condition: service_healthy}
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  client-data:
+  import-config:
+  auth-config:
+  world-config:
+  functions-security:
+  web-keys:
+  portal-media:

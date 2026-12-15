@@ -1,0 +1,7 @@
+-- New realm only; change the host to the address players can reach.
+-- Keep the published world port consistent with Compose and Native.Realms.
+UPDATE acore_auth.realmlist
+SET name='Family Realm', address='REPLACE_GAME_HOST',
+    localAddress='127.0.0.1', localSubnetMask='255.255.255.0',
+    port=8085, flag=0
+WHERE id=1;

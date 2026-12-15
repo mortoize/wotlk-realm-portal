@@ -25,3 +25,10 @@ src/RealmPortal.Web/wwwroot/js/
 
 **/TestResults/
 **/__pycache__/
+
+examples/selfhost/secrets/*.json
+examples/selfhost/init/*.sql
+examples/selfhost/data/
+examples/selfhost/portal.images.env
+examples/selfhost/portal-secrets/
+examples/selfhost/sql/*.sql

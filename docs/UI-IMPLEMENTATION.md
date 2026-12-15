@@ -1,5 +1,7 @@
 # A Blazor UI megvalósítási jegyzete
 
+> Történeti, több mérföldkövet megőrző megvalósítási jegyzet. Az aktuális hatókör, konfiguráció és korlátok: [dokumentációs index](README.md), [architektúra](ARCHITECTURE.md), [üzemeltetés](OPERATIONS.md). A korábbi dummy-only állítások az akkori fázisra vonatkoznak.
+
 Állapot: futtatható, öt nyelvű Blazor UI, külön dummy és natív Functions móddal; magyar alapnyelvvel. A jelenlegi Armory- és műveletinapló-kört a dokumentum végi „Armory és valódi műveleti napló” szakasz rögzíti; a payment és profilárazás előző mérföldköve a megelőző szakaszban maradt. A korábbi skeleton-, dummy- és natív alapfunkciós szakaszok saját időpontjuk történeti bizonyítékai; korlátaik nem a későbbi kör aktuális állításai. A munka a meglévő Dalaran világ megvalósítási kiterjesztése; nem új arculat. A gyökérben lévő [DESIGN.md](../DESIGN.md) a megtartott történeti HTML-prototípus design-szerződése. A normatív palettát és a `.impeccable/design.json` tokenjeit nem írtuk át; ez a jegyzet a Blazor komponenseket és az eltéréseket rögzíti.
 
 ## Megvalósított felület
@@ -22,7 +24,7 @@
 | `Armory/ModelPreview.razor` | `.model-preview[data-model-state]`, `.model-canvas`, `.viewer-controls`, `.viewer-options`; tényleges helyi M2/BLP render vagy kifejezett betöltési/hiányzó/hibás/WebGL-állapot. |
 | `Shared/LanguagePicker.razor` | `.language-picker`, `select[name=language]`: publikus, játékos- és adminfelületen elérhető nyelvválasztó, alkalmazás POST-tal és sütis megőrzéssel. |
 
-A komponensnevek a `src/RealmPortal.Web/Components/` könyvtárhoz relatívak. A közös megjelenés forrása a [wwwroot/app.css](../src/RealmPortal.Web/wwwroot/app.css); az adat- és komponenshatárokat a [COMPONENTS.md](COMPONENTS.md) részletezi.
+A komponensnevek a `src/RealmPortal.Web/Components/` könyvtárhoz relatívak. A közös megjelenés forrása a [wwwroot/app.css](https://github.com/mortoize/wotlk-realm-portal/blob/main/src/RealmPortal.Web/wwwroot/app.css); az adat- és komponenshatárokat a [COMPONENTS.md](COMPONENTS.md) részletezi.
 
 ## Megőrzött vizuális rendszer
 

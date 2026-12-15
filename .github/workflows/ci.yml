@@ -1,4 +1,4 @@
-name: UI skeleton checks
+name: RealmPortal checks
 on:
   push:
     branches: [main, 'feature/**', 'fix/**']
