@@ -110,12 +110,12 @@ test('NativeLocalizedFormsAndPublicDataFitDesktopAndMobile',async({page})=>{
  await page.setViewportSize({width:1440,height:1000});await page.goto('/register');await expect(page.locator('[name=account]')).toBeVisible();await page.screenshot({path:'artifacts/native-register-desktop.png',fullPage:true});
  for(const code of ['hu','en','de','es','ru']){
   const locale=JSON.parse(readFileSync(`src/RealmPortal.Web/Localization/${code}.json`,'utf8'));
-  await page.locator('select[name=language]').selectOption(code);await page.locator('.language-picker button').click();await expect(page.locator('html')).toHaveAttribute('lang',code);
+  await page.locator('select[name=language]').selectOption(code);await expect(page.locator('html')).toHaveAttribute('lang',code);
   await expect(page.getByRole('heading',{name:locale.text['WotLK account regisztráció'],exact:true})).toBeVisible();await expect(page.locator('[name=password]')).toHaveAttribute('maxlength','16');
   await page.setViewportSize({width:320,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   if(code==='ru')await page.screenshot({path:'artifacts/native-register-mobile-ru.png',fullPage:true});
  }
  await page.setViewportSize({width:1440,height:1000});await page.goto('/login?error=1');await expect(page.getByRole('alert')).toBeVisible();await page.screenshot({path:'artifacts/native-login-error-ru.png',fullPage:true});
- await page.locator('select[name=language]').selectOption('hu');await page.locator('.language-picker button').click();await page.goto('/status');await expect(page.getByText('Elérhető',{exact:true})).toBeVisible();await page.screenshot({path:'artifacts/native-status.png',fullPage:true});
+ await page.locator('select[name=language]').selectOption('hu');await page.goto('/status');await expect(page.getByText('Elérhető',{exact:true})).toBeVisible();await page.screenshot({path:'artifacts/native-status.png',fullPage:true});
  await page.goto('/armory');await expect(page.locator('.armory-advanced')).toHaveCount(0);const ranking=page.getByRole('button',{name:'Ranglista',exact:true});await ranking.click();await expect(ranking).toHaveAttribute('aria-pressed','true');await expect(page.locator('th[aria-sort=descending]')).toContainText('iLvl');const list=page.getByRole('button',{name:'Karakterek',exact:true});await list.click();await expect(list).toHaveAttribute('aria-pressed','true');await expect(page.locator('th[aria-sort=ascending]')).toContainText('Karakter');await expect(page.locator('.armory-grid tbody tr').first()).toBeVisible();await page.screenshot({path:'artifacts/native-armory.png',fullPage:true});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:'artifacts/native-armory-mobile.png',fullPage:true});
 });

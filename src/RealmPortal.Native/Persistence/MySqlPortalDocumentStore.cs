@@ -91,7 +91,7 @@ public sealed partial class MySqlPortalDocumentStore(NativeOptions native, Porta
             .Select(x => new ProviderInfo(x.Id, x.Name, x.Enabled, x.Status, x.Environment, x.ClientId, secrets.ContainsKey("provider:" + x.Id),x.WebhookId,secrets.ContainsKey("webhook:"+x.Id))).ToArray();
         var document = new NativePortalDocument
         {
-            Settings = new(realms, prices, services, providers, root.AutomaticRewards, root.ClaimExpiry, root.TradeFee, root.ListingHours, root.Theme, root.ThemeManifest, root.Revision, root.Title, root.RegistrationEnabled, root.Policies,new(root.PaymentCurrency,(await db.Packages.AsNoTracking().OrderBy(x=>x.Ordinal).ToArrayAsync(token)).Select(x=>new ShardPackage(x.Id,x.Name,x.Shards,x.Amount,x.Enabled)).ToArray())),
+            Settings = new(realms, prices, services, providers, root.AutomaticRewards, root.ClaimExpiry, root.TradeFee, root.ListingHours, root.Theme, root.ThemeManifest, root.Revision, root.Title, root.RegistrationEnabled, root.Policies,new(root.PaymentCurrency,(await db.Packages.AsNoTracking().OrderBy(x=>x.Ordinal).ToArrayAsync(token)).Select(x=>new ShardPackage(x.Id,x.Name,x.Shards,x.Amount,x.Enabled)).ToArray()),root.WelcomeJson is null?null:JsonSerializer.Deserialize<WelcomeSettings>(root.WelcomeJson,Json)),
             Secrets = secrets
         };
         if (!configurationOnly)
@@ -110,6 +110,7 @@ public sealed partial class MySqlPortalDocumentStore(NativeOptions native, Porta
         root.Revision = s.Revision; root.Title = s.PortalTitle; root.RegistrationEnabled = s.RegistrationEnabled;
         root.AutomaticRewards = s.AutomaticRewards; root.ClaimExpiry = s.ClaimExpiry; root.TradeFee = s.TradeFee;
         root.ListingHours = s.ListingHours; root.Theme = s.Theme; root.ThemeManifest = s.ThemeManifest; root.Policies = s.Policies ?? new(); root.PaymentCurrency=s.Payments?.Currency??"EUR";
+        root.WelcomeJson=s.Welcome is null?null:JsonSerializer.Serialize(s.Welcome,Json);
         var packages=s.Payments?.Packages??[];
         await Sync(db.Packages,packages.ToDictionary(x=>x.Id),x=>x.Id,(x,v)=>{x.Ordinal=Array.FindIndex(packages,p=>p.Id==v.Id);x.Name=v.Name;x.Shards=v.Shards;x.Amount=v.Amount;x.Enabled=v.Enabled;},token);
         await Sync(db.Realms, s.Realms.ToDictionary(x => x.Id), x => x.Id,

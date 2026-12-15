@@ -14,6 +14,7 @@ public static class NativeRequestFingerprint
         if(node[nameof(CommandRequest.ProviderCredentials)] is JsonArray credentials)foreach(var c in credentials.OfType<JsonObject>()){if(c[nameof(ProviderCredentialUpdate.WebhookSecret)]?.GetValue<string>()=="")c.Remove(nameof(ProviderCredentialUpdate.WebhookSecret));if(c[nameof(ProviderCredentialUpdate.ClearWebhook)]?.GetValue<bool>()==false)c.Remove(nameof(ProviderCredentialUpdate.ClearWebhook));}
         if (node[nameof(request.Settings)] is JsonObject settings)
         {
+            if(request.Settings!.Welcome is null)settings.Remove(nameof(AdminSettings.Welcome));
             if(request.Settings!.Payments is null)settings.Remove(nameof(AdminSettings.Payments));
             if (request.Settings!.Policies is null) settings.Remove(nameof(AdminSettings.Policies));
             if(settings[nameof(AdminSettings.Policies)] is JsonObject policy && !request.Settings!.Policies!.ShowArmoryBots) policy.Remove(nameof(PortalPolicies.ShowArmoryBots));

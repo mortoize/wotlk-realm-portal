@@ -52,6 +52,7 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
             b.Property(x => x.Title).HasMaxLength(100); b.Property(x => x.Theme).HasMaxLength(32);
             b.Property(x => x.ClaimExpiry).HasMaxLength(32); b.Property(x => x.TradeFee).HasMaxLength(60);
             b.Property(x=>x.PaymentCurrency).HasMaxLength(3).HasDefaultValue("EUR");
+            b.Property(x=>x.WelcomeJson).HasColumnType("longtext");
             b.Property(x => x.LegacyImportSha256).HasMaxLength(64);
             b.ComplexProperty(x => x.Policies, p => {p.Property(x => x.RewardTimeZone).HasMaxLength(100);p.Property(x=>x.DailyRewardAmount).HasDefaultValue(1);});
         });
@@ -93,6 +94,7 @@ public sealed class PortalConfigurationRow
     public string? LegacyImportSha256 { get; set; }
     public PortalPolicies Policies { get; set; } = new();
     public string PaymentCurrency {get;set;}="EUR";
+    public string? WelcomeJson {get;set;}
 }
 public interface IPortalKeyedRow { string Id { get; set; } }
 public sealed class PortalRealmRow : IPortalKeyedRow { public int Ordinal { get; set; } public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string Host { get; set; } = ""; public int Port { get; set; } public bool Enabled { get; set; } public string Username { get; set; } = ""; }

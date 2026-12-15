@@ -12,6 +12,31 @@ async function quote(request, fields) {
 }
 test.beforeEach(async ({ request }) => { if (url) expect((await cmd(request, 'ResetDemo')).ok()).toBe(true); });
 
+test('RealmServiceCatalogRequiresIdentityAndRejectsUnknownRealm',async({request})=>{
+ const publicHeaders={'X-Portal-Service-Key':headers['X-Portal-Service-Key']};expect((await request.get(url+'/services?realm=lady',{headers:publicHeaders})).status()).toBe(403);
+ expect((await request.get(url+'/services?realm=unknown',{headers})).status()).toBe(404);
+ const result=await request.get(url+'/services?realm=lady',{headers});expect(result.status()).toBe(200);const body=await result.json();expect(body.realmId).toBe('lady');expect(body.services.find(x=>x.kind==='dm')).toMatchObject({available:true});expect(JSON.stringify(body)).not.toMatch(/password|soapHost|accountId/);
+});
+
+test('AcquiredDummyAccessDisappearsOnlyForItsAccountAndRealm',async({request})=>{
+ const q=await (await quote(request,{kind:'dm',characterId:null})).json();expect((await cmd(request,'ConfirmQuote',{quoteId:q.id})).status()).toBe(200);
+ const snapshot=await (await request.get(url+'/bootstrap',{headers})).json();const order=snapshot.orders.find(o=>o.quoteId===q.id);expect(order).toBeTruthy();expect((await cmd(request,'ResolveOrder',{quoteId:order.id,value:'success'})).status()).toBe(200);
+ expect((await quote(request,{kind:'dm',characterId:null})).status()).toBe(409);const own=await (await request.get(url+'/services?realm=lady',{headers})).json();expect(own.services.some(s=>s.kind==='dm')).toBe(false);
+ const otherRealm=await (await request.get(url+'/services?realm=test',{headers})).json();expect(otherRealm.services.some(s=>s.kind==='dm')).toBe(true);
+ const otherAccount=await (await request.get(url+'/services?realm=lady',{headers:{...headers,'X-Demo-Account':'102'}})).json();expect(otherAccount.services.some(s=>s.kind==='dm')).toBe(true);
+});
+
+test('WelcomePublicRuntimeProjectsOnlyConfiguredPlainTextAndConnectionGuide',async({request})=>{
+ const before=await (await request.get(url+'/bootstrap',{headers:admin})).json();const welcome={enabled:true,messages:{hu:'Szia <b>barát</b>!',en:'Welcome!'},clientVersion:'3.3.5a (12340)',realmListHost:'wow.example.test'};
+ try{expect((await cmd(request,'SaveSettings',{settings:{...before.admin.settings,welcome}},admin)).status()).toBe(200);const runtime=await (await request.get(url+'/runtime',{headers:{'X-Portal-Service-Key':headers['X-Portal-Service-Key']}})).json();expect(runtime.welcome).toEqual(welcome);expect(runtime).not.toHaveProperty('prices');expect(runtime).not.toHaveProperty('providers');expect(runtime).not.toHaveProperty('policies');}
+ finally{expect((await cmd(request,'SaveSettings',{settings:before.admin.settings},admin)).status()).toBe(200);}
+});
+
+test('InvalidWelcomeHostIsRejectedWithoutChangingPublishedConfiguration',async({request})=>{
+ const before=await (await request.get(url+'/bootstrap',{headers:admin})).json();const runtimeBefore=await (await request.get(url+'/runtime',{headers})).json();
+ const response=await cmd(request,'SaveSettings',{settings:{...before.admin.settings,welcome:{enabled:true,clientVersion:'3.3.5a',realmListHost:'wow.example.test\nset realmlist attacker'}}},admin);expect(response.status()).toBe(400);const after=await (await request.get(url+'/runtime',{headers})).json();expect(after.welcome).toEqual(runtimeBefore.welcome);
+});
+
 test('PublicEmailTokenFieldReachesTheHandlerInsteadOfBindingInvocationCancellation',async({request})=>{
  const publicHeaders={'X-Portal-Service-Key':headers['X-Portal-Service-Key']};
  for(const token of ['', '0'.repeat(64)]){

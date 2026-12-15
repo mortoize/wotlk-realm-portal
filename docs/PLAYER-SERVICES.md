@@ -34,3 +34,14 @@ A hatodik migráció, `20261215141817_PlayerServiceOrders`, kizárólag a saját
 Az operátor az ötödik migrációról készített EF SQL-t futtatja, meglévő mentés és sémarevízió-ellenőrzés után. A futó saját adatfelhasználónak továbbra is CRUD jog elegendő; DDL-jog nem szükséges. A két portálimage az eredeti stackben és hálózatban cserélhető, a natív szolgáltatások újraindítása nélkül.
 
 A tesztek izolált MySQL-ben vizsgálják a foglalási/levonási versenyeket, az ismétlést, a tulajdonost, a lejáratot, a nyugták célhoz kötését és az adminhatókört. A böngészős native-shaped HTTP fixture a Web működését bizonyítja; nem bizonyít élő játékbeli teljesítést. Az élő elfogadás külön, a felhasználó saját tesztje marad.
+
+
+## Egyszerűsített választás és natív foglalások
+
+A játékos kiválasztja a szolgáltatást és a szükséges konfigurációt. A Web késleltetve, automatikusan készít lejáró, szerveroldalon ellenőrzött ajánlatot; nincs külön ajánlatkérő gomb. A teljes ár és a cél után egyetlen Megerősítés művelet indítja a foglalást. A konfiguráció változása, az online állapot vagy az ellenőrzés hibája érvényteleníti a korábbi árat. Későn érkező válasz nem írhatja felül az újabb választást; lejárt ár újraszámolódik.
+
+A GET /api/v1/services?realm=... külön, hitelesített, realmenkénti katalógus. Az elérhető account-hozzáférést a saját core dm/playerbots access status parancsával ellenőrzi. Az ownAccess, GM-bypass vagy local grant miatt már érvényes DM/PB nem jelenik meg. Más account vagy realm válasza érvénytelen; hiba esetén nem kínálunk ellenőrizetlen vásárlást. A megrendelés továbbra újra ellenőrzi a jogosultságot.
+
+A GET /api/v1/services/reservations?realm=...&before=... a bejelentkezett WotLK account saját ff list --kind reservation --state all eredményét vetíti ki, tízes lapokkal. A parancs accountját a szerver oldali session adja; a böngésző nem adhat meg másik accountot. Csak a megjelenítéshez szükséges profil, állapot, karakter és időpont jut el a Webhez; natív request ID, hibaadat és accountazonosító nem. Ez a lista a portálon kívül készített FF-foglalásokat is tartalmazhatja, és nem azonos a SHARD-rendelésekkel.
+
+A teljes natív recipe/profession végrehajtást a felhasználó külön chatben kéri elkészíteni, később kötjük be. A függőség és a javasolt parancsszerződés: [PROFESSION-EXECUTOR-CONTRACT.md](PROFESSION-EXECUTOR-CONTRACT.md).

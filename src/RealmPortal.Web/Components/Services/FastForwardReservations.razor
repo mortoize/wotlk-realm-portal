@@ -1,0 +1,19 @@
+@inject IPortalBackend Backend
+@inject PortalSession Session
+@implements IAsyncDisposable
+<section class="section ff-reservations">
+ <div class="row between"><h2>@L["Új karakterre kért FastForwardok"]</h2><button @onclick="()=>Load(null)" disabled="@loading">@L["Frissítés"]</button></div>
+ @if(error){<p role="alert">@L["A FastForward-foglalások most nem tölthetők be. Próbáld újra."]</p>}
+ else if(page is null){<p role="status">@L["Betöltés…"]</p>}
+ else if(page.Jobs.Length==0){<p>@L["Nincs új karakterre kért FastForward ezen a realmen."]</p>}
+ else{<ul class="reservation-list">@foreach(var job in page.Jobs){<li @key="job.JobId"><div><strong>@ClassName(job.ClassId) · @job.Spec</strong><p>@job.Level · @job.Gear@if(job.CharacterName.Length>0){<span> · @job.CharacterName</span>}</p></div><div><span class="tag">@L.Text(job.Status)</span><small>#@job.JobId · @job.CreatedAt.ToString("yyyy-MM-dd") UTC</small></div></li>}</ul>}
+ @if(page is {HasMore:true}){<button @onclick="()=>Load(page.NextBefore)" disabled="@loading">@L["Régebbi foglalások"]</button>}
+</section>
+@code{
+ [Parameter,EditorRequired]public string Realm{get;set;}="";
+ private string current="";private FastForwardReservationPage? page;private bool loading,error;private int generation;private readonly CancellationTokenSource lifetime=new();
+ protected override async Task OnParametersSetAsync(){if(current!=Realm){current=Realm;await Load(null);}}
+ private async Task Load(string? before){if(Session.Actor is null)return;var version=++generation;var realm=Realm;loading=true;error=false;page=null;try{var value=await ((IPortalPlayerServices)Backend).GetFastForwardReservationsAsync(Session.Actor,realm,before,lifetime.Token);if(version==generation&&!lifetime.IsCancellationRequested)page=value;}catch(Exception e)when(e is HttpRequestException or TaskCanceledException or DemoException){if(version==generation&&!lifetime.IsCancellationRequested)error=true;}finally{if(version==generation)loading=false;}}
+ private static string ClassName(int id)=>CatalogRules.Classes.GetValueOrDefault(id switch{1=>"warrior",2=>"paladin",3=>"hunter",4=>"rogue",5=>"priest",6=>"death-knight",7=>"shaman",8=>"mage",9=>"warlock",11=>"druid",_=>""},"");
+ public ValueTask DisposeAsync(){generation++;lifetime.Cancel();lifetime.Dispose();return ValueTask.CompletedTask;}
+}

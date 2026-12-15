@@ -2,5 +2,4 @@
 <form method="post" action="/culture" data-enhance="false" class="language-picker">
     <AntiforgeryToken/><input type="hidden" name="returnUrl" value="@(new Uri(Nav.Uri).PathAndQuery)"/>
     <label>@L["Nyelv"]<select name="language" aria-label="@L["Nyelv"]" >@foreach(var language in L.Languages){<option value="@language.Code" selected="@(language.Code==L.Language)">@L.LanguageName(language) · @language.Code</option>}</select></label>
-    <button type="submit">@L["Nyelv alkalmazása"]</button>
 </form>

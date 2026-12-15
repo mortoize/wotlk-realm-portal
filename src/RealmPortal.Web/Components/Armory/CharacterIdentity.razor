@@ -1,0 +1,13 @@
+@inject PortalRuntimeState Runtime
+<header class="character-heading">
+ <div class="character-identity">
+  <span class="character-level" aria-label="@L["Szint"]">@Hero.Level</span>
+  <div>@if(Embedded){<h2>@Hero.Name</h2>}else{<h1>@Hero.Name</h1>}
+   <p>@Hero.Race · @CatalogRules.Classes[Hero.ClassKey] · @Hero.Spec</p>
+   <p class="character-location">@Hero.Faction · @(Runtime.Runtime?.Realms.FirstOrDefault(r=>r.Id==Hero.RealmId)?.Name??Hero.RealmId)@if(!string.IsNullOrEmpty(Hero.Guild)){<span> · &lt;@Hero.Guild&gt;</span>}</p>
+   @if(Hero.IsBot){<span class="tag bot-marker">Bot</span>}
+  </div>
+ </div>
+ <dl class="character-summary"><div><dt>iLvl</dt><dd>@Hero.AverageItemLevel</dd></div><div><dt>Achievement Points</dt><dd>@(Hero.AchievementPoints?.ToString("N0")??"—")</dd></div></dl>
+</header>
+@code{[Parameter,EditorRequired]public ArmoryHero Hero{get;set;}=default!;[Parameter]public bool Embedded{get;set;}}

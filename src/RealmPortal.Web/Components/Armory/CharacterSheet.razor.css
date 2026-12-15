@@ -1,0 +1,63 @@
+.character-sheet { min-width: 0; }
+.character-sheet ::deep .character-heading { align-items: center; gap: 24px; padding: 8px 0 24px; margin: 0; }
+.character-sheet ::deep .character-identity { display: flex; gap: 16px; align-items: center; min-width: 0; }
+.character-sheet ::deep .character-identity h1,
+.character-sheet ::deep .character-identity h2 { font-size: 30px; line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
+.character-sheet ::deep .character-identity p { margin: 7px 0 0; }
+.character-sheet ::deep .character-level { display: grid; place-items: center; width: 52px; height: 60px; flex: none; border: 1px solid var(--rp-line); border-radius: 8px; background: var(--rp-soft); font-size: 24px; font-variant-numeric: tabular-nums; }
+.character-sheet ::deep .character-location { color: var(--rp-muted); font-size: 13px; }
+.character-sheet ::deep .character-summary { display: flex; gap: 28px; margin: 0; flex: none; }
+.character-sheet ::deep .character-summary div { display: block; padding: 0; border: 0; }
+.character-sheet ::deep .character-summary dt { font-size: 12px; color: var(--rp-muted); }
+.character-sheet ::deep .character-summary dd { margin: 4px 0 0; font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.character-sheet > .page-tabs { gap: 6px; margin: 0 0 24px; padding: 12px 0; border-top: 1px solid var(--rp-line); }
+.character-sheet > .page-tabs button { background: transparent; border-color: transparent; }
+.character-sheet > .page-tabs button[aria-pressed=true] { background: var(--rp-accent); color: var(--rp-on-accent); }
+.character-sheet ::deep .paper-doll { grid-template-columns: minmax(210px,1fr) minmax(250px,1.12fr) minmax(210px,1fr); gap: 24px; margin: 0 0 24px; }
+.character-sheet ::deep .equipment-column { gap: 4px; }
+.character-sheet ::deep .equipment-slot .item-link,
+.character-sheet ::deep .equipment-slot .empty-slot { min-height: 70px; padding: 8px; border-width: 0 0 1px; border-radius: 0; background: transparent; gap: 12px; }
+.character-sheet ::deep .item-link:hover { background: var(--rp-soft); }
+.character-sheet ::deep .item-link strong { font-size: 13px; line-height: 1.35; margin: 3px 0; }
+.character-sheet ::deep .item-link small { font-size: 11px; }
+.character-sheet ::deep .equipment-right .item-link { flex-direction: row-reverse; text-align: right; }
+.character-sheet ::deep .model-preview { display: flex; flex-direction: column; border: 0; padding: 16px 8px; background: var(--rp-soft); border-radius: 10px; align-self: stretch; }
+.character-sheet ::deep .model-preview h2 { font-size: 15px; font-weight: 500; }
+.character-sheet ::deep .model-canvas { flex: 1; min-height: 430px; height: 430px; }
+.character-sheet ::deep .model-state { top: 30%; }
+.character-sheet ::deep .viewer-settings { margin-top: auto; }
+.character-sheet ::deep .weapon-slots { gap: 24px; padding-top: 12px; border-top: 1px solid var(--rp-line); }
+.character-sheet ::deep .character-stat-groups { gap: 32px 40px; margin-top: 24px; }
+.character-sheet ::deep .character-stat-groups h2 { font-size: 17px; padding-bottom: 12px; border-bottom: 2px solid var(--rp-line); }
+.character-sheet ::deep .character-stat-rows > div { min-height: 42px; align-items: center; }
+.character-sheet ::deep .stats-empty { padding: 36px 0 48px; max-width: 65ch; }
+.character-sheet ::deep .stats-empty h2 { margin-bottom: 12px; }
+.character-sheet ::deep .stats-empty p { margin-top: 12px; }
+@media(max-width:1200px) {
+ .character-sheet ::deep .paper-doll { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .character-sheet ::deep .paper-doll > .model-preview { grid-column: 1/-1; grid-row: 1; }
+ .character-sheet ::deep .paper-doll > .equipment-left { grid-column: 1; grid-row: 2; }
+ .character-sheet ::deep .paper-doll > .equipment-right { grid-column: 2; grid-row: 2; }
+ .character-sheet ::deep .paper-doll > .weapon-slots { grid-column: 1/-1; grid-row: 3; }
+ .character-sheet ::deep .model-canvas { min-height: 320px; height: 320px; }
+ .character-sheet ::deep .model-state { top: 25%; }
+}
+@media(max-width:600px) {
+ .character-sheet ::deep .character-heading { align-items: start; flex-direction: column; gap: 20px; }
+ .character-sheet ::deep .character-identity h1,
+ .character-sheet ::deep .character-identity h2 { font-size: 25px; }
+ .character-sheet ::deep .character-summary { gap: 32px; }
+ .character-sheet ::deep .character-summary dd { font-size: 20px; }
+ .character-sheet > .page-tabs { gap: 4px; }
+ .character-sheet > .page-tabs button { flex: 1 1 auto; padding-inline: 8px; }
+ .character-sheet ::deep .paper-doll { grid-template-columns: minmax(0,1fr); gap: 16px; }
+ .character-sheet ::deep .paper-doll > .equipment-left { grid-column: 1; grid-row: 2; }
+ .character-sheet ::deep .paper-doll > .equipment-right { grid-column: 1; grid-row: 3; }
+ .character-sheet ::deep .paper-doll > .weapon-slots { grid-column: 1; grid-row: 4; }
+ .character-sheet ::deep .equipment-right .item-link { flex-direction: row; text-align: left; }
+ .character-sheet ::deep .item-link strong { font-size: 14px; }
+ .character-sheet ::deep .equipment-slot .item-link img,
+ .character-sheet ::deep .equipment-slot .item-link svg { width: 40px; height: 40px; }
+ .character-sheet ::deep .model-canvas { min-height: 280px; height: 280px; }
+ .character-sheet ::deep .weapon-slots { grid-template-columns: minmax(0,1fr); gap: 4px; }
+}

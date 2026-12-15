@@ -9,7 +9,7 @@ const translatedFacts={
  ru:{health:'Health',strength:'Strength',stamina:'Stamina',blue:'Blue',red:'Red',description:'Синтетический предмет и характеристики; ссылка на внешний вид — отдельный ItemID клиента.'}
 };
 async function ready(page){await expect(page.locator('.portal[data-ready=true]')).toBeVisible();}
-async function language(page,code){await page.locator('select[name=language]').selectOption(code);await page.locator('.language-picker button').click();await expect(page.locator('html')).toHaveAttribute('lang',code);}
+async function language(page,code){await page.locator('select[name=language]').selectOption(code);await expect(page.locator('html')).toHaveAttribute('lang',code);}
 
 for(const locale of locales)test(`language ${locale.code} persists and preserves WoW names`,async({page})=>{
  await page.goto('/armory');await ready(page);await language(page,locale.code);await ready(page);

@@ -1,0 +1,29 @@
+@inject Microsoft.JSInterop.IJSRuntime JS
+@implements IAsyncDisposable
+@if(settings.Enabled)
+{
+ <section class="welcome-screen">
+  <div class="welcome-intro"><h1>@Title</h1><p class="welcome-message">@(Message.Length>0?Message:L["Üdvözlünk a szerveren! Fiókod, karaktereid és a közös kaland itt várnak."])</p>
+   <div class="actions"><a class="primary" href="/login">@L["Belépés WotLK accounttal"]</a>@if(RuntimeInfo?.RegistrationEnabled==true){<a href="/register">@L["Regisztráció"]</a>}<a href="/armory">Armory</a></div>
+  </div>
+  <section class="connection-guide" aria-labelledby="connection-title"><h2 id="connection-title">@L["Csatlakozás a szerverhez"]</h2>
+   <ol><li><h3>@L["Készítsd elő a klienst"]</h3><p>@L.Format("Szükséges WotLK kliens: {0}. A beállítás előtt zárd be a játékot.",settings.ClientVersion)</p></li>
+    <li><h3>@L["Állítsd be a realmlistet"]</h3><p>@L["A kliens Data mappájában nyisd meg a nyelvi mappát (például enUS vagy enGB), majd a realmlist.wtf fájlt szövegszerkesztővel. A set realmlist sort cseréld erre, és mentsd el:"]</p>
+     @if(settings.RealmListHost.Length>0){<div class="realmlist-copy"><code>@Command</code><button @onclick="Copy">@L["Másolás"]</button></div>@if(copied){<p role="status">@L["A realmlist sor a vágólapra került."]</p>}@if(copyError){<p role="status">@L["Jelöld ki és másold ki a realmlist sort."]</p>}}
+     else{<p class="notice">@L["A csatlakozási címet hamarosan megadja a szerver adminisztrátora."]</p>}
+    </li><li><h3>@L["Lépj be a világba"]</h3><p>@L["Indítsd el a WoW.exe fájlt, és lépj be a WotLK accountneveddel és jelszavaddal. Ugyanezt az accountot használod a portálon is."]</p><a href="/status">@L["Szerverstátusz"]</a></li>
+   </ol>
+  </section>
+ </section>
+}
+else{<h1>@Title</h1><div class="actions"><a href="/login">@L["Belépés WotLK accounttal"]</a><a href="/armory">Armory</a><a href="/status">@L["Szerverstátusz"]</a></div>}
+@code{
+ [Parameter]public PortalRuntime? RuntimeInfo{get;set;}
+ [Parameter,EditorRequired]public string Title{get;set;}="";
+ private WelcomeSettings settings=>RuntimeInfo?.Welcome??new();
+ private string Message=>WelcomeRules.Message(settings,L.Language);
+ private string Command=>"set realmlist "+settings.RealmListHost;
+ private WelcomeClipboardInterop? clipboard;private bool copied,copyError;
+ private async Task Copy(){clipboard??=new(JS);try{copied=await clipboard.CopyAsync(Command);copyError=!copied;}catch(Microsoft.JSInterop.JSException){copyError=true;}}
+ public async ValueTask DisposeAsync(){if(clipboard is not null)await clipboard.DisposeAsync();}
+}

@@ -3,7 +3,7 @@ using System.Text.Json;
 using RealmPortal.Contracts;
 namespace RealmPortal.Web.Services;
 
-public sealed partial class HttpPortalBackend(HttpClient http, IConfiguration config) : IPortalBackend, IPortalPayments, IPortalOperations, IPortalSecurity
+public sealed partial class HttpPortalBackend(HttpClient http, IConfiguration config) : IPortalBackend, IPortalPayments, IPortalOperations, IPortalSecurity, IPortalPlayerServices
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private async Task<T> Send<T>(string route, PortalActor? actor = null, object? payload = null, CancellationToken token = default,string? ownerToken=null)
@@ -36,6 +36,8 @@ public sealed partial class HttpPortalBackend(HttpClient http, IConfiguration co
     public Task<RealmProbeResult> ProbeRealmsAsync(PortalActor a, RealmProbeRequest q, CancellationToken t = default) => Send<RealmProbeResult>("v1/realms/check", a, q, t);
     public Task<PortalSnapshot> GetSnapshotAsync(PortalActor a, CancellationToken t = default) => Send<PortalSnapshot>("v1/bootstrap", a, token: t);
     public Task<QuoteInfo> CreateQuoteAsync(PortalActor a, QuoteRequest q, CancellationToken t = default) => Send<QuoteInfo>("v1/quotes", a, q, t);
+    public Task<PlayerServiceCatalog> GetPlayerServicesAsync(PortalActor a,string realm,CancellationToken t=default)=>Send<PlayerServiceCatalog>("v1/services?realm="+Uri.EscapeDataString(realm),a,token:t);
+    public Task<FastForwardReservationPage> GetFastForwardReservationsAsync(PortalActor a,string realm,string? before=null,CancellationToken t=default)=>Send<FastForwardReservationPage>("v1/services/reservations?realm="+Uri.EscapeDataString(realm)+"&before="+Uri.EscapeDataString(before??""),a,token:t);
     public Task<CommandResult> ExecuteAsync(PortalActor a, CommandRequest q, CancellationToken t = default) => Send<CommandResult>("v1/commands", a, q, t);
     public Task<CharacterInfo[]> SearchCharactersAsync(PortalActor a, string q, string realm, CancellationToken t = default) => Send<CharacterInfo[]>("v1/characters?q=" + Uri.EscapeDataString(q) + "&realm=" + Uri.EscapeDataString(realm), a, token: t);
     public Task<OperationLogPage> GetOperationLogAsync(PortalActor a,OperationLogQuery q,CancellationToken t=default)=>Send<OperationLogPage>("v1/operations?kind="+Uri.EscapeDataString(q.Kind)+"&realm="+Uri.EscapeDataString(q.Realm)+"&search="+Uri.EscapeDataString(q.Search)+"&status="+Uri.EscapeDataString(q.Status)+"&page="+q.Page+"&pageSize="+q.PageSize+"&descending="+q.Descending+"&from="+Uri.EscapeDataString(q.From?.ToString("O")??"")+"&to="+Uri.EscapeDataString(q.To?.ToString("O")??""),a,token:t);

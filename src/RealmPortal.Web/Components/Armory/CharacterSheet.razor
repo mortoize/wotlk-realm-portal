@@ -1,9 +1,8 @@
 ﻿@inject PortalRuntimeState Runtime
-<section class="character-sheet"><header class="character-heading"><div>@if(Embedded){<h2>@Character.Hero.Name</h2>}else{<h1>@Character.Hero.Name</h1>}<p>@Character.Hero.Level · @Character.Hero.Race · @CatalogRules.Classes[Character.Hero.ClassKey] · @Character.Hero.Spec</p>@if(Character.Hero.IsBot){<span class="tag bot-marker">Bot</span>}<p>@Character.Hero.Faction · @(Runtime.Runtime?.Realms.FirstOrDefault(r=>r.Id==Character.Hero.RealmId)?.Name??Character.Hero.RealmId) · @(string.IsNullOrEmpty(Character.Hero.Guild)?"—":Character.Hero.Guild)</p></div><div class="character-rating"><span>iLvl</span><strong>@Character.Hero.AverageItemLevel</strong></div></header>
+<section class="character-sheet"><CharacterIdentity Hero="Character.Hero" Embedded="Embedded"/>
 @if(Character.Synthetic){<p class="notice">@L["Szintetikus karakterlap · mentett mintaadatok, nem élő inspect."]</p>}
 <div class="page-tabs" role="group" aria-label="@L["Karakterlap szakaszai"]">@foreach(var key in new[]{"equipment","stats","talents","professions","achievements"}){<button aria-pressed="@(tab==key?"true":"false")" @onclick="()=>tab=key">@L[TabName(key)]</button>}</div>
-@if(tab=="equipment"){<div class="paper-doll"><ModelPreview Character="Character"/><div class="equipment-column equipment-left">@foreach(var slot in Character.Equipment.Take(8)){<EquipmentSlot Slot="slot"/>}</div><div class="equipment-column equipment-right">@foreach(var slot in Character.Equipment.Skip(8).Take(8)){<EquipmentSlot Slot="slot"/>}</div><div class="weapon-slots">@foreach(var slot in Character.Equipment.Skip(16)){<EquipmentSlot Slot="slot"/>}</div></div>
-}
+@if(tab=="equipment"){<CharacterEquipment Character="Character"/>}
 @if(tab=="stats"){<CharacterStats Stats="Character.Stats"/>}
 else if(tab=="talents"){<CharacterTalents @key="Character.Hero.RealmId+Character.Hero.Id" Builds="Character.Talents"/>}
 else if(tab=="professions"){<CharacterProfessions Professions="Character.Professions"/>}

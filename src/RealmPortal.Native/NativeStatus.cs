@@ -14,7 +14,7 @@ public sealed partial class NativeBackend
         return realms.ToArray();
     }
     public async Task<PortalRuntime> GetRuntimeAsync(CancellationToken token=default)
-    {var settings=(await portalState.ReadConfiguration(token)).Settings;return new("native",true,options.RegistrationEnabled&&settings.RegistrationEnabled,await RealmNames(token),dbc.HasAchievements,settings.PortalTitle,options.EnableAdminActions,settings.Theme,security is not null&&(await security.GetPolicyAsync(token)).EmailRequired);}
+    {var settings=(await portalState.ReadConfiguration(token)).Settings;return new("native",true,options.RegistrationEnabled&&settings.RegistrationEnabled,await RealmNames(token),dbc.HasAchievements,settings.PortalTitle,options.EnableAdminActions,settings.Theme,security is not null&&(await security.GetPolicyAsync(token)).EmailRequired,Welcome:settings.Welcome);}
     public async Task<PortalStatus> GetStatusAsync(CancellationToken token=default)
     {
         var realms=await RealmNames(token);

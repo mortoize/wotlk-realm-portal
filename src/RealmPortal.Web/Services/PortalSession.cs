@@ -41,14 +41,15 @@ public sealed class PortalSession(IPortalBackend backend, ILogger<PortalSession>
     public async Task RefreshAsync() { if (Actor is null || Busy) return; Busy = true; try { Update(await backend.GetSnapshotAsync(Actor)); Error = false; Message = ""; } catch (Exception e) when (e is HttpRequestException or TaskCanceledException or DemoException) { logger.LogWarning(e, "Functions snapshot unavailable"); Error = true; Message = Actor.SessionToken is not null?"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.":"A dummy Functions nem érhető el. Próbáld újra később."; if(e is DemoException{StatusCode:401})RequireAuthentication(); } finally { Busy = false; Changed?.Invoke(); } }
     public void SelectRealm(string realm) { if (Data?.Realms.Any(r => r.Id == realm) != true) return; RealmId = realm; CharacterId = Data.Characters.FirstOrDefault(c => c.RealmId == realm)?.Id; quoteGeneration++; Quote = null; Changed?.Invoke(); }
     public void SelectCharacter(string? id) { if (Data?.Characters.Any(c => c.Id == id && c.RealmId == RealmId) != true) return; CharacterId = id; quoteGeneration++; Quote = null; Changed?.Invoke(); }
-    public void ClearQuote() { quoteGeneration++; Quote = null; Changed?.Invoke(); }
-    public async Task CreateQuoteAsync(QuoteRequest request)
+    public void ClearQuote() { quoteGeneration++; Quote = null; QuoteLoading=false; Changed?.Invoke(); }
+    public bool QuoteLoading{get;private set;}
+    public async Task CreateQuoteAsync(QuoteRequest request,CancellationToken token=default,bool automatic=false)
     {
         if(Actor is null||Busy)return;
-        var generation=++quoteGeneration;Quote=null;Busy=true;Error=false;Message="";Changed?.Invoke();
+        var generation=++quoteGeneration;Quote=null;if(!automatic)Busy=true;else QuoteLoading=true;Error=false;Message="";Changed?.Invoke();
         try
         {
-            var candidate=await backend.CreateQuoteAsync(Actor,request);
+            var candidate=await backend.CreateQuoteAsync(Actor,request,token);
             if(generation!=quoteGeneration)return;
             if(IsNative&&candidate.Kind!="admin-character"&&candidate.CharacterId is not null&&Data?.Characters.FirstOrDefault(c=>c.Id==candidate.CharacterId&&c.RealmId==candidate.RealmId)?.Revision!=candidate.Revision)
             {Error=true;Message="A célkarakter állapota megváltozott. Ellenőrizd újra.";return;}
@@ -57,7 +58,7 @@ public sealed class PortalSession(IPortalBackend backend, ILogger<PortalSession>
         catch(DemoException e){if(e.StatusCode==401)RequireAuthentication();else if(generation==quoteGeneration){Error=true;Message=e.Message;}}
         catch(Exception e)when(e is HttpRequestException or TaskCanceledException)
         {logger.LogWarning(e,"Functions quote unavailable");if(generation==quoteGeneration){Error=true;Message="A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}}
-        finally{Busy=false;Changed?.Invoke();}
+        finally{if(!automatic)Busy=false;else if(generation==quoteGeneration)QuoteLoading=false;Changed?.Invoke();}
     }
     public Task<bool> CommandAsync(DemoOperation operation, string? value = null, string? amount = null, string? character = null, string? quote = null, string? reason = null, int? level = null, FastForwardOptions? ff = null, AdminSettings? settings = null, int? expectedRevision = null, RealmCredentialUpdate[]? credentials=null, ProviderCredentialUpdate[]? providerCredentials=null) => RunAsync(new(Guid.NewGuid().ToString("N"), operation, RealmId, character, value, quote, amount, reason, level, ff, settings, expectedRevision, credentials, providerCredentials));
     public async Task<bool> RunAsync(CommandRequest request)

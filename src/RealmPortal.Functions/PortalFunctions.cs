@@ -97,6 +97,13 @@ public sealed class PortalFunctions(PortalEngineHost host, IConfiguration config
                 return await Reply(request, await engine.ProbeRealmsAsync(actor, input, token));
             }
             if (request.Method == "GET" && path == "bootstrap") return await Reply(request, await engine.GetSnapshotAsync(actor, token));
+            if(request.Method=="GET"&&path is "services" or "services/reservations")
+            {
+                if(engine is not IPortalPlayerServices services)throw new DemoException("Ez a szolgáltatás jelenleg nem érhető el.",501);
+                var realm=query["realm"]??"";
+                if(path=="services")return await Reply(request,await services.GetPlayerServicesAsync(actor,realm,token));
+                return await Reply(request,await services.GetFastForwardReservationsAsync(actor,realm,query["before"],token));
+            }
             if(request.Method=="GET"&&path=="operations")
             {
                 if(engine is not IPortalOperations operations)throw new DemoException("A műveleti napló ebben a módban nem érhető el.",501);

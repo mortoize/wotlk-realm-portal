@@ -3,7 +3,7 @@ namespace RealmPortal.Dummy;
 
 public sealed partial class DummyEngine
 {
-    public Task<PortalRuntime> GetRuntimeAsync(CancellationToken token = default) { token.ThrowIfCancellationRequested(); lock(gate) return Task.FromResult(new PortalRuntime("dummy", false, false, settings.Realms.Select(r => new RealmInfo(r.Id,r.Name,r.Enabled)).ToArray())); }
+    public Task<PortalRuntime> GetRuntimeAsync(CancellationToken token = default) { token.ThrowIfCancellationRequested(); lock(gate) return Task.FromResult(new PortalRuntime("dummy", false, false, settings.Realms.Select(r => new RealmInfo(r.Id,r.Name,r.Enabled)).ToArray(),Welcome:settings.Welcome)); }
     public Task<RegistrationResult> RegisterAsync(RegistrationRequest request, CancellationToken token = default) => throw new DemoException("A regisztráció ebben a módban nem érhető el.", 501);
     public Task<PortalActor> GetSessionAsync(PortalActor actor, CancellationToken token = default) { token.ThrowIfCancellationRequested(); lock(gate) { State(actor); return Task.FromResult(actor); } }
     public Task RevokeSessionAsync(PortalActor actor, CancellationToken token = default) { token.ThrowIfCancellationRequested(); return Task.CompletedTask; }

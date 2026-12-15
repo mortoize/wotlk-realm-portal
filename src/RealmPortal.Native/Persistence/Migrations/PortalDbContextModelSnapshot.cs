@@ -157,6 +157,9 @@ namespace RealmPortal.Native.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
 
+                    b.Property<string>("WelcomeJson")
+                        .HasColumnType("longtext");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Policies", "RealmPortal.Native.Persistence.PortalConfigurationRow.Policies#PortalPolicies", b1 =>
                         {
                             b1.IsRequired();
