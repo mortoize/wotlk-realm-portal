@@ -17,7 +17,7 @@ import common
 payload = base64.b64encode(sys.stdin.buffer.read()).decode()
 probe = base64.b64encode((Path(__file__).parent / 'srp_probe.py').read_bytes()).decode()
 remote = r'''
-import base64,json,re,subprocess,urllib.request,urllib.error,xml.etree.ElementTree as ET
+import base64,json,re,subprocess,urllib.request,urllib.error,xml.etree.ElementTree as ET,os
 from pathlib import Path
 data=json.loads(base64.b64decode('PAYLOAD'))
 stage=Path('/root/wotlk/local/deployments/realmportal-foundations-20261214')
@@ -27,7 +27,8 @@ owned=json.loads(registry.read_text()) if registry.exists() else {}
 MYSQL=MYSQL_SOURCE
 def rows(query):
  r=subprocess.run(MYSQL,input=query,text=True,capture_output=True,timeout=30)
- if r.returncode:raise RuntimeError('Operator SQL failed; inspect private server diagnostics')
+ if r.returncode:
+  diagnostic=stage/'last-sql-error.log';diagnostic.write_text(r.stderr);os.chmod(diagnostic,0o600);raise RuntimeError('Operator SQL failed; inspect private server diagnostics')
  lines=r.stdout.splitlines()
  return [dict(zip(lines[0].split('\t'),line.split('\t'))) for line in lines[1:]] if lines else []
 def soap(command):
@@ -66,7 +67,7 @@ elif action=='cleanup':
   actor_key=cfg.get('Native',{}).get('AuthDomainId','wotlk')+':'+str(account_id)
   actor_sql="'"+actor_key.replace("'","''")+"'"
   if cfg.get('PortalData',{}).get('Provider')=='MySql':
-   rows('START TRANSACTION; DELETE e FROM realmportal.portal_payment_events e JOIN realmportal.portal_payments p ON p.Id=e.PaymentId WHERE p.ActorKey='+actor_sql+'; DELETE FROM realmportal.portal_ledger WHERE ActorKey='+actor_sql+'; DELETE FROM realmportal.portal_payments WHERE ActorKey='+actor_sql+'; DELETE FROM realmportal.portal_wallets WHERE Id='+actor_sql+'; COMMIT;')
+   rows('USE realmportal; START TRANSACTION; DELETE e FROM realmportal.portal_payment_events e JOIN realmportal.portal_payments p ON p.Id=e.PaymentId WHERE p.ActorKey='+actor_sql+'; DELETE FROM realmportal.portal_ledger WHERE ActorKey='+actor_sql+'; DELETE FROM realmportal.portal_payments WHERE ActorKey='+actor_sql+'; DELETE FROM realmportal.portal_wallets WHERE Id='+actor_sql+'; COMMIT;')
   for job in jobs:
    assert re.fullmatch(r'portal-[A-F0-9]{40}',job);soap('ff cancel --request-id '+job+' --format json')
   for char in rows('SELECT name FROM acore_characters_0.characters WHERE account='+str(account_id)+';'):
@@ -123,7 +124,7 @@ else:
   char[0]['corpses']=rows('SELECT COUNT(*) n FROM acore_characters_0.corpse WHERE guid='+str(guid)+';')[0]['n'];char[0]['homebind']=rows('SELECT mapId,posX,posY,posZ FROM acore_characters_0.character_homebind WHERE guid='+str(guid)+';');print(json.dumps(char[0]));raise SystemExit(0)
  elif action=='deadclone':
   guid=int(data['guid']);target=rows('SELECT account,online,name FROM acore_characters_0.characters WHERE guid='+str(guid)+';')[0];assert int(target['account'])==account_id and target['online']=='0' and re.fullmatch(r'Rpt[a-z]{9}',target['name'])
-  rows('UPDATE acore_characters_0.characters SET health=0,playerFlags=playerFlags|16,at_login=at_login & ~16 WHERE guid='+str(guid)+' AND account='+str(account_id)+' AND online=0; INSERT INTO acore_characters_0.corpse(guid,itemCache,corpseType,time) VALUES('+str(guid)+",'',1,UNIX_TIMESTAMP()) ON DUPLICATE KEY UPDATE corpseType=1;")
+  rows('UPDATE acore_characters_0.characters SET health=0,playerFlags=playerFlags|16,at_login=at_login & ~2048 WHERE guid='+str(guid)+' AND account='+str(account_id)+' AND online=0; INSERT INTO acore_characters_0.corpse(guid,itemCache,corpseType,time) VALUES('+str(guid)+",'',1,UNIX_TIMESTAMP()) ON DUPLICATE KEY UPDATE corpseType=1;")
  elif action=='removehome':
   guid=int(data['guid']);assert rows('SELECT account FROM acore_characters_0.characters WHERE guid='+str(guid)+';')[0]['account']==str(account_id)
   rows('DELETE FROM acore_characters_0.character_homebind WHERE guid='+str(guid)+';')
