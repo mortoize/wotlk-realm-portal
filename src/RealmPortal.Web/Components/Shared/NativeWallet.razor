@@ -1,6 +1,6 @@
 ﻿@inherits PortalPage
 @inject IPortalPayments Payments
-@if(data is null){<p role="status">@L["Pénztárca betöltése…"]</p>}
+@if(data is null){if(loading){<p role="status">@L["Pénztárca betöltése…"]</p>}else{<p class="notification alert-error" role="alert">@L[message??"A szolgáltatás jelenleg nem érhető el. Próbáld újra később."]</p><button class="primary" @onclick="Reload">@L["Újrapróbálás"]</button>}}
 else{
 <div class="summary-grid"><div>@L["Elérhető"]<strong>@Session.Format(data.Wallet.Available) SHARD</strong></div><div>@L["Foglalt"]<strong>@Session.Format(data.Wallet.Held) SHARD</strong></div><div>@L["Összesen"]<strong>@Session.Format(data.Wallet.Total) SHARD</strong></div></div>
 @if(data.Wallet.Held!="0"){<p class="notice">@L["Egy fizetés felülvizsgálatra vár. Az egyenleg addig foglalt."]</p>}
@@ -18,13 +18,13 @@ else{<label>@L["SHARD-csomag"]<select @bind="package">@foreach(var p in data.Pac
 </section>
 <section class="section"><h2>@L["Előzmények"]</h2>@foreach(var line in data.Ledger){<div class="ledger-row"><div><h3>@L[line.Label]</h3><p>@line.At.ToString("g") UTC</p></div><div>@Session.Format(line.Amount) SHARD</div></div>}</section>
 }
-@if(message is not null){<p class="notification @(error?"alert-error":"")" role="@(error?"alert":"status")">@L[message]</p>}
+@if(message is not null&&data is not null){<p class="notification @(error?"alert-error":"")" role="@(error?"alert":"status")">@L[message]</p>}
 @code{
- [Parameter]public string? ReturnOrder{get;set;}private PaymentCatalog? data;private string provider="",package="",shards="10";private bool busy,error;private string? message,handledReturn;private StartPaymentRequest? pending;
+ [Parameter]public string? ReturnOrder{get;set;}private PaymentCatalog? data;private string provider="",package="",shards="10";private bool busy,error,loading=true;private string? message,handledReturn;private StartPaymentRequest? pending;
  protected override async Task OnInitializedAsync()=>await Load();
  protected override async Task OnParametersSetAsync(){if(ReturnOrder is not null&&handledReturn!=ReturnOrder){handledReturn=ReturnOrder;await Refresh(ReturnOrder);}}
- private async Task Load(){try{data=await Payments.GetPaymentsAsync(Session.Actor!);if(!data.Methods.Any(p=>p.Id==provider))provider=data.Methods.FirstOrDefault()?.Id??"";if(!data.Packages.Any(p=>p.Id==package))package=data.Packages.FirstOrDefault()?.Id??"";}catch(Exception e)when(e is HttpRequestException or TaskCanceledException or DemoException){Failure(e);}}
- private Task StartDummy()=>Start(new(Guid.NewGuid().ToString("N"),"dummy",Shards:shards));private Task StartPackage()=>Start(new(Guid.NewGuid().ToString("N"),provider,package));private Task Retry()=>pending is {} p?Start(p):Load();
+ private async Task Load(){loading=true;try{data=await Payments.GetPaymentsAsync(Session.Actor!);if(!data.Methods.Any(p=>p.Id==provider))provider=data.Methods.FirstOrDefault()?.Id??"";if(!data.Packages.Any(p=>p.Id==package))package=data.Packages.FirstOrDefault()?.Id??"";}catch(Exception e)when(e is HttpRequestException or TaskCanceledException or DemoException){Failure(e);}finally{loading=false;}}
+ private Task StartDummy()=>Start(new(Guid.NewGuid().ToString("N"),"dummy",Shards:shards));private Task StartPackage()=>Start(new(Guid.NewGuid().ToString("N"),provider,package));private Task Retry()=>pending is {} p?Start(p):Reload();private Task Reload(){message=null;error=false;return Load();}
  private async Task Start(StartPaymentRequest request){if(busy)return;busy=true;message=null;error=false;pending??=request;try{var order=await Payments.StartPaymentAsync(Session.Actor!,pending);pending=null;message=order.Status=="completed"?"A SHARD-jóváírás megtörtént.":"A fizetés elindult. Az előzményekben folytathatod.";await Load();await Session.RefreshAsync();}catch(Exception e)when(e is HttpRequestException or TaskCanceledException or DemoException){if(e is DemoException{StatusCode:>=400 and <500})pending=null;Failure(e);}finally{busy=false;}}
  private async Task Refresh(string id){if(busy)return;busy=true;message=null;error=false;try{var order=await Payments.RefreshPaymentAsync(Session.Actor!,id);message=order.Status=="completed"?"A SHARD-jóváírás megtörtént.":"A fizetés még nem fejeződött be.";await Load();await Session.RefreshAsync();}catch(Exception e)when(e is HttpRequestException or TaskCanceledException or DemoException){Failure(e);}finally{busy=false;}}
  private void Failure(Exception e){error=true;message=e is DemoException d?d.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";if(e is DemoException{StatusCode:401})Session.RequireAuthentication();}

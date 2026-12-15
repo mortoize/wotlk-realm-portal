@@ -8,7 +8,7 @@
  </div>
  @if(action=="ff")
  {
-  <FastForwardForm Character="Character" AccountName="account" AccountEditable="true" OnAccountChanged="AccountChanged" Busy="@(Session.Busy||!StateKnown||reason.Trim().Length<3)" OnSubmit="PreviewFastForward" OnChanged="Clear" ButtonText="FastForward művelet ellenőrzése"/>
+  <FastForwardForm Character="Character" AccountName="@account" AccountEditable="true" OnAccountChanged="AccountChanged" Busy="@(Session.Busy||!StateKnown||reason.Trim().Length<3)" OnSubmit="PreviewFastForward" OnChanged="Clear" ButtonText="FastForward művelet ellenőrzése"/>
  }
  else
  {
@@ -37,10 +37,10 @@
  [Parameter] public EventCallback OnCompleted{get;set;}
  private static readonly Dictionary<string,string> Actions=new(){["unstuck"]="Unstuck",["ff"]="FastForward LVLUP",["level"]="Egyszerű GM-szintbeállítás",["rename"]="Névváltoztatási jelző",["customize"]="Kinézet jelző",["race"]="Fajváltási jelző",["faction"]="Frakcióváltási jelző",["revive"]="Feltámasztás",["kick"]="Kapcsolat bontása"};
  private string? BlockReason=>CharacterActionRules.BlockReason(action,Character);
- private string action="unstuck",reason="",account="",target="";
+ private string action="unstuck",reason="",account="",target="";private int? revision;
  private int level=80;
  private QuoteInfo? quote;
- protected override void OnParametersSet(){var key=Character?.RealmId+":"+Character?.Id+":"+Character?.Revision;if(key!=target){target=key;level=Character?.Level??80;account=Character?.AccountId??"";Clear();}}
+ protected override void OnParametersSet(){var key=Character?.RealmId+":"+Character?.Id;var nextRevision=Character?.Revision;var changedRevision=revision!=nextRevision;revision=nextRevision;if(key!=target){target=key;level=Character?.Level??80;account=Character?.AccountId??"";Clear();}else if(changedRevision)Clear();}
  private void Clear(){quote=null;Session.ClearQuote();}
  private void AccountChanged(string value){account=value;Clear();}
  private string Detail(string value){foreach(var suffix in new[]{" felszerelési hely"," talentbeállítás"})if(value.EndsWith(suffix,StringComparison.Ordinal)&&int.TryParse(value[..^suffix.Length],out var count))return L.Format("{0}"+suffix,count);return L.Text(value);}
@@ -48,7 +48,7 @@
  private async Task Preview(FastForwardOptions? options)
  {
   quote=null;
-  await Session.CreateQuoteAsync(new("admin-character",Session.RealmId,Character?.Id,FastForward:options,AdminAction:new(action,level,reason.Trim(),account)));
+  await Session.CreateQuoteAsync(new("admin-character",Session.RealmId,Character?.Id,FastForward:options,AdminAction:new(action,level,reason.Trim(),options?.Mode=="apply"?Character?.AccountId??account:account)));
   quote=Session.Quote;
  }
  private async Task Confirm()

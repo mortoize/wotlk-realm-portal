@@ -33,14 +33,15 @@ public sealed class PortalPayments(NativePortalState state,IPaymentRepository re
  }
  private async Task<PaymentOrderInfo> ContinueAsync(PortalPaymentRow order,NativePortalDocument doc,CancellationToken token)
  {
-  if(order.Status is "completed" or "review"||order.ExternalId is not null)return Info(order);
+  if(order.Status is "completed" or "review")return Info(order);
   var at=time.GetUtcNow().UtcTicks;
   if(order.ProviderId=="dummy")
   {
-   await repository.BindAsync(order.Id,new("dummy-"+order.Id,null),at,token);await repository.ApplyAsync(order.Id,new("dummy-"+order.Id,"dummy-"+order.Id,0,order.Currency),"dummy-"+order.Id,order.RequestHash,at,token);
+   if(order.ExternalId is null)await repository.BindAsync(order.Id,new("dummy-"+order.Id,null),at,token);await repository.ApplyAsync(order.Id,new("dummy-"+order.Id,"dummy-"+order.Id,0,order.Currency),"dummy-"+order.Id,order.RequestHash,at,token);
   }
   else
   {
+   if(order.ExternalId is not null)return Info(order);
    var gateway=gateways.Create(Connection(doc,order.ProviderId,order.Environment,order.ClientId));var checkout=await gateway.CreateAsync(order,options.BaseUri(),token);
    if(string.IsNullOrEmpty(checkout.Id)||checkout.Id.Length>128)throw new DemoException("A provider válasza nem érvényes.",503);
    await repository.BindAsync(order.Id,checkout,at,token);
@@ -49,8 +50,8 @@ public sealed class PortalPayments(NativePortalState state,IPaymentRepository re
  }
  public async Task<PaymentOrderInfo> RefreshAsync(PortalActor actor,string id,CancellationToken token)
  {
-  var order=await Owned(actor,id,token);if(order.ProviderId=="dummy"||order.Status=="review"||order.ExternalId is null)return Info(order);
-  var doc=await state.ReadConfiguration(token);var gateway=gateways.Create(Connection(doc,order.ProviderId,order.Environment,order.ClientId));var proof=await gateway.InspectAsync(order,true,token);
+  var order=await Owned(actor,id,token);if(order.Status=="review")return Info(order);
+  var doc=await state.ReadConfiguration(token);if(order.ProviderId=="dummy"||order.ExternalId is null)return await ContinueAsync(order,doc,token);var gateway=gateways.Create(Connection(doc,order.ProviderId,order.Environment,order.ClientId));var proof=await gateway.InspectAsync(order,true,token);
   if(proof is not null)await repository.ApplyAsync(order.Id,proof,"inspect-"+proof.TransactionId+"-"+proof.Kind,Hash(JsonSerializer.Serialize(proof)),time.GetUtcNow().UtcTicks,token);
   return Info((await repository.FindAsync(order.Id,token))!);
  }

@@ -239,3 +239,5 @@
 .portal .armory-extra-tools{display:flex;flex-wrap:wrap;gap:12px;padding:12px 0}.portal .armory-extra-tools label{min-width:140px}
 .portal .viewer-settings{margin-top:12px}.portal .viewer-settings summary{min-height:44px;display:flex;align-items:center;cursor:pointer;list-style:revert}.portal .viewer-controls,.portal .viewer-options{gap:8px;flex-wrap:wrap}
 @media(max-width:760px){.portal .armory-list-tools{align-items:end;grid-template-columns:minmax(0,1fr) auto}.portal .armory-list-tools>button{padding-inline:12px}.portal .armory-extra-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.portal .armory-extra-tools label{min-width:0}}
+
+.portal .armory-grid tbody td:nth-child(2)>a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding-inline:4px}

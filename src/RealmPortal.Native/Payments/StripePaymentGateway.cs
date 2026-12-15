@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using RealmPortal.Contracts;
 using RealmPortal.Native.Persistence;
 using Stripe;
@@ -14,7 +14,7 @@ public sealed class StripePaymentGateway(PaymentConnection connection,HttpClient
   var metadata=new Dictionary<string,string>{{"portal_order",order.Id}};
   try{
    var session=await Client().CreateAsync(new Stripe.Checkout.SessionCreateOptions{
-    Mode="payment",ClientReferenceId=order.Id,Metadata=metadata,PaymentIntentData=new(){Metadata=metadata},
+    Mode="payment",AdaptivePricing=new(){Enabled=false},ClientReferenceId=order.Id,Metadata=metadata,PaymentIntentData=new(){Metadata=metadata},
     SuccessUrl=new Uri(returnBase,"wallet/return?order="+order.Id).AbsoluteUri,CancelUrl=new Uri(returnBase,"wallet/return?order="+order.Id+"&cancelled=true").AbsoluteUri,
     LineItems=[new(){Quantity=1,PriceData=new(){Currency=order.Currency.ToLowerInvariant(),UnitAmount=PaymentRules.StripeMinor(order.AmountMinor,order.Currency),ProductData=new(){Name=order.Name}}}]
    },new RequestOptions{IdempotencyKey=order.Id},token);
@@ -25,11 +25,16 @@ public sealed class StripePaymentGateway(PaymentConnection connection,HttpClient
  public async Task<PaymentProof?> InspectAsync(PortalPaymentRow order,bool capture,CancellationToken token)
  {
   try{
-   var session=await Client().GetAsync(order.ExternalId,cancellationToken:token);
+   var session=await Client().GetAsync(order.ExternalId,new Stripe.Checkout.SessionGetOptions{Expand=["payment_intent.latest_charge"]},cancellationToken:token);
    if(session.Id!=order.ExternalId||session.ClientReferenceId!=order.Id||session.Metadata?.GetValueOrDefault("portal_order")!=order.Id||session.Livemode!=(order.Environment=="live"))throw new DemoException("A fizetés adatai nem egyeznek a rendeléssel.",409);
    if(session.PaymentStatus!="paid")return null;
    if(session.AmountTotal is not {} minor||minor!=PaymentRules.StripeMinor(order.AmountMinor,order.Currency)||session.Currency?.ToUpperInvariant()!=order.Currency||string.IsNullOrEmpty(session.PaymentIntentId))throw new DemoException("A fizetés adatai nem egyeznek a rendeléssel.",409);
-   return new(session.Id,session.PaymentIntentId,order.AmountMinor,order.Currency);
+   var intent=session.PaymentIntent;var charge=intent?.LatestCharge;
+   if(intent is null||charge is null)throw new DemoException("A provider válasza nem érvényes.",503);
+   if(intent.Id!=session.PaymentIntentId||intent.Metadata?.GetValueOrDefault("portal_order")!=order.Id||intent.Livemode!=(order.Environment=="live")||charge.PaymentIntentId!=intent.Id||charge.Livemode!=(order.Environment=="live"))throw new DemoException("A fizetés adatai nem egyeznek a rendeléssel.",409);
+   if(intent.Status!="succeeded"||!charge.Paid||!charge.Captured)return null;
+   if(intent.AmountReceived!=minor||intent.Currency?.ToUpperInvariant()!=order.Currency||charge.Amount!=minor||charge.AmountCaptured!=minor||charge.Currency?.ToUpperInvariant()!=order.Currency)throw new DemoException("A fizetés adatai nem egyeznek a rendeléssel.",409);
+   return new(session.Id,session.PaymentIntentId,order.AmountMinor,order.Currency,charge.Refunded||charge.AmountRefunded>0||charge.Disputed?"review":"paid");
   }catch(StripeException){throw new DemoException("A fizetési szolgáltató jelenleg nem érhető el.",503);}
  }
  public Task<VerifiedPaymentEvent?> VerifyWebhookAsync(string body,IReadOnlyDictionary<string,string> headers,CancellationToken token)
