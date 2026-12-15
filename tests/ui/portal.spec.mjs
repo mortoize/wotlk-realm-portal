@@ -47,7 +47,7 @@ test('dummy top-up keeps integers beyond JavaScript precision', async ({ page })
 test('FastForward profile invalidates quote; unknown fulfillment retains its hold', async ({ page }) => {
   await login(page); await reset(page); await page.getByRole('link', { name: 'Szolgáltatások', exact: true }).first().click();
   await page.getByRole('combobox', { name: 'FastForward mód', exact: true }).selectOption('prepare');
-  await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('druid');
+  await page.getByRole('combobox',{name:'Class',exact:true}).selectOption('mage');await expect(page.getByRole('combobox',{name:'Spec',exact:true})).toHaveValue('Arcane');await page.getByRole('combobox',{name:'Class',exact:true}).selectOption('death-knight');await expect(page.getByRole('combobox',{name:'Spec',exact:true})).toHaveValue('Blood tank');await page.getByRole('combobox', { name: 'Class', exact: true }).selectOption('druid');await expect(page.getByRole('combobox',{name:'Spec',exact:true})).toHaveValue('Balance');
   await expect(page.getByRole('combobox', { name: 'Spec', exact: true }).locator('option')).toHaveText(['Balance', 'Feral Cat', 'Feral Bear', 'Restoration']);
   await page.getByRole('combobox', { name: 'Célszint', exact: true }).selectOption('60');
   await expect(page.getByRole('combobox', { name: 'Gearkészlet', exact: true }).locator('option[value=heroic]')).toBeDisabled();
