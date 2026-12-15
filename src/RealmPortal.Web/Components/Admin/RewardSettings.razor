@@ -1,3 +1,19 @@
 @inherits PortalPage
-<h2>@L["Napi aktivitási jutalom"]</h2><p class="notice">@L["Mindig 1 SHARD; kizárólag emberi világba lépésért. Webes belépés, autentikáció és autonóm bot nem elegendő."]</p><div class="fields"><label>@L["Jóváírás módja"]<select @bind="mode"><option value="false">@L["Kézi claim"]</option><option value="true">@L["Automatikus"]</option></select></label><label>@L["Claim lejárata"]<input value="@L["Az adott szervernap végéig · elfogadott alapérték"]" readonly/></label><label>@L["Szervernap"]<input value="@L[Session.IsNative?"00:00 UTC · tervezett szervernap":"00:00 UTC · skeleton alapérték"]" readonly/></label><button class="primary" @onclick="Save" disabled="@Session.Busy">@L["Napi szabály mentése"]</button></div><p class="note">@L[Session.IsNative?"A jutalmazás szabálya menthető. A világba lépés ellenőrzése és a SHARD-jóváírás még nincs bekötve.":"AccountRef + jutalomprogram + szervernap egyedi jogosultság. Mód- vagy realmváltás nem dupláz. Az aktivitási bizonyíték csak demo vezérlő; natív sessionkövetés nincs."]</p>
-@code{private AdminSettings? original;private string mode="false";protected override void OnParametersSet(){var s=Session.Data!.Admin!.Settings;if(!ReferenceEquals(original,s)){original=s;mode=s.AutomaticRewards?"true":"false";}}private async Task Save()=>await Session.CommandAsync(DemoOperation.SaveSettings,settings:original! with{AutomaticRewards=mode=="true"},reason:Session.IsNative?"Napi SHARD szabály":"Napi SHARD szabály · dummy");}
+<h2>@L["Napi aktivitási jutalom"]</h2>
+<p class="notice">@L["Mindig 1 SHARD; kizárólag emberi világba lépésért. Webes belépés, autentikáció és autonóm bot nem elegendő."]</p>
+<EditForm Model="model" OnSubmit="Save" FormName="reward-policy" class="fields">
+
+ <label>@L["Jóváírás módja"]<InputSelect @bind-Value="model.Mode"><option value="false">@L["Kézi claim"]</option><option value="true">@L["Automatikus"]</option></InputSelect></label>
+ <label>@L["Claim lejárata"]<InputSelect @bind-Value="model.Expiry"><option value="server-day">@L["Az adott szervernap végéig"]</option><option value="accumulate">@L["Felhalmozható jogosultság"]</option></InputSelect></label>
+ <label>@L["Szervernap időzónája"]<InputText @bind-Value="model.Zone" name="reward-time-zone" autocomplete="off" spellcheck="false"/></label>@if(zoneError){<p class="validation-message" role="alert">@L["Érvényes szervernap-időzóna szükséges."]</p>}
+ <p class="note">@L["Például UTC vagy Europe/Budapest. A napváltás a kiválasztott időzónát követi."]</p>
+ <label>@L["Napváltás órája"]<InputSelect @bind-Value="model.Hour" name="reward-reset-hour">@foreach(var hour in Enumerable.Range(0,24)){<option value="@hour">@($"{hour:00}:00")</option>}</InputSelect></label>
+ <button class="primary" disabled="@Session.Busy">@L[Session.Busy?"Mentés…":"Napi szabály mentése"]</button>
+</EditForm>
+<p class="note">@L[Session.IsNative?"A jutalmazás szabálya menthető. A világba lépés ellenőrzése és a SHARD-jóváírás még nincs bekötve.":"AccountRef + jutalomprogram + szervernap egyedi jogosultság. Mód- vagy realmváltás nem dupláz. Az aktivitási bizonyíték csak demo vezérlő; natív sessionkövetés nincs."]</p>
+@code {
+ private sealed class Model { public string Mode{get;set;}="false"; public string Expiry{get;set;}="server-day"; public string Zone{get;set;}="UTC"; public int Hour{get;set;} }
+ private AdminSettings? original; private Model model=new();private bool zoneError;
+ protected override void OnParametersSet(){var s=Session.Data!.Admin!.Settings;if(!ReferenceEquals(original,s)){original=s;zoneError=false;var p=s.Policies??new();model=new(){Mode=s.AutomaticRewards?"true":"false",Expiry=s.ClaimExpiry,Zone=p.RewardTimeZone,Hour=p.RewardResetHour};}}
+ private async Task Save(){zoneError=!TimeZoneInfo.TryFindSystemTimeZoneById(model.Zone.Trim(),out _);if(zoneError)return;await Session.CommandAsync(DemoOperation.SaveSettings,settings:original! with{AutomaticRewards=model.Mode=="true",ClaimExpiry=model.Expiry,Policies=(original.Policies??new()) with{RewardTimeZone=model.Zone.Trim(),RewardResetHour=model.Hour}},reason:"Napi SHARD szabály");}
+}

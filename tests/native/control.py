@@ -54,11 +54,17 @@ elif action=='cleanup':
  removed=[]
  for name,account_id in list(owned.items()):
   assert re.fullmatch(r'RP[0-9A-F]{12}',name) and str(account_id) not in baseline['account_identity_sha256']
-  journal=Path('/data/wotlk/portal/state/state.json')
-  if journal.exists():
-   for receipt in json.loads(journal.read_text()).get('receipts',{}).values():
-    if receipt['actorId']==str(account_id) and receipt.get('nativeJobId'):
-     job=receipt['nativeJobId'];assert re.fullmatch(r'portal-[A-F0-9]{40}',job);soap('ff cancel --request-id '+job+' --format json')
+  cfg=json.loads(Path('/root/wotlk/local/secrets/portal-functions.json').read_text())
+  jobs=set()
+  if cfg.get('PortalData',{}).get('Provider')=='MySql':
+   for receipt in rows('SELECT NativeJobId FROM realmportal.portal_receipts WHERE ActorId='+str(account_id)+' AND NativeJobId IS NOT NULL;'):jobs.add(receipt['NativeJobId'])
+  else:
+   journal=Path('/data/wotlk/portal/state/state.json')
+   if journal.exists():
+    for receipt in json.loads(journal.read_text()).get('receipts',{}).values():
+     if receipt['actorId']==str(account_id) and receipt.get('nativeJobId'):jobs.add(receipt['nativeJobId'])
+  for job in jobs:
+   assert re.fullmatch(r'portal-[A-F0-9]{40}',job);soap('ff cancel --request-id '+job+' --format json')
   for char in rows('SELECT name FROM acore_characters_0.characters WHERE account='+str(account_id)+';'):
    assert re.fullmatch(r'Rpt[a-z]{9}',char['name']);soap('character erase '+char['name'])
   rows('DELETE FROM acore_playerbots_0.playerbots_account_type WHERE account_id='+str(account_id)+';')

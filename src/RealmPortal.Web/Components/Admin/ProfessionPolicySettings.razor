@@ -1,0 +1,14 @@
+@inherits PortalPage
+<h2>@L["Profession és recipe szabályok"]</h2>
+<p class="note">@L["A hiányzó recipe csomag és a profession skill növelése külön szolgáltatás. A szabályok menthetők; a natív teljesítés még nincs bekötve."]</p>
+<div class="fields">
+ <label>@L["Cél profession skill"]<select @bind="target">@foreach(var rank in new[]{75,150,225,300,375,450}){<option value="@rank">@rank</option>}</select></label>
+ <label class="check"><input type="checkbox" @bind="secondary"/>@L["Secondary professions engedélyezése"]</label>
+ <label class="check"><input type="checkbox" @bind="discovery"/>@L["Discovery recipes bevonása"]</label>
+ <button class="primary" @onclick="Save" disabled="@Session.Busy">@L["Profession és recipe szabályok mentése"]</button>
+</div>
+@code {
+ private AdminSettings? original;private int target=450;private bool secondary=true,discovery=true;
+ protected override void OnParametersSet(){var s=Session.Data!.Admin!.Settings;if(ReferenceEquals(original,s))return;original=s;var p=s.Policies??new();target=p.ProfessionTargetSkill;secondary=p.IncludeSecondaryProfessions;discovery=p.IncludeDiscoveryRecipes;}
+ private async Task Save()=>await Session.CommandAsync(DemoOperation.SaveSettings,settings:original! with{Policies=(original.Policies??new()) with{ProfessionTargetSkill=target,IncludeSecondaryProfessions=secondary,IncludeDiscoveryRecipes=discovery}},reason:"Profession és recipe szabályok");
+}

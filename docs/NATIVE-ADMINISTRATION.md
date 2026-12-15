@@ -33,7 +33,17 @@ A szolgáltatások árazása/engedélyezése előkészítő konfiguráció. A j�
 
 Az admin által cserélt kapcsolati jelszó AES-256-GCM titkosítással kerül a privát állapotfájlba. Üres jelszómező megtartja az előző titkot. Bootstrap és napló nem küld jelszót. A kapcsolatpróba kizárólag a mentett konfigurációt használja. Új realm adatbázisának/hálózatának előkészítése üzemeltetési feladat; az admin UI nem provisionál további core-okat.
 
-Monster state: `/data/wotlk/portal/state` owner 10001, mode 0700, csak a Functionsben írható. Az atomikusan cserélt fájl beállításokat, auditot és nyugtákat tárol egyetlen Functions-példányhoz. Több replikára nem alkalmas. A titkosítókulcsot és állapotfájlt együtt, privát mentésben kell megőrizni; elvesztett kulccsal a jelszó nem állítható vissza. Auditból az utolsó 2000, UI-ban az utolsó 100 bejegyzés látszik; 5000 nyugta után archiválás/üzemeltetői beavatkozás kell, nincs csendes idempotencia-vesztés.
+Monsteren a saját adatok a meglévő MySQL külön `realmportal` adatbázisában, EF Core-on keresztül tárolódnak. A saját SQL-fiók csak ehhez az adatbázishoz kap SELECT/INSERT/UPDATE/DELETE jogot. A régi `/data/wotlk/portal/state/state.json` egyszeri, SHA256-tal jelölt importforrás; a kötet a Functionsben csak olvasható. A kapcsolat `PortalData` konfiguráció, a `Native.StatePath` a kifejezett JSON-kompatibilitási módhoz maradt. Részletek: [portáladatok és migráció](PORTAL-DATA.md).
+
+Az írások tranzakciósak; megmarad a beállításverzió, az audit sorrendje, az eredeti idempotencia-nyugta és a titkok védelme. Az SQL-mentést és a külön kulcsot együtt kell megőrizni. Auditból 2000, a kivetítésben100 bejegyzés marad, a UI10-es lapozást használ;5000 nyugta után archiválás/üzemeltetői beavatkozás kell. Nincs csendes duplikációvédelmi adatvesztés.
+
+## További adminszabályok
+
+Menthető a szervernap időzónája és napváltási órája, a kézi claim lejárati módja, a későbbi játékos Unstuck cooldownja, a Store weapon/armor/pet/mount és Trade Epic item/gold/karakter kategóriái, a profession skill célja, secondary profession és discovery recipe szabály. Ezek előkészítő politikák; az admin saját natív karakterakcióit nem teszik fizetőssé és nem aktiválnak új játékos-teljesítést.
+
+Providerenként menthető Sandbox/Live és Client/Merchant ID, a titok üresen megtartható, új értékkel cserélhető vagy kifejezetten törölhető. A titok csak titkosítva kerül SQL-be és nem jön vissza bootstrapban; a globális merchantadatok realmre korlátozott GM-nek sem látszanak. Külső provider engedélyezése továbbra is tiltott, amíg nincs valódi adapter/webhook. A beállítás nem indít checkoutot.
+
+A közös adminbeállítás-oldal explicit útvonalparamétert használ: a menü és a böngésző vissza/előre művelete a teljes formot váltja, újratöltés nélkül. WoW statok, skillek, binding, slotok és nevek kanonikus angol adatok, a HU szószedet-ellenőrzés tiltja visszafordításukat. Külön [Playwright bejárás](PLAYWRIGHT-EXPLORATION.md) vizsgálja a menüket és a tényleges tartalmat.
 
 ## Média és ellenőrzés
 

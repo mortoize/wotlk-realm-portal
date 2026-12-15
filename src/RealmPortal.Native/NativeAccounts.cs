@@ -19,10 +19,10 @@ public sealed partial class NativeBackend : IPortalBackend
     private sealed record NativeSession(uint AccountId, bool Admin, string Fingerprint, DateTimeOffset ExpiresAt);
     private sealed record NativeAccount(uint Id, string Name, byte[] Salt, byte[] Verifier, byte[]? Totp, bool Banned, bool Locked, string LastIp, int GmLevel);
 
-    public NativeBackend(NativeOptions options, TimeProvider? time = null)
+    public NativeBackend(NativeOptions options, TimeProvider? time = null, RealmPortal.Native.Persistence.IPortalDocumentStore? store = null)
     {
         options.Validate(); this.options = options; this.time = time ?? TimeProvider.System;
-        auth = NativeOptions.Identifier(options.AuthDatabase); dbc = new(options.DbcRoot); portalState=new(options);
+        auth = NativeOptions.Identifier(options.AuthDatabase); dbc = new(options.DbcRoot); portalState=new(options,store);
     }
     private async Task<MySqlConnection> Open(CancellationToken token)
     {
@@ -84,7 +84,7 @@ public sealed partial class NativeBackend : IPortalBackend
 
     public async Task<RegistrationResult> RegisterAsync(RegistrationRequest request, CancellationToken token = default)
     {
-        if(!options.RegistrationEnabled||!(await portalState.Read(token)).Settings.RegistrationEnabled) throw new DemoException("A regisztráció ebben a módban nem érhető el.",403);
+        if(!options.RegistrationEnabled||!(await portalState.ReadConfiguration(token)).Settings.RegistrationEnabled) throw new DemoException("A regisztráció ebben a módban nem érhető el.",403);
         var name=WotlkCredentials.AccountName(request.Account); WotlkCredentials.ValidatePassword(request.Password,true);
         if(request.Password!=request.ConfirmPassword) throw new DemoException("A két jelszó nem egyezik.");
         var email=request.Email?.Trim()??"";

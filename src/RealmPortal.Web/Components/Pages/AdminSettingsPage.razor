@@ -1,17 +1,9 @@
-@page "/admin/services"
-@page "/admin/pricing"
-@page "/admin/commerce"
-@page "/admin/payments"
-@page "/admin/realms"
-@page "/admin/rewards"
-@page "/admin/appearance"
-@page "/admin/accounts"
+@page "/admin/{Section}"
 @attribute [Authorize(Policy="PortalAdmin")]
 @layout AdminLayout
 @inherits PortalPage
-@inject NavigationManager Nav
 <PageTitle>@L[Title] · RealmPortal Admin</PageTitle>
 <PageHeading Title="@L[Title]" Description="@L[Session.IsNative?"A mentett beállítások újraindítás után is megmaradnak.":"A módosítások a dummy Functions memóriájába kerülnek. Nincs natív szerverkapcsolat."]"/>
 @if(Session.Data?.Admin?.CanManageSettings==false){<p class="notice">@L["A portálbeállításokhoz globális GM-jog szükséges."]</p>}
 <fieldset class="settings-form" disabled="@(Session.Busy||Session.Data?.Admin?.CanManageSettings==false)"><div @key="Section">@switch(Section){case "services":<ServiceSettings/>break;case "pricing":<PriceSettings/>break;case "commerce":<CommerceSettings/>break;case "payments":<PaymentSettings/>break;case "realms":<RealmSettingsEditor/>break;case "rewards":<RewardSettings/>break;case "appearance":<AppearanceSettings/>break;case "accounts":<AccountSupport/>break;}</div></fieldset>
-@code{private string Section=>new Uri(Nav.Uri).AbsolutePath.Split('/').Last();private string Title=>Section switch{"services"=>"Szolgáltatások","pricing"=>"Árazás","commerce"=>"Store, Trade és szakmák","payments"=>"Fizetési módok","realms"=>"Realmek","rewards"=>"Napi jutalom","appearance"=>"Arculat",_=>"Fiókok és support"};}
+@code{[Parameter]public string Section{get;set;}="";private string Title=>Section switch{"services"=>"Szolgáltatások","pricing"=>"Árazás","commerce"=>"Store, Trade és szakmák","payments"=>"Fizetési módok","realms"=>"Realmek","rewards"=>"Napi jutalom","appearance"=>"Arculat","accounts"=>"Fiókok és support",_=>"Az oldal nem található"};}

@@ -39,7 +39,7 @@ public sealed partial class NativeBackend
     }
     private async Task<string> Soap(NativeRealm realm,string command,CancellationToken token)
     {
-        var state=await portalState.Read(token);var setting=state.Settings.Realms.First(r=>r.Id==realm.Id.ToString(CultureInfo.InvariantCulture));
+        var state=await portalState.ReadConfiguration(token);var setting=state.Settings.Realms.First(r=>r.Id==realm.Id.ToString(CultureInfo.InvariantCulture));
         var password=state.Secrets.TryGetValue(setting.Id,out var protectedValue)?portalState.Unprotect(protectedValue):realm.SoapPassword;
         if(string.IsNullOrEmpty(setting.Username)||password.Length==0)throw new DemoException("A realm kapcsolata még nincs beállítva.",503);
         return await soap.Execute(SoapEndpoint(realm,setting),setting.Username,password,command,token);
@@ -112,11 +112,13 @@ public sealed partial class NativeBackend
     private static void Amount(string value){if(value is null||value.Length is <1 or >60||value.Any(c=>c<'0'||c>'9')||!BigInteger.TryParse(value,out _))throw new DemoException("Nem negatív egész SHARD-érték szükséges.");}
     private void ValidateSettings(AdminSettings settings)
     {
+        AdminPolicyRules.Validate(settings.Policies);
         if(settings.Realms is null||settings.Prices is null||settings.Services is null||settings.Providers is null||settings.Realms.Any(r=>r is null)||settings.Providers.Any(p=>p is null)||settings.Realms.Length!=options.Realms.Length||settings.Realms.Select(r=>r.Id).Distinct().Count()!=settings.Realms.Length||settings.PortalTitle is null||settings.PortalTitle.Trim().Length is <1 or >100||settings.PortalTitle.Any(char.IsControl)||settings.Theme is not ("dalaran" or "icecrown" or "chronicle")||settings.ClaimExpiry is not ("server-day" or "accumulate")||settings.ListingHours is not (24 or 48 or 72)||settings.ThemeManifest is null||settings.ThemeManifest.Length>8192)throw new DemoException("Érvénytelen portálbeállítás.");
         foreach(var realm in settings.Realms){var configured=Realm(realm.Id)??throw new DemoException("A realm nincs előkészítve.");SoapEndpoint(configured,realm);if(string.IsNullOrWhiteSpace(realm.Name)||realm.Name.Length>80||realm.Username is null||realm.Username.Length>17||realm.Name.Any(char.IsControl))throw new DemoException("Érvénytelen realmbeállítás.");}
         foreach(var value in settings.Prices.Values)Amount(value);Amount(settings.TradeFee);
         if(settings.Prices.Count!=7||settings.Services.Count!=7||settings.Prices.Keys.Except(new[]{"ff","rename","customize","dm","pb","recipeUnit","professionBase"}).Any()||settings.Services.Keys.Except(new[]{"ff","recipes","profession","rename","customize","dm","pb"}).Any())throw new DemoException("Ismeretlen szolgáltatás.");
         if(settings.Providers.Length!=9||settings.Providers.Select(p=>p.Id).Distinct().Count()!=9||settings.Providers.Any(p=>!new[]{"dummy","paypal","stripe","mollie","barion","simplepay","revolut","viva","adyen"}.Contains(p.Id)||p.Id!="dummy"&&p.Enabled))throw new DemoException("Ez a fizetési megoldás még nem aktiválható.");
+        if(settings.Providers.Any(p=>p.Environment is not ("sandbox" or "live")||p.ClientId is null||p.ClientId.Length>256||p.ClientId.Any(char.IsControl)))throw new DemoException("Érvénytelen providerbeállítás.");
     }
     public async Task<CommandResult> ExecuteAsync(PortalActor actor,CommandRequest request,CancellationToken token=default)
     {
@@ -129,7 +131,7 @@ public sealed partial class NativeBackend
         actor=await GetSessionAsync(actor,token);if(!options.EnableAdminActions)throw NotConnected();
         if(!actor.IsAdmin)throw new DemoException("Adminjog szükséges.",403);
         NativeAdminCommands.RequestKey(request.RequestId);var scope=await AdminRealms(actor,token);var global=await GlobalAdmin(actor,token);
-        var state=await portalState.Read(token);var key=actor.AccountId+":"+request.RequestId;var hash=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request)));
+        var state=await portalState.Read(token);var key=actor.AccountId+":"+request.RequestId;var hash=NativeRequestFingerprint.Hash(request);
         if(state.Receipts.TryGetValue(key,out var previous))
         {
             if(previous.Hash!=hash)throw new DemoException("Azonos kérésazonosítóhoz eltérő tartalom tartozik.",409);
@@ -151,6 +153,8 @@ public sealed partial class NativeBackend
             if(!global)throw new DemoException("A portálbeállításokhoz globális GM-jog szükséges.",403);
             var message="A beállítások mentve.";var settings=request.Operation==DemoOperation.SaveSettings?request.Settings:null;
             if(request.Credentials is {Length:>0}&&request.Operation!=DemoOperation.SaveSettings)throw new DemoException("A hitelesítés csak realmbeállítással menthető.");
+            if(request.ProviderCredentials is {} providerCredentials&&(providerCredentials.Length>8||providerCredentials.Any(c=>c is null)||providerCredentials.Select(c=>c.ProviderId).Distinct().Count()!=providerCredentials.Length))throw new DemoException("Érvénytelen providerhitelesítés.");
+            if(request.ProviderCredentials is {Length:>0}&&request.Operation!=DemoOperation.SaveSettings)throw new DemoException("A hitelesítés csak providerbeállítással menthető.");
             if(request.Operation==DemoOperation.SaveSettings){if(settings is null)throw new DemoException("Beállítás szükséges.");ValidateSettings(settings);}
             if(request.Operation is DemoOperation.ValidateTheme or DemoOperation.ActivateTheme)
             {try{using var manifest=JsonDocument.Parse(request.Value??"");if(manifest.RootElement.GetProperty("schemaVersion").GetInt32()!=1||manifest.RootElement.GetProperty("kind").GetString()!="theme"||manifest.RootElement.GetProperty("extends").GetString() is not ("dalaran" or "icecrown" or "chronicle"))throw new DemoException("Érvénytelen theme-manifest.");}catch(Exception e)when(e is JsonException or KeyNotFoundException or InvalidOperationException){throw new DemoException("Érvénytelen theme-manifest.");}message=request.Operation==DemoOperation.ValidateTheme?"A theme-manifest érvényes.":"Az arculati beállítás mentve.";}
@@ -160,6 +164,12 @@ public sealed partial class NativeBackend
                 if(doc.Receipts.TryGetValue(key,out var duplicate)){if(duplicate.Hash!=hash)throw new DemoException("Eltérő ismételt kérés.",409);return;}
                 if(settings is not null){if(settings.Revision!=doc.Settings.Revision)throw new DemoException("Másik admin módosította a beállításokat. Frissítsd az oldalt.",409);doc.Settings=settings with{Revision=settings.Revision+1,PortalTitle=settings.PortalTitle.Trim()};}
                 foreach(var credential in request.Credentials??[]){if(Realm(credential.RealmId) is null||credential.Password is null||credential.Password.Length is <1 or >16)throw new DemoException("Érvénytelen realmhitelesítés.");doc.Secrets[credential.RealmId]=portalState.Protect(credential.Password);}
+                foreach(var credential in request.ProviderCredentials??[])
+                {
+                    if(credential is null||!doc.Settings.Providers.Any(p=>p.Id==credential.ProviderId&&p.Id!="dummy")||credential.Secret is null||credential.Secret.Length>4096||credential.Clear&&credential.Secret.Length>0)throw new DemoException("Érvénytelen providerhitelesítés.");
+                    var secretKey="provider:"+credential.ProviderId;
+                    if(credential.Clear)doc.Secrets.Remove(secretKey);else if(credential.Secret.Length>0)doc.Secrets[secretKey]=portalState.Protect(credential.Secret);
+                }
                 if(request.Operation==DemoOperation.ActivateTheme)doc.Settings=doc.Settings with{ThemeManifest=request.Value!,Revision=doc.Settings.Revision+1};
                 doc.Audit.Add(new("global",new(actor.Name,request.Operation.ToString(),request.Operation==DemoOperation.SaveSupportNote?request.Value!:request.Reason??"Portálbeállítás",message,time.GetUtcNow())));
                 doc.Receipts[key]=new(actor.AccountId,request.RequestId,hash,"global",null,request.Operation.ToString(),request.Reason??"","succeeded",message,time.GetUtcNow());

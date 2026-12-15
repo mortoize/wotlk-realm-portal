@@ -5,7 +5,7 @@ Futtatható, ötnyelvű Blazor portál és külön **Azure Functions backend**, 
 Két explicit backendmód van:
 
 - **Dummy** (helyi alapbeállítás): minden játékadat szintetikus, nincs SOAP/SQL/fizetési kapcsolat. A teljes korábbi szolgáltatásváz kattintható.
-- **Native**: valódi szerverstátusz, WotLK account regisztráció és SRP6/TOTP belépés, GM-alapú adminbelépés, saját karakterek és publikus Armory/felszerelés lekérése a meglévő SQL-ből. Nincs külön portálfiók vagy portáljelszó. Tartós, hatókörhöz kötött adminbeállítások, előnézett SOAP-karakterműveletek és FastForward Prepare/Apply is elérhető. A játékos Store/Trade/SHARD és saját Unstuck teljesítése még nincs bekötve.
+- **Native**: valódi szerverstátusz, WotLK account regisztráció és SRP6/TOTP belépés, GM-alapú adminbelépés, saját karakterek és publikus Armory/felszerelés lekérése a meglévő SQL-ből. Nincs külön portálfiók vagy portáljelszó. Külön MySQL-adatbázisban, EF Core-on tárolt, hatókörhöz kötött adminbeállítások, előnézett SOAP-karakterműveletek és FastForward Prepare/Apply is elérhető. A játékos Store/Trade/SHARD és saját Unstuck teljesítése még nincs bekötve.
 
 Monster tesztpéldány: **https://wotlk.ovinet.hu/**; admin: **https://wotlk.ovinet.hu/admin/login**. Natív módban a meglévő játékaccountot kell használni; a dummy account és mintakód nem használható. [Natív működés és korlátok](docs/NATIVE-FOUNDATIONS.md), [adminisztráció és Armory-javítások](docs/NATIVE-ADMINISTRATION.md), [Monster overlay és célzott telepítés](deploy/monster/README.md).
 
@@ -140,3 +140,9 @@ PLAYWRIGHT_CHANNEL=chrome npx playwright test --config playwright.native.config.
 ```
 
 A játékprotokoll-próba valódi authserver SRP6 challenge/proof és realm list választ ellenőriz, világba nem lép be. Ez nem helyettesít egy teljes klienses játéktesztet.
+
+## Portáladatok és kézi UI-ellenőrzés
+
+A portál saját adatainak konfigurációja: [EF Core/MySQL DAL, séma és import](docs/PORTAL-DATA.md). Monster a meglévő SQL-szerver külön `realmportal` adatbázisát használja, új SQL-konténer nélkül. A `PortalData` provider/connection/migration beállításai a Docker-konfiguráció részei; a titkok privát konfigurációban maradnak.
+
+Külön kézzel indítható bejárás: `npm run explore:ui` vagy `npm run explore`. Valódi menükattintás, billentyűzet, vissza/előre, asztali/mobil formok és WoW-terminológia, mentés/végrehajtás nélkül. [Indítás, célcím és jelentés](docs/PLAYWRIGHT-EXPLORATION.md).

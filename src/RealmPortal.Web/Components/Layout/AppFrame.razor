@@ -2,7 +2,7 @@
 @inherits PortalPage
 @inject AuthenticationStateProvider Authentication
 @inject NavigationManager Nav
-<div class="portal" data-template="@Session.Theme" data-mode="@(Session.IsNative?"native":"dummy")" data-ready="@(RendererInfo.IsInteractive?"true":"false")">
+<div class="portal" data-template="@Session.Theme" data-mode="@(Session.IsNative?"native":"dummy")" data-ready="@(RendererInfo.IsInteractive&&Session.Data is not null?"true":"false")">
  @if(!Session.IsNative){<div class="draft">@L["Bemutató mód · mintaadatok"]</div>}
  @if(!RendererInfo.IsInteractive||Session.Data is null){<div class="loading">@if(Session.AuthenticationRequired){<h1>@L["Jelentkezz be újra"]</h1><p role="alert">@L.Text(Session.Message)</p><button class="primary" @onclick="LoginAgain">@L["Belépés"]</button>}else{<h1>@L["Felület betöltése"]</h1><p>@L.Text(Session.Message)</p><button @onclick="Session.RefreshAsync" disabled="@Session.Busy">@L["Újrapróbálás"]</button>}</div>}
  else {
@@ -14,7 +14,7 @@
  @if(!Admin&&!Session.IsNative){<a class="balance-chip" href="/wallet">@Session.Format(Session.Data.Wallet.Available) @L["SHARD elérhető"]</a>}
  <LanguagePicker/><form method="post" action="/auth/logout" data-enhance="false"><AntiforgeryToken/><button type="submit">@L["Kijelentkezés"]</button></form></header>
  @if(!Session.IsNative){<div class="demo-banner">@L["Minden adat szintetikus. A műveletek csak a dummy háttér memóriáját változtatják."]</div>}
- <main><ErrorBoundary><ChildContent>@if(Session.IsNative&&!NativePath){<NativeUnavailable/>}else{@ChildContent}</ChildContent><ErrorContent><div class="error-boundary"><h1>@L["A nézet nem tölthető be"]</h1><p>@L["Frissítsd az oldalt, és próbáld újra."]</p></div></ErrorContent></ErrorBoundary>
+ <main aria-busy="@(Session.Busy?"true":"false")"><ErrorBoundary @key="new Uri(Nav.Uri).AbsolutePath"><ChildContent>@if(Session.IsNative&&!NativePath){<NativeUnavailable/>}else{@ChildContent}</ChildContent><ErrorContent><div class="error-boundary"><h1>@L["A nézet nem tölthető be"]</h1><p>@L["Frissítsd az oldalt, és próbáld újra."]</p></div></ErrorContent></ErrorBoundary>
  @if(!string.IsNullOrEmpty(Session.Message)){<p class="notification @(Session.Error?"alert-error":"")" role="@(Session.Error?"alert":"status")" aria-live="polite">@L.Text(Session.Message)</p>}
  @if(Session.Pending is not null){<button @onclick="Session.RetryAsync" disabled="@Session.Busy">@L["Eredeti kérés újrapróbálása"]</button>}
  </main><footer>@(Session.IsNative?Session.Data.Runtime?.PortalTitle??Runtime.Title:L["Bemutató mód"])</footer></div></div>

@@ -1,0 +1,17 @@
+name: realmportal-persistence-tests
+services:
+  mysql:
+    image: mysql:8.4.13
+    environment:
+      MYSQL_DATABASE: realmportal_tests
+      MYSQL_USER: realmportal_tests
+      MYSQL_PASSWORD: local-test-only
+      MYSQL_ROOT_PASSWORD: local-root-test-only
+    ports:
+      - "127.0.0.1:17831:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 35
+      start_period: 30s

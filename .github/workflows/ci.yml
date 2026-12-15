@@ -12,6 +12,18 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4.13
+        env:
+          MYSQL_DATABASE: realmportal_tests
+          MYSQL_USER: realmportal_tests
+          MYSQL_PASSWORD: local-test-only
+          MYSQL_ROOT_PASSWORD: local-root-test-only
+        ports: ['17831:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=3s --health-timeout=3s --health-retries=35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -23,6 +35,8 @@ jobs:
           cache: npm
       - run: dotnet build RealmPortal.slnx -c Release
       - run: dotnet test tests/RealmPortal.Native.Tests/RealmPortal.Native.Tests.csproj -c Release --no-build --logger trx --results-directory artifacts/native-unit
+        env:
+          PORTAL_TEST_MYSQL: Server=127.0.0.1;Port=17831;Database=realmportal_tests;User=realmportal_tests;Password=local-test-only;SslMode=None;AllowPublicKeyRetrieval=True
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: docker compose -f compose.yaml -f compose.test.yaml up --build -d --wait

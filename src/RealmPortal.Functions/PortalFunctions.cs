@@ -5,6 +5,7 @@ using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Extensions.Configuration;
 using RealmPortal.Contracts;
 using RealmPortal.Native;
+using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
 using Microsoft.Extensions.Logging;
 namespace RealmPortal.Functions;
@@ -63,7 +64,8 @@ public sealed class PortalFunctions(IPortalBackend engine, IConfiguration config
         }
         catch (DemoException e) { return await Reply(request, new { error = e.Message }, (HttpStatusCode)e.StatusCode); }
         catch (JsonException) { return await Reply(request, new { error = "Invalid JSON payload." }, HttpStatusCode.BadRequest); }
-        catch(MySqlException e){logger.LogWarning(e,"Native database request failed");return await Reply(request,new{error="A WotLK adatbázis jelenleg nem érhető el."},HttpStatusCode.ServiceUnavailable);}
+        catch(DbUpdateException e){logger.LogWarning(e,"Portal data update failed");return await Reply(request,new{error="A portáladatok mentése nem sikerült. Próbáld újra később."},HttpStatusCode.ServiceUnavailable);}
+        catch(MySqlException e){logger.LogWarning(e,"Native database request failed");return await Reply(request,new{error="Az adatbázis jelenleg nem érhető el."},HttpStatusCode.ServiceUnavailable);}
     }
     private static async Task<HttpResponseData> Reply(HttpRequestData request, object value, HttpStatusCode status = HttpStatusCode.OK) { var response = request.CreateResponse(status); response.Headers.Add("Content-Type", "application/json; charset=utf-8"); await response.WriteStringAsync(JsonSerializer.Serialize(value, Json)); return response; }
 }

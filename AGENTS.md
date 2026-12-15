@@ -12,5 +12,5 @@ Self-hosted WotLK portal. Read docs/plan before changing behavior. This reposito
 - No mandatory Azure, Service Bus, external media CDN or third portal container. Native mode uses the existing WotLK MySQL in its original stack/network.
 - Never describe demo authentication, in-memory state, payment simulation or fake receipts as production integration.
 
-- UI strings belong in Localization JSON catalogs; hu is default, en fallback. Never translate internal IDs or invent localized WoW proper names; keep English game names until verified locale data exists. New locales should need a JSON-only PR.
+- UI strings belong in Localization JSON catalogs; hu is default, en fallback. WoW terminology stays English, including class/race/spec and item/spell/profession names, skill/stat names, equipment slots, rarity, sockets, BoP/BoE/binding text. This ban applies even when a translated game term exists in a locale source. Translate portal UI instructions, not game data. The HU glossary is enforced by scripts/check-locales.mjs; game-data components render canonical names directly. New locales should need a JSON-only PR.
 - Armory projections are public and omit account, gold, bank, inventory and credentials. Client media stays in ignored media/client and never in public source/assets.

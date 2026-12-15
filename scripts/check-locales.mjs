@@ -11,3 +11,8 @@ for(const catalog of catalogs){
  for(const key of keys){assert(catalog.text[key].trim(),`${catalog.code}: empty ${key}`);assert.deepEqual(placeholders(catalog.text[key]),placeholders(baseline.text[key]),`${catalog.code}: placeholders in ${key}`);}
 }
 console.log(`${catalogs.length} language catalogs: ${keys.length} keys each; placeholders match.`);
+
+const gameTerms=(await readFile(`${directory}/game-terms.txt`,'utf8')).split(/\r?\n/).filter(Boolean);
+const hu=catalogs.find(c=>c.code==='hu');
+for(const term of gameTerms)if(term in hu.text)assert.equal(hu.text[term],term,`WoW terminology must remain English: ${term}`);
+console.log(`${gameTerms.length} protected WoW terms checked.`);

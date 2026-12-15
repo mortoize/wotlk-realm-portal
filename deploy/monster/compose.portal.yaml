@@ -11,6 +11,8 @@ services:
     cap_drop: [ALL]
     environment:
       PortalConfigPath: /run/secrets/portal-functions.json
+      PortalData__Provider: ${WOTLK_PORTAL_DATA_PROVIDER:-MySql}
+      PortalData__ApplyMigrations: ${WOTLK_PORTAL_DATA_APPLY_MIGRATIONS:-false}
     depends_on:
       database: {condition: service_healthy}
     volumes:
@@ -23,6 +25,7 @@ services:
       - type: bind
         source: /data/wotlk/portal/state
         target: /data/portal
+        read_only: true
         bind: {create_host_path: false}
     networks:
       wotlk:

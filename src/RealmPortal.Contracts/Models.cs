@@ -58,12 +58,14 @@ public sealed record QuoteInfo(string Id, string Kind, string Name, string Realm
 /// <summary>Dummy fulfillment states are distinct from native receipts.</summary>
 public sealed record OrderInfo(string Id, string Name, string Target, string RealmId, string Price, string Status, string QuoteId, DateTimeOffset CreatedAt, string Note);
 /// <summary>Provider availability is explicit; only Dummy executes.</summary>
-public sealed record ProviderInfo(string Id, string Name, bool Enabled, string Status);
+public sealed record ProviderInfo(string Id, string Name, bool Enabled, string Status, string Environment="sandbox", string ClientId="", bool HasCredentials=false);
 /// <summary>Admin-only realm configuration; no credential values are returned.</summary>
 public sealed record RealmSettings(string Id, string Name, string SoapHost, int SoapPort, bool Enabled, string Username="",bool HasCredentials=false);
 public sealed record RealmCredentialUpdate(string RealmId,string Password);
 /// <summary>Admin configuration. Dummy is in memory; Native persists its private portal journal.</summary>
-public sealed record AdminSettings(RealmSettings[] Realms, Dictionary<string, string> Prices, Dictionary<string, bool> Services, ProviderInfo[] Providers, bool AutomaticRewards, string ClaimExpiry, string TradeFee, int ListingHours, string Theme, string ThemeManifest, int Revision=1,string PortalTitle="",bool RegistrationEnabled=true);
+public sealed record AdminSettings(RealmSettings[] Realms, Dictionary<string, string> Prices, Dictionary<string, bool> Services, ProviderInfo[] Providers, bool AutomaticRewards, string ClaimExpiry, string TradeFee, int ListingHours, string Theme, string ThemeManifest, int Revision=1,string PortalTitle="",bool RegistrationEnabled=true, PortalPolicies? Policies=null);
+public sealed record PortalPolicies(string RewardTimeZone="UTC", int RewardResetHour=0, int UnstuckCooldownMinutes=1440, bool StoreWeapons=true, bool StoreArmor=true, bool StorePets=true, bool StoreMounts=true, bool TradeEpicItems=true, bool TradeGold=true, bool TradeCharacters=true, int ProfessionTargetSkill=450, bool IncludeSecondaryProfessions=true, bool IncludeDiscoveryRecipes=true);
+public sealed record ProviderCredentialUpdate(string ProviderId,string Secret="",bool Clear=false);
 /// <summary>Administrator audit projection.</summary>
 public sealed record AuditLine(string Actor, string Action, string Reason, string Result, DateTimeOffset At);
 /// <summary>Admin payload is omitted entirely from normal player snapshots.</summary>
@@ -75,7 +77,7 @@ public sealed record PortalSnapshot(PortalActor Account, RealmInfo[] Realms, Cha
 [JsonConverter(typeof(JsonStringEnumConverter<DemoOperation>))]
 public enum DemoOperation { TopUp, SetActivity, ClaimReward, ConfirmQuote, ResolveOrder, Unstuck, SaveSettings, CharacterAction, PreviewTransfer, ValidateTheme, ActivateTheme, ResetDemo, SaveSupportNote }
 /// <summary>Typed operation payload; account authority is revalidated by Functions.</summary>
-public sealed record CommandRequest(string RequestId, DemoOperation Operation, string? RealmId = null, string? CharacterId = null, string? Value = null, string? QuoteId = null, string? Amount = null, string? Reason = null, int? Level = null, FastForwardOptions? FastForward = null, AdminSettings? Settings = null, int? ExpectedRevision = null, RealmCredentialUpdate[]? Credentials=null);
+public sealed record CommandRequest(string RequestId, DemoOperation Operation, string? RealmId = null, string? CharacterId = null, string? Value = null, string? QuoteId = null, string? Amount = null, string? Reason = null, int? Level = null, FastForwardOptions? FastForward = null, AdminSettings? Settings = null, int? ExpectedRevision = null, RealmCredentialUpdate[]? Credentials=null, ProviderCredentialUpdate[]? ProviderCredentials=null);
 /// <summary>Updated state from the selected backend after a command.</summary>
 public sealed record CommandResult(string Message, PortalSnapshot Snapshot);
 /// <summary>The replaceable backend boundary used by the Web application.</summary>

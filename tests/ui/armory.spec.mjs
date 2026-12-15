@@ -2,11 +2,11 @@ import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 const locales=await Promise.all(['hu','en','de','es','ru'].map(async code=>JSON.parse(await readFile(`src/RealmPortal.Web/Localization/${code}.json`,'utf8'))));
 const translatedFacts={
- hu:{health:'Életerő',strength:'Erő',stamina:'Állóképesség',blue:'Kék',red:'Piros',description:'Szintetikus item és statok; a megjelenési referencia külön kliens-ItemID.'},
+ hu:{health:'Health',strength:'Strength',stamina:'Stamina',blue:'Blue',red:'Red',description:'Szintetikus item és statok; a megjelenési referencia külön kliens-ItemID.'},
  en:{health:'Health',strength:'Strength',stamina:'Stamina',blue:'Blue',red:'Red',description:'Synthetic item and stats; appearance reference is a separate client ItemID.'},
- de:{health:'Gesundheit',strength:'Stärke',stamina:'Ausdauer',blue:'Blau',red:'Rot',description:'Synthetisches Item und synthetische Werte; die Darstellungsreferenz ist eine separate Client-ItemID.'},
- es:{health:'Salud',strength:'Fuerza',stamina:'Aguante',blue:'Azul',red:'Rojo',description:'Item y estadísticas sintéticos; la referencia de apariencia es un ItemID del cliente independiente.'},
- ru:{health:'Здоровье',strength:'Сила',stamina:'Выносливость',blue:'Синий',red:'Красный',description:'Синтетический предмет и характеристики; ссылка на внешний вид — отдельный ItemID клиента.'}
+ de:{health:'Health',strength:'Strength',stamina:'Stamina',blue:'Blue',red:'Red',description:'Synthetisches Item und synthetische Werte; die Darstellungsreferenz ist eine separate Client-ItemID.'},
+ es:{health:'Health',strength:'Strength',stamina:'Stamina',blue:'Blue',red:'Red',description:'Item y estadísticas sintéticos; la referencia de apariencia es un ItemID del cliente independiente.'},
+ ru:{health:'Health',strength:'Strength',stamina:'Stamina',blue:'Blue',red:'Red',description:'Синтетический предмет и характеристики; ссылка на внешний вид — отдельный ItemID клиента.'}
 };
 async function ready(page){await expect(page.locator('.portal[data-ready=true]')).toBeVisible();}
 async function language(page,code){await page.locator('select[name=language]').selectOption(code);await page.locator('.language-picker button').click();await expect(page.locator('html')).toHaveAttribute('lang',code);}
@@ -53,7 +53,7 @@ test('Armory searches all characters, pages and ranks by selected metric',async(
  await expect(page.locator('.armory-grid tbody tr')).toHaveCount(10);await expect(page.getByRole('status')).toContainText('76 karakter');
  const first=await page.locator('.armory-grid tbody tr').first().innerText();await page.getByRole('button',{name:'Következő oldal',exact:true}).click();
  await expect(page.getByRole('status')).toContainText('2/8');await expect(page.locator('.armory-grid tbody tr').first()).not.toHaveText(first);
- await page.getByRole('combobox',{name:'Kaszt',exact:true}).selectOption('paladin');
+ await page.getByRole('combobox',{name:'Class',exact:true}).selectOption('paladin');
  await expect.poll(async()=>page.locator('.armory-grid tbody tr').count()).toBeGreaterThan(0);
  for(const row of await page.locator('.armory-grid tbody tr').all())await expect(row.locator('td').nth(3)).toContainText('Paladin');
  await page.getByRole('searchbox').fill('NoSuchCharacter123');await expect(page.getByRole('heading',{name:'Nincs megfelelő karakter'})).toBeVisible();

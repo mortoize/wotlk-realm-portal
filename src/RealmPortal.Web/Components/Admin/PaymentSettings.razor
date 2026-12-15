@@ -1,3 +1,27 @@
 @inherits PortalPage
-<h2>@L["Fizetési providerek"]</h2><p class="note">@L[Session.IsNative?"Fizetési megoldás még nem indít vásárlást. A Dummy tesztbeállítása menthető. A PayPal kötelező integráció; a további lehetőségek közül később választunk.":"Csak a Dummy fut. PayPal kötelező későbbi integráció; további providerekről még nincs végleges választás. Ne adj meg valódi merchant-adatot vagy titkot."]</p><div class="table-wrap"><table><thead><tr><th>Provider</th><th>@L["Állapot"]</th><th>@L["Engedélyezés"]</th></tr></thead><tbody>@foreach(var provider in Session.Data!.Admin!.Settings.Providers){<tr><td>@provider.Name</td><td>@L.Text(provider.Status)</td><td>@if(provider.Id=="dummy"){<label class="check"><input type="checkbox" @bind="dummy"/>Dummy</label>}else{<span class="tag">@L["Nincs bekötve"]</span>}</td></tr>}</tbody></table></div><div class="actions"><button class="primary" @onclick="Save" disabled="@Session.Busy">@L["Dummy állapot mentése"]</button></div><p class="note">@L["Provider-adapter, sandbox/live konfiguráció, webhook, refund és titoktárolás későbbi réteg. A skeleton nem indít külső checkoutot."]</p>
-@code{private AdminSettings? original;private bool dummy=true;protected override void OnParametersSet(){var s=Session.Data!.Admin!.Settings;if(!ReferenceEquals(original,s)){original=s;dummy=s.Providers.First(x=>x.Id=="dummy").Enabled;}}private async Task Save()=>await Session.CommandAsync(DemoOperation.SaveSettings,settings:original! with{Providers=original.Providers.Select(p=>p.Id=="dummy"?p with{Enabled=dummy}:p).ToArray()},reason:"Dummy provider állapot");}
+<h2>@L["Fizetési providerek"]</h2>
+<p class="note">@L["A providerkonfiguráció menthető. A külső checkout és webhook feldolgozás még nincs bekötve."]</p>
+<div class="table-wrap"><table><thead><tr><th>Provider</th><th>@L["Állapot"]</th><th>@L["Engedélyezés"]</th></tr></thead><tbody>
+@foreach(var p in providers){<tr><td>@p.Name</td><td>@L.Text(p.Status)</td><td>@if(p.Id=="dummy"){<label class="check"><input type="checkbox" @bind="dummy"/>Dummy</label>}else{<span class="tag">@L["Nincs bekötve"]</span>}</td></tr>}
+</tbody></table></div>
+@if(Session.IsNative){
+@foreach(var provider in providers.Where(p=>p.Id!="dummy"))
+{
+ var id=provider.Id;
+ <details class="provider-settings"><summary>@provider.Name · @L["Konfiguráció"]</summary><div class="fields">
+  <label>@L["Provider környezete"]<select @bind="environments[id]"><option value="sandbox">Sandbox</option><option value="live">Live</option></select></label>
+  <label>Client ID / Merchant ID<input @bind="clients[id]" name="@("provider-client-"+id)" autocomplete="off" spellcheck="false" maxlength="256"/></label>
+  <p class="note">@L[provider.HasCredentials?"Titok tárolva. Az üres mező megtartja.":"Még nincs tárolt titok."]</p>
+  <label>@L["Új provider secret"]<input type="password" @bind="secrets[id]" name="@("provider-secret-"+id)" autocomplete="new-password" maxlength="4096"/></label>
+  @if(provider.HasCredentials){<label class="check"><input type="checkbox" @bind="clear[id]"/>@L["Tárolt provider secret törlése"]</label>}
+ </div></details>
+}
+}
+<div class="actions"><button class="primary" @onclick="Save" disabled="@Session.Busy">@L[Session.IsNative?"Providerbeállítások mentése":"Dummy állapot mentése"]</button></div>
+<p class="note">@L["A Sandbox/Live választás nem aktivál fizetést. A titkok vissza nem olvashatók; új értékkel cserélhetők vagy törölhetők."]</p>
+@code {
+ private AdminSettings? original;private ProviderInfo[] providers=[];private bool dummy;
+ private Dictionary<string,string> environments=new(),clients=new(),secrets=new();private Dictionary<string,bool> clear=new();
+ protected override void OnParametersSet(){var s=Session.Data!.Admin!.Settings;if(ReferenceEquals(original,s))return;original=s;providers=s.Providers;dummy=providers.First(p=>p.Id=="dummy").Enabled;environments=providers.ToDictionary(p=>p.Id,p=>p.Environment);clients=providers.ToDictionary(p=>p.Id,p=>p.ClientId);secrets=providers.ToDictionary(p=>p.Id,_=>"");clear=providers.ToDictionary(p=>p.Id,_=>false);}
+ private async Task Save()=>await Session.CommandAsync(DemoOperation.SaveSettings,settings:original! with{Providers=providers.Select(p=>p with{Enabled=p.Id=="dummy"&&dummy,Environment=environments[p.Id],ClientId=clients[p.Id].Trim()}).ToArray()},providerCredentials:providers.Where(p=>p.Id!="dummy"&&(secrets[p.Id].Length>0||clear[p.Id])).Select(p=>new ProviderCredentialUpdate(p.Id,secrets[p.Id],clear[p.Id])).ToArray(),reason:"Fizetési provider konfiguráció");
+}

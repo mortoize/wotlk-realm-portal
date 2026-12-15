@@ -20,7 +20,7 @@ public sealed class NativeOptions
     public void Validate()
     {
         Identifier(AuthDatabase);
-        if(EnableAdminActions&&(string.IsNullOrWhiteSpace(StatePath)||SecretsKey.Length!=64||SecretsKey.Any(c=>!Uri.IsHexDigit(c))))throw new InvalidOperationException("Durable admin state and a 256-bit secrets key are required.");
+        if(EnableAdminActions&&(SecretsKey.Length!=64||SecretsKey.Any(c=>!Uri.IsHexDigit(c))))throw new InvalidOperationException("A 256-bit secrets key is required for native administration.");
         if(TotpMasterSecret.Length>32 || TotpMasterSecret.Any(c=>!Uri.IsHexDigit(c)))throw new InvalidOperationException("Invalid configured TOTP master secret.");
         if (string.IsNullOrWhiteSpace(ConnectionString) || string.IsNullOrWhiteSpace(AuthDomainId) || MinimumGmLevel is < 1 or > 3 || Realms.Length == 0 || Realms.Select(r => r.Id).Distinct().Count() != Realms.Length) throw new InvalidOperationException("Invalid native portal configuration.");
         foreach (var realm in Realms) { Identifier(realm.CharacterDatabase); Identifier(realm.WorldDatabase); if(!string.IsNullOrEmpty(realm.PlayerbotsDatabase))Identifier(realm.PlayerbotsDatabase); if (realm.Id < 1 || string.IsNullOrWhiteSpace(realm.Host) || realm.Port is < 1 or > 65535 || realm.SoapPort is <1 or >65535) throw new InvalidOperationException("Invalid native realm configuration."); }
