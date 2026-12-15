@@ -11,3 +11,5 @@ Professions use character_skills.value and its actual max. Known crafting/enchan
 The native read/registration SQL identity additionally needs SELECT on character_talent, character_spell and character_glyphs for each configured character schema. No game UPDATE/DELETE permission is needed by the portal. The operator applied exactly these nine SELECT grants across the existing three schemas; no schema or native container was replaced.
 
 The public list keeps a persistent datagrid header through loading/error/empty states. Search, Realm/Class/Faction/Level/online filters and sortable headings live there. Page size and paging remain below the grid; there is no separate advanced filter panel.
+
+Talent inspection uses a reserved, sticky readout before the trees. Selecting a first/deep node keeps focus on that node and exposes the full name/rank/prerequisite readout in the same viewport. Changing build or narrow-screen tree clears obsolete details. The tree is still read-only and uses the existing theme tokens.
