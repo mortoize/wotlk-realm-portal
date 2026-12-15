@@ -80,3 +80,6 @@ Uncommon
 Waist
 Wrist
 Yellow
+Achievement Points
+Item Level
+Requires Level

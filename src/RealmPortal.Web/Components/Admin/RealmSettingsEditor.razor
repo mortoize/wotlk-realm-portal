@@ -1,4 +1,4 @@
-@inherits PortalPage
+@inherits AdminSettingsEditor
 @inject IPortalBackend Backend
 @inject ILogger<RealmSettingsEditor> Logger
 <h2>@L["Realmek"]</h2>
@@ -19,7 +19,7 @@
 @if(result is not null){<p class="notice" role="status">@L.Text(result)</p>}
 @code {
  private AdminSettings? original;private List<RealmForm> realms=[];private string? result;private bool checking;
- protected override void OnParametersSet(){var s=Session.Data!.Admin!.Settings;if(!ReferenceEquals(original,s)){original=s;realms=s.Realms.Select(x=>new RealmForm{Id=x.Id,Name=x.Name,Host=x.SoapHost,Port=x.SoapPort,Enabled=x.Enabled,Username=x.Username,HasCredentials=x.HasCredentials}).ToList();}}
+ protected override void OnParametersSet(){var s=Settings;if(!ReferenceEquals(original,s)){original=s;realms=s.Realms.Select(x=>new RealmForm{Id=x.Id,Name=x.Name,Host=x.SoapHost,Port=x.SoapPort,Enabled=x.Enabled,Username=x.Username,HasCredentials=x.HasCredentials}).ToList();}}
  private void Add()=>realms.Add(new(){Id="realm-"+(realms.Count+1),Name="Új minta realm",Host="worldserver",Port=7878,Enabled=true});
  private RealmSettings[] Values()=>realms.Select(x=>new RealmSettings(x.Id,x.Name,x.Host,x.Port,x.Enabled,x.Username,x.HasCredentials)).ToArray();
  private async Task Check(){checking=true;try{var values=Session.IsNative?original!.Realms:Values();var reply=await Backend.ProbeRealmsAsync(Session.Actor!,new(values));result=reply.Message;}catch(DemoException e){result=e.Message;}catch(Exception e)when(e is HttpRequestException or TaskCanceledException){Logger.LogWarning(e,"Realm probe unavailable");result="A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";}finally{checking=false;}}

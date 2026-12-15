@@ -19,3 +19,7 @@ console.log(`${gameTerms.length} protected WoW terms checked.`);
 
 assert.equal(hu.text['Kaszt'],'Class','The HU class label must remain Class');
 assert.equal(hu.text['Statisztikák'],'Stats','The HU stat label must remain Stats');
+
+assert.equal(hu.text['Achievementpont'],'Achievement Points','The HU achievement metric must remain English');
+assert.equal(hu.text['Tárgyszint: {0}'],'Item Level: {0}','The HU item field must remain English');
+assert.equal(hu.text['Szükséges szint: {0}'],'Requires Level: {0}','The HU item level requirement must remain English');
