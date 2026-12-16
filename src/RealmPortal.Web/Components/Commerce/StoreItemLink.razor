@@ -1,7 +1,7 @@
 @implements IAsyncDisposable
 @inject ItemPreviewCache Previews
 @inject Microsoft.JSInterop.IJSRuntime JS
-<span class="store-item-preview" @onmouseenter="Open" @onmouseleave="Leave" @onfocusin="Open" @onfocusout="Leave">
+<span class="store-item-preview" @onmouseenter="Open" @onmouseleave="Leave" @onfocusin="Open" @onfocusout="Leave" @onkeydown="HandleKey">
  <a @ref="anchor" class="store-item-anchor rarity-@Product.Quality" href="@($"/items/{Key}")" aria-describedby="@(open?tipId:null)">
   <ItemIcon AppearanceItemId="Product.ItemId" Category="@Product.Category"/><span>@Product.Name</span>
  </a>

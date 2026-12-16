@@ -78,7 +78,7 @@ test('Store categories, Trade full character manifest and profession guard', asy
   await expect(page.locator('.trade-manifest')).toContainText('minden minőség, kötött tárgyakkal együtt');
   await page.getByRole('link', { name: 'Szolgáltatások', exact: true }).first().click();
   await page.getByRole('combobox', { name: 'Szolgáltatás', exact: true }).selectOption('profession');
-  await page.getByRole('combobox', { name: 'Szakma', exact: true }).selectOption('blacksmith');
+  await page.getByRole('combobox', { name: 'Profession', exact: true }).selectOption('blacksmithing');
   await expect(page.getByRole('alert')).toContainText('Mindkét főszakmahely foglalt');
   await expect(page.locator('#quote-panel')).toHaveCount(0);
 });

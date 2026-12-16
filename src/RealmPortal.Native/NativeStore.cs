@@ -69,12 +69,13 @@ public sealed partial class NativeBackend : IPortalStore
   var owner=query.CharacterId is null?null:await StoreCharacter(actor,realm,query.CharacterId,token);
   var data=await StoreCatalog.PageAsync(query,false,owner?.Character.Level,owner?.ClassId,token,StoreTaxonomy.Categories.Where(x=>StoreCategory(settings,x)).ToArray());var enabled=data.Policy.Enabled&&options.EnableAdminActions;
   if(!enabled)return new([],0,1,query.PageSize,1,data.Version,false);
+  var fresh=await StoreSourceReady(realm,token);
   var rows=data.Rows.Select(row=>
   {
-   var product=MySqlStore.Product(row);var reason=!StoreCategory(settings,row.Category)?"Ez a kategória jelenleg szünetel.":StoreEligibility(MySqlStore.Template(row),owner);
+   var product=MySqlStore.Product(row);var reason=!fresh?"A Store kínálata frissül. Próbáld újra.":!StoreCategory(settings,row.Category)?"Ez a kategória jelenleg szünetel.":StoreEligibility(MySqlStore.Template(row),owner);
    return reason.Length==0?product:product with{CanBuy=false,Reason=reason};
   }).ToArray();
-  return new(rows,data.Total,data.Page,query.PageSize,data.Pages,data.Version,true,PolicyRevision:data.Policy.Revision,Qualities:StoreRuleEngine.Qualities(data.Policy));
+  return new(rows,data.Total,data.Page,query.PageSize,data.Pages,data.Version,true,PolicyRevision:data.Policy.Revision,Qualities:StoreRuleEngine.Qualities(data.Policy),Refreshing:!fresh);
  }
  public async Task<StoreAdministration> GetStoreAdministrationAsync(PortalActor actor,string realm,CancellationToken token=default)
  {
@@ -88,8 +89,10 @@ public sealed partial class NativeBackend : IPortalStore
  public async Task<StoreAdministration> RefreshStoreAsync(PortalActor actor,string realm,int expectedRevision,CancellationToken token=default)
  {
   actor=await GetSessionAsync(actor,token);var native=await AdminRealm(actor,realm,token);
+  var fingerprint=await CurrentStoreSource(native,token,true);
   var imported=await new StoreImporter(Open,native.WorldDatabase,new StoreMetadata(options.DbcRoot)).ReadAsync(realm,token);
-  await StoreCatalog.ReplaceAsync(realm,expectedRevision,imported,actor.Name,time.GetUtcNow().UtcTicks,token);return await StoreCatalog.AdministrationAsync(realm,token);
+  if(fingerprint!=await CurrentStoreSource(native,token,true))throw new DemoException("A Store forrásai frissítés közben megváltoztak.",409);
+  await StoreCatalog.ReplaceAsync(realm,expectedRevision,imported,actor.Name,time.GetUtcNow().UtcTicks,token,fingerprint);return await StoreCatalog.AdministrationAsync(realm,token);
  }
  public async Task<StoreAdministration> SaveStorePolicyAsync(PortalActor actor,string realm,StorePolicy policy,CancellationToken token=default)
  {
@@ -103,6 +106,7 @@ public sealed partial class NativeBackend : IPortalStore
  {
   if(request.FastForward is not null||request.Profession is not null||request.AdminAction is not null||!int.TryParse(request.ProductId,NumberStyles.None,CultureInfo.InvariantCulture,out var id)||id<=0)throw new DemoException("Válassz pontos Store-tételt.");
   var(realm,settings)=await StoreRealm(request.RealmId,token);var data=await StoreCatalog.ItemAsync(request.RealmId,id,token);
+  await RequireStoreSource(realm,token);
   var row=data.Item??throw new DemoException("A Store-tétel nem található.",404);var template=MySqlStore.Template(row);
   if(template.Stack==0||template.ItemId<=0||template.Quality is <0 or >7)throw new DemoException("A tárgy natív adatai ellenőrzést igényelnek.",409);
   var product=MySqlStore.Product(row,data.Policy.Enabled&&options.EnableAdminActions&&StoreCategory(settings,template.Category));
@@ -135,6 +139,7 @@ public sealed partial class NativeBackend : IPortalStore
   try
   {
    var current=await StoreRealm(order.RealmId,token);realm=current.Realm;var row=await StoreCatalog.ItemAsync(order.RealmId,context.ItemId,token);
+   await RequireStoreSource(realm,token,true);
    if(row.Item is null||!row.Policy.Enabled||!options.EnableAdminActions||row.Policy.Revision!=context.PolicyRevision||row.Version!=context.Catalog||row.Item.Price!=quote.Price||row.Item.Disabled||MySqlStore.State(row.Item)!="approved"||MySqlStore.Template(row.Item).Fingerprint!=context.TemplateHash||!StoreCategory(current.Settings,row.Item.Category)||!MySqlStore.Eligible(row.Item)||!row.Item.Included)return new("failed","A Store beállítása megváltozott; nem indult kézbesítés. A SHARD-foglalás felszabadult.");
    await ValidateStoreLiveTemplate(realm,MySqlStore.Template(row.Item),token);
   }

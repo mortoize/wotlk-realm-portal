@@ -41,3 +41,6 @@ Feature-source 043c509 was checked with 267 .NET/MySQL, 64 API/UI and 9 security
 `docs/plan/`, the root `surface-brief.md` and the prototype-era design descriptions retain the design history. Current runnable behavior is described by the guides above and the source. `VERIFICATION.md`, `SECURITY-SETUP-VERIFICATION.md` and `SECURITY-FEEDBACK-VERIFICATION.md` are dated evidence for their respective earlier packages; their old counts are not current totals.
 
 [Monster deployment](../deploy/monster/README.md) is a site-specific overlay. Its IPs and paths are examples of that existing installation, not defaults for a new server. The public HOWTO uses neutral hostnames and isolated example paths.
+
+- [Profession API1 contract and activation](PROFESSION-EXECUTOR-CONTRACT.md)
+- [Profession candidate verification](PROFESSION-VERIFICATION.md)

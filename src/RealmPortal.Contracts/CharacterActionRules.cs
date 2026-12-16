@@ -8,6 +8,8 @@ public static class CharacterActionRules
         if (action == "ff" && fastForwardMode == "prepare") return null;
         if (character is null) return "Válassz pontos karaktert.";
         if (action == "ff" && character.IsBot) return "Botkarakterre FastForward nem indítható.";
+        if(action is "profession" or "recipes"&&character.IsBot)return "Botkarakterre profession szolgáltatás nem indítható.";
+        if(action is "profession" or "recipes"&&character.PendingServiceFlags!=0)return "A karakteren már várakozik karakterváltoztatás. Előbb fejezd be a játékban.";
         if ((action is "unstuck" or "rename" or "customize" or "race" or "faction" || action == "ff") && character.Online)
             return "Ehhez a művelethez a karakternek ki kell lépnie a világból.";
         if (action == "kick" && !character.Online) return "Ehhez a művelethez a karakternek a világban kell lennie.";

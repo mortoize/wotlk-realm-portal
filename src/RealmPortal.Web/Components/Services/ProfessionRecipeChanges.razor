@@ -1,0 +1,26 @@
+<details class="profession-recipes">
+ <summary>@L["Recipe részletek"]</summary>
+ <div class="recipe-tabs" role="group" aria-label="@L["Recipe lista"]">
+  <button type="button" class="@(excluded?"":"primary")" aria-pressed="@(!excluded)" @onclick="()=>Select(false)">@L["Új recipes"] (@Additions.Length)</button>
+  <button type="button" class="@(excluded?"primary":"")" aria-pressed="@excluded" @onclick="()=>Select(true)">@L["Kizárt recipes"] (@Excluded.Length)</button>
+ </div>
+ @if(Rows.Length==0){<p>@L["Nincs megjeleníthető recipe."]</p>}
+ else
+ {
+  <ul>@foreach(var row in Rows.Skip(page*20).Take(20)){<li @key="row.SpellId"><span>@row.Name</span>@if(excluded){<small>@L["A kiválasztott profillal nem kompatibilis."]</small>}</li>}</ul>
+  <div class="recipe-pages" role="group" aria-label="@L["Recipe lapozás"]">
+   <button type="button" disabled="@(page==0)" @onclick="()=>page--">@L["Előző"]</button>
+   <span>@(page+1) / @Math.Max(1,(Rows.Length+19)/20)</span>
+   <button type="button" disabled="@((page+1)*20>=Rows.Length)" @onclick="()=>page++">@L["Következő"]</button>
+  </div>
+ }
+</details>
+@code{
+ [Parameter]public ProfessionSpellChange[] Additions{get;set;}=[];
+ [Parameter]public ProfessionSpellChange[] Excluded{get;set;}=[];
+ private bool excluded;private int page;
+ private ProfessionSpellChange[]? previous;
+ private ProfessionSpellChange[] Rows=>excluded?Excluded:Additions;
+ private void Select(bool value){excluded=value;page=0;}
+ protected override void OnParametersSet(){if(!ReferenceEquals(previous,Additions)){previous=Additions;page=0;}}
+}

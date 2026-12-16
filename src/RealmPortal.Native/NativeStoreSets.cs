@@ -22,7 +22,7 @@ public sealed partial class NativeBackend:IPortalStoreEditor
  {
   actor=await GetSessionAsync(actor,token);var native=await AdminRealm(actor,realm,token);string command;CharacterInfo? character=null;
   if(input.JobId is {} job)
-  {if(input.Profile is not null||input.CharacterId is not null||!ulong.TryParse(job,NumberStyles.None,CultureInfo.InvariantCulture,out var id)||id==0)throw new DemoException("Érvénytelen FastForward jobazonosító.");command="ff status "+id.ToString(CultureInfo.InvariantCulture)+" --format json";}
+  {if(input.Profile is not null||input.CharacterId is not null)throw new DemoException("Érvénytelen FastForward jobazonosító.");command="ff status "+NativeAdminCommands.FastForwardReference(job,true)+" --format json";}
   else
   {
    character=await AdminCharacter(actor,realm,input.CharacterId,token);var profile=input.Profile??throw new DemoException("FastForward-profil szükséges.");
@@ -37,7 +37,8 @@ public sealed partial class NativeBackend:IPortalStoreEditor
   var sets=await StoreCatalog.SetsAsync(query,admin,token);var data=await StoreCatalog.ItemsAsync(query.RealmId,sets.Rows.SelectMany(x=>x.Lines??[]).Select(x=>x.ItemId).Distinct().ToArray(),token);
   var owner=admin||query.CharacterId is null?null:await StoreCharacter(actor,native,query.CharacterId,token);
   if(!admin&&(!data.Policy.Enabled||!options.EnableAdminActions))return new([],0,1,1,false);
-  return new(sets.Rows.Select(set=>SetProduct(set,data.Items,data.Policy,data.Version,settings,owner,admin)).ToArray(),sets.Total,sets.Page,sets.Pages);
+  var fresh=admin||await StoreSourceReady(native,token);
+  return new(sets.Rows.Select(set=>{var p=SetProduct(set,data.Items,data.Policy,data.Version,settings,owner,admin);return fresh?p:p with{CanBuy=false,Reason="A Store kínálata frissül. Próbáld újra."};}).ToArray(),sets.Total,sets.Page,sets.Pages,Refreshing:!fresh);
  }
  private StoreSetProduct SetProduct(StoreSetDefinition set,IReadOnlyDictionary<int,PortalStoreItemRow> rows,StorePolicy policy,string version,AdminSettings settings,StoreOwner? owner,bool admin)
  {
@@ -72,6 +73,7 @@ public sealed partial class NativeBackend:IPortalStoreEditor
  {
   if(request.FastForward is not null||request.Profession is not null||request.AdminAction is not null||!Guid.TryParseExact(request.ProductId,"N",out _))throw new DemoException("Válassz pontos itemszettet.");
   var(native,settings)=await StoreRealm(request.RealmId,token);var set=await StoreCatalog.SetAsync(request.RealmId,request.ProductId!,token);
+  await RequireStoreSource(native,token);
   var data=await StoreCatalog.ItemsAsync(request.RealmId,(set.Lines??[]).Select(x=>x.ItemId).Distinct().ToArray(),token);var owner=await StoreCharacter(actor,native,request.CharacterId,token);
   var product=SetProduct(set,data.Items,data.Policy,data.Version,settings,owner,false);if(!product.CanBuy)throw new DemoException(product.Reason,409);
   var templates=data.Items.ToDictionary(x=>x.Key,x=>MySqlStore.Template(x.Value));var stacks=StoreSetRules.Stacks(set.Lines!,templates);
@@ -85,7 +87,7 @@ public sealed partial class NativeBackend:IPortalStoreEditor
  private async Task<ServiceOutcome> DispatchStoreSet(PortalActor actor,PortalServiceOrderRow order,QuoteInfo quote,string frozen,CancellationToken token)
  {
   var context=JsonSerializer.Deserialize<StoreSetContext>(frozen)??throw new InvalidDataException("Invalid Store set order.");
-  try{var current=await PreviewStoreSet(actor,quote.Request,token);if(current.Context!=frozen||current.Quote.Revision!=quote.Revision||current.Quote.Price!=quote.Price)return new("failed","A szett vagy a karakter adatai megváltoztak. A SHARD-foglalás felszabadult.");}
+  try{await RequireStoreSource(Realm(order.RealmId)??throw new DemoException("A realm nem található.",404),token,true);var current=await PreviewStoreSet(actor,quote.Request,token);if(current.Context!=frozen||current.Quote.Revision!=quote.Revision||current.Quote.Price!=quote.Price)return new("failed","A szett vagy a karakter adatai megváltoztak. A SHARD-foglalás felszabadult.");}
   catch(DemoException e){return new("failed",e.Message+" A SHARD-foglalás felszabadult.");}
   var realm=Realm(order.RealmId)??throw new DemoException("A realm nem található.",404);if(!uint.TryParse(order.CharacterId,NumberStyles.None,CultureInfo.InvariantCulture,out var guid)||guid==0)throw new InvalidDataException("Invalid Store set recipient.");
   var parts=StoreSetDelivery.Parts(context.Stacks);

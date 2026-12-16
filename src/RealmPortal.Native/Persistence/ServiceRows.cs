@@ -32,4 +32,7 @@ public sealed class PortalServiceOrderRow
     public string? ActiveTargetKey { get; set; }
     public long CreatedTicks { get; set; }
     public long UpdatedTicks { get; set; }
+    public bool? CanCancel {get;set;}
+    public string? ReconcileLease {get;set;}
+    public long ReconcileUntilTicks {get;set;}
 }

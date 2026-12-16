@@ -127,6 +127,11 @@ public sealed class PortalFunctions(PortalEngineHost host, IConfiguration config
                 return await Reply(request, await engine.ProbeRealmsAsync(actor, input, token));
             }
             if (request.Method == "GET" && path == "bootstrap") return await Reply(request, await engine.GetSnapshotAsync(actor, token));
+            if(request.Method=="GET"&&path=="services/professions/admin")
+            {
+                if(engine is not IPortalProfessions professions)throw new DemoException("Ez a szolgáltatás jelenleg nem érhető el.",501);
+                return await Reply(request,await professions.GetAdminProfessionStatusAsync(actor,query["realm"]??"",token));
+            }
             if(request.Method=="GET"&&path is "services" or "services/reservations")
             {
                 if(engine is not IPortalPlayerServices services)throw new DemoException("Ez a szolgáltatás jelenleg nem érhető el.",501);

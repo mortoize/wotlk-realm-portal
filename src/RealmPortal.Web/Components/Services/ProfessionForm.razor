@@ -1,2 +1,57 @@
-<div class="fields"><div class="fields-pair"><label>@L["Szakma"]<select @bind="profession" @bind:after="Changed">@foreach(var p in CatalogRules.Professions){<option value="@p.Key">@p.Value</option>}</select></label><label>@L["Cél / receptkatalógus szintje"]<select @bind="rank" @bind:after="Changed">@foreach(var n in new[]{75,150,225,300,375,450}){<option value="@n">@n</option>}</select></label></div><p>@L["Tréner-, drop-, vendor/reputációs és discovery receptek; a másik kizáró szakmaág külön kizárásként szerepel. Már ismert recept nem új tétel."]</p><p class="note">@(RecipesOnly?L["A receptcsomag nem emel szakmaszintet; ismert szakma és megfelelő rank kell."]:L["Szakmahúzás és minden hiányzó kompatibilis recept. Harmadik főszakma kedvéért nem törlünk meglévőt."])</p>@if(!Automatic){<button type="button" class="primary" @onclick="Submit" disabled="@Busy">@L["Tételes ajánlat kérése"]</button>}</div>
-@code{[Parameter]public CharacterInfo? Character{get;set;}[Parameter]public bool RecipesOnly{get;set;}[Parameter]public EventCallback OnChanged{get;set;}[Parameter]public bool Busy{get;set;}[Parameter]public EventCallback<ProfessionOptions> OnSubmit{get;set;}private string profession="alchemy";private int rank=450;private string? last;protected override void OnParametersSet(){if(last==Character?.Id)return;last=Character?.Id;profession=Character?.Professions.FirstOrDefault()?.Key??"alchemy";rank=450;}private Task Changed()=>OnChanged.InvokeAsync();[Parameter]public bool Automatic{get;set;}private ProfessionOptions? emitted;protected override async Task OnAfterRenderAsync(bool first){var value=new ProfessionOptions(profession,rank);if(Automatic&&emitted!=value){emitted=value;await OnSubmit.InvokeAsync(value);}}private Task Submit()=>OnSubmit.InvokeAsync(new(profession,rank));}
+<div class="fields profession-form">
+ @if(Catalog is null){<p role="status">@L["Profession katalógus betöltése…"]</p>}
+ else if(Definitions.Length==0){<p class="notice" role="status">@L[RecipesOnly?"A recipe csomaghoz meglévő 450/450 Grand Master profession szükséges.":"Ehhez a karakterhez nincs elérhető profession csomag."]</p>}
+ else
+ {
+  <div class="fields-pair">
+   <label>Profession<select @bind="profession" @bind:after="Changed" disabled="@Busy">
+    @foreach(var entry in Definitions){<option value="@entry.Key">@entry.Name</option>}
+   </select></label>
+   <label>@L["Cél skill"]<input value="450 / 450 · Grand Master" readonly aria-readonly="true"/></label>
+   @if(!RecipesOnly)
+   {
+    <label>@L["Recipe csomag"]<select @bind="recipes" @bind:after="Changed" disabled="@Busy">
+     @foreach(var mode in Catalog.RecipeModes){<option value="@mode">@L[mode=="all"?"Minden hiányzó kompatibilis recipe":"Csak trainer recipes"]</option>}
+    </select></label>
+   }
+   @if(Current?.Specializations is {Length:>0} choices)
+   {
+    <label>Specialization<select @bind="specialization" @bind:after="Changed" disabled="@Busy">
+     <option value="">@L["Jelenlegi specialization megőrzése"]</option>
+     @foreach(var value in choices){<option value="@value">@value</option>}
+    </select></label>
+   }
+  </div>
+  <p class="profession-help">@L[RecipesOnly?"A recipe csomag a meglévő profession hiányzó, kompatibilis recipe készletét tanítja meg.":"A boost közvetlenül 450/450 Grand Master szintre emel. Meglévő professiont nem töröl."] @L["Online karakterre is kérhető; a következő normál játékosbelépéskor teljesül."]</p>
+  @if(!Automatic){<button class="primary" type="button" @onclick="Submit" disabled="@Busy">@L["Művelet ellenőrzése"]</button>}
+ }
+</div>
+@code {
+ [Parameter]public CharacterInfo? Character{get;set;}
+ [Parameter]public ProfessionCatalogInfo? Catalog{get;set;}
+ [Parameter]public bool RecipesOnly{get;set;}
+ [Parameter]public bool Automatic{get;set;}
+ [Parameter]public bool Busy{get;set;}
+ [Parameter]public EventCallback OnChanged{get;set;}
+ [Parameter]public EventCallback<ProfessionOptions?> OnSubmit{get;set;}
+ private string profession="",recipes="all",specialization="";
+ private ProfessionOptions? emitted;
+ private bool emittedOnce;
+ private string scope="";
+ private ProfessionDefinition[] Definitions=Array.Empty<ProfessionDefinition>();
+ private ProfessionDefinition? Current=>Definitions.FirstOrDefault(p=>p.Key==profession);
+ protected override void OnParametersSet()
+ {
+  Definitions=(Catalog?.Professions??[]).Where(p=>!RecipesOnly||p.AllEntries>0&&Character?.Professions.Any(own=>ProfessionPolicyRules.Canonical(own.Key)==p.Key&&own.Rank==450&&own.MaxRank==450)==true).ToArray();
+  var next=(Character?.RealmId??"")+":"+(Character?.Id??"")+":"+RecipesOnly;
+  if(scope!=next){scope=next;profession="";specialization="";recipes=RecipesOnly?"all":Catalog?.DefaultRecipeMode??"all";emittedOnce=false;}
+  if(!Definitions.Any(p=>p.Key==profession))profession=Definitions.FirstOrDefault()?.Key??"";
+  if(RecipesOnly)recipes="all";
+  else if(Catalog is {} catalog&&!catalog.RecipeModes.Contains(recipes))recipes=catalog.DefaultRecipeMode;
+  if(!string.IsNullOrEmpty(specialization)&&Current?.Specializations.Contains(specialization)!=true)specialization="";
+ }
+ private ProfessionOptions? Value=>Current is null?null:new(profession,450,recipes,string.IsNullOrEmpty(specialization)?null:specialization);
+ private async Task Changed(){if(Current?.Specializations.Contains(specialization)!=true)specialization="";await OnChanged.InvokeAsync();}
+ protected override async Task OnAfterRenderAsync(bool first){var value=Value;if(Automatic&&(!emittedOnce||emitted!=value)){emittedOnce=true;emitted=value;await OnSubmit.InvokeAsync(value);}}
+ private Task Submit()=>Value is {} value?OnSubmit.InvokeAsync(value):Task.CompletedTask;
+}

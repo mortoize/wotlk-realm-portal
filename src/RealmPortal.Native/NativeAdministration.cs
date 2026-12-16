@@ -9,7 +9,7 @@ namespace RealmPortal.Native;
 
 public sealed partial class NativeBackend
 {
-    private sealed record AdminPreview(PortalActor Actor,QuoteInfo Quote,CharacterInfo? Character,string TargetAccount);
+    private sealed record AdminPreview(PortalActor Actor,QuoteInfo Quote,CharacterInfo? Character,string TargetAccount,string Context="");
     private readonly ConcurrentDictionary<string,AdminPreview> previews=new();
     private readonly ConcurrentDictionary<string,SemaphoreSlim> characterLocks=new();
     private readonly SemaphoreSlim commandGate=new(1,1);
@@ -65,8 +65,16 @@ public sealed partial class NativeBackend
         if(request.Kind!="admin-character"||request.AdminAction is not {} action)throw NotConnected();
         if((action.Reason?.Length??0)>500)throw new DemoException("Az indok legfeljebb 500 karakter lehet.");
         action=action with{Reason=action.Reason?.Trim()??""};request=request with{AdminAction=action};
-        CharacterInfo? character=null;var targetAccount="";string target,description;var details=new List<string>();
-        if(action.Action=="ff"&&request.FastForward is {Mode:"prepare"} preparation)
+        CharacterInfo? character=null;var targetAccount="";string target,description;var details=new List<string>();var professionContext="";ProfessionQuoteDetails? professionDetails=null;
+        if(action.Action is "profession" or "recipes")
+        {
+            character=await AdminCharacter(actor,request.RealmId,request.CharacterId,token);
+            var settings=(await portalState.ReadConfiguration(token)).Settings;
+            var preview=await PreviewProfession(actor,request with{Kind=action.Action},realm,settings,character,true,token);
+            target=character.Name;description=preview.Quote.Name;details.AddRange(preview.Quote.Details.Take(1));
+            professionDetails=preview.Quote.Profession;professionContext=preview.Context;request=request with{Profession=preview.Quote.Request.Profession};
+        }
+        else if(action.Action=="ff"&&request.FastForward is {Mode:"prepare"} preparation)
         {
             targetAccount=WotlkCredentials.AccountName(action.TargetAccount);var account=await Account(uint.TryParse(targetAccount,out _)?"a.id":"a.username",targetAccount,token)??throw new DemoException("Az account nem található.",404);targetAccount=account.Name;
             if(account.Banned)throw new DemoException("Tiltott accountra nem készíthető foglalás.");
@@ -100,8 +108,8 @@ public sealed partial class NativeBackend
         }
         foreach(var old in previews.Where(p=>p.Value.Quote.ExpiresAt<=time.GetUtcNow()).Select(p=>p.Key))previews.TryRemove(old,out _);
         if(previews.Count>=1000)throw new DemoException("Túl sok függő előnézet. Próbáld újra később.",503);
-        var id=Guid.NewGuid().ToString("N");var quote=new QuoteInfo(id,"admin-character",description,request.RealmId,character?.Id,target,character?.Revision??1,"0",time.GetUtcNow().AddMinutes(5),details.ToArray(),request);
-        previews[id]=new(actor,quote,character,targetAccount);return quote;
+        var id=Guid.NewGuid().ToString("N");var quote=new QuoteInfo(id,"admin-character",description,request.RealmId,character?.Id,target,character?.Revision??1,"0",time.GetUtcNow().AddMinutes(5),details.ToArray(),request,professionDetails);
+        previews[id]=new(actor,quote,character,targetAccount,professionContext);return quote;
     }
     private static string Capital(string name)=>name switch{"Thunder Bluff"=>"ThunderBluff","Silvermoon"=>"SilvermoonCity","Exodar"=>"TheExodar",_=>name};
     private static string ActionName(string action)=>action switch{"rename"=>"Névváltoztatás","customize"=>"Kinézetmódosítás","race"=>"Fajváltás","faction"=>"Frakcióváltás","level"=>"GM-szintbeállítás","unstuck"=>"Unstuck","kick"=>"Kapcsolat bontása","revive"=>"Feltámasztás",_=>action};
@@ -115,7 +123,9 @@ public sealed partial class NativeBackend
     private static void Amount(string value){if(value is null||value.Length is <1 or >60||value.Any(c=>c<'0'||c>'9')||!BigInteger.TryParse(value,out _))throw new DemoException("Nem negatív egész SHARD-érték szükséges.");}
     private void ValidateSettings(AdminSettings settings)
     {
-        WelcomeRules.Validate(settings.Welcome);AdminPolicyRules.Validate(settings.Policies);PaymentRules.Validate(settings.Payments);
+        WelcomeRules.Validate(settings.Welcome);AdminPolicyRules.Validate(settings.Policies);PaymentRules.Validate(settings.Payments);ProfessionPolicyRules.Validate(settings.Professions);
+        if(settings.Professions?.Configured==true&&(settings.Policies?.ProfessionTargetSkill is not (null or 450)||settings.Policies?.IncludeDiscoveryRecipes==false))
+            throw new DemoException("A natív profession konfiguráció 450/450 célt és teljes all recipe módot igényel.");
         if(settings.Realms is null||settings.Prices is null||settings.Services is null||settings.Providers is null||settings.Realms.Any(r=>r is null)||settings.Providers.Any(p=>p is null)||settings.Realms.Length!=options.Realms.Length||settings.Realms.Select(r=>r.Id).Distinct().Count()!=settings.Realms.Length||settings.PortalTitle is null||settings.PortalTitle.Trim().Length is <1 or >100||settings.PortalTitle.Any(char.IsControl)||settings.Theme is not ("dalaran" or "icecrown" or "chronicle")||settings.ClaimExpiry is not ("server-day" or "accumulate")||settings.ListingHours is not (24 or 48 or 72)||settings.ThemeManifest is null||settings.ThemeManifest.Length>8192)throw new DemoException("Érvénytelen portálbeállítás.");
         foreach(var realm in settings.Realms){var configured=Realm(realm.Id)??throw new DemoException("A realm nincs előkészítve.");SoapEndpoint(configured,realm);if(string.IsNullOrWhiteSpace(realm.Name)||realm.Name.Length>80||realm.Username is null||realm.Username.Length>17||realm.Name.Any(char.IsControl))throw new DemoException("Érvénytelen realmbeállítás.");}
         foreach(var value in settings.Prices.Values)Amount(value);Amount(settings.TradeFee);
@@ -153,10 +163,18 @@ public sealed partial class NativeBackend
             if(previous.RealmId!="global"&&!scope.Any(r=>r.Id.ToString(CultureInfo.InvariantCulture)==previous.RealmId)||previous.RealmId=="global"&&!global)throw new DemoException("A művelethez nincs jogosultság.",403);
             return new(previous.Message,await GetSnapshotAsync(actor,token));
         }
-        if(request.Operation==DemoOperation.ResolveOrder)
+        if(request.Operation is DemoOperation.ResolveOrder or DemoOperation.CancelNativeOperation)
         {
             var operationKey=request.Value??"";if(!state.Receipts.TryGetValue(operationKey,out var original)||original.NativeJobId is null)throw new DemoException("Ez a művelet nem kérdezhető le automatikusan.",409);
-            var realm=await AdminRealm(actor,original.RealmId,token);var reply=await Soap(realm,"ff status "+NativeAdminCommands.RequestKey(original.NativeJobId)+" --format json",token);using var json=FastForwardReply(reply,true);
+            if(original.Action=="AdminProfession")
+            {
+                var targetRealm=await AdminRealm(actor,original.RealmId,token);
+                var outcome=await InspectAdminProfession(targetRealm,original,request.Operation==DemoOperation.CancelNativeOperation,token);
+                await SaveAdminProfessionOutcome(operationKey,original,outcome,actor.Name,token);
+                return new(AdminProfessionMessage(outcome.Status),await GetSnapshotAsync(actor,token));
+            }
+            if(request.Operation==DemoOperation.CancelNativeOperation)throw new DemoException("Ez a művelet itt nem törölhető.",409);
+            var realm=await AdminRealm(actor,original.RealmId,token);var reply=await Soap(realm,"ff status "+NativeAdminCommands.FastForwardReference(original.NativeJobId)+" --format json",token);using var json=FastForwardReply(reply,true);
             var root=json.RootElement.TryGetProperty("job",out var job)?job:json.RootElement;
             var status=root.TryGetProperty("status",out var nativeStatus)?nativeStatus.GetString()??original.Status:original.Status;
             if(status is not ("reserved" or "queued" or "applying" or "relocating" or "completed" or "failed" or "cancelled" or "expired"))status="unknown";
@@ -206,6 +224,7 @@ public sealed partial class NativeBackend
             state=await portalState.Read(token);if(state.Receipts.TryGetValue(key,out previous)){if(previous.Hash!=hash)throw new DemoException("Eltérő ismételt kérés.",409);return new(previous.Message,await GetSnapshotAsync(actor,token));}
             var action=preview.Quote.Request.AdminAction!;var current=preview.Character is null?null:await AdminCharacter(actor,preview.Quote.RealmId,preview.Character.Id,token);
             if(current is not null&&current.Revision!=preview.Character!.Revision)throw new DemoException("A célkarakter állapota megváltozott. Készíts új előnézetet.",409);
+            if(preview.Context.Length>0)return await ExecuteAdminProfession(actor,request,preview,realmTarget,current!,key,hash,token);
             CharacterActionRules.Validate(action.Action,current,preview.Quote.Request.FastForward?.Mode);
             var jobId=action.Action=="ff"?"portal-"+Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(actor.AccountId+":"+request.RequestId)))[..40]:null;
             var command=action.Action=="ff"?NativeAdminCommands.FastForward(current?.Name??preview.TargetAccount,preview.Quote.Request.FastForward!,false,jobId!):NativeAdminCommands.Action(action.Action,current!.Name,action.Level,action.Action=="unstuck"&&current.Homebind is null?Capital(current.Capital):null);

@@ -69,7 +69,7 @@ Do not delete volumes or rerun fresh-environment bootstrap/importer scripts to f
 
 ## Limitations
 
-- Native Trade, gold exchange/account merge/character transfer commerce and profession/recipe bundle fulfillment are not connected. The profession executor is explicitly deferred to the separate native-module project; [handoff](PROFESSION-EXECUTOR-CONTRACT.md) is a proposal, not an installed command.
+- Native Trade, gold exchange/account merge/character transfer commerce are not connected. Profession/recipes use the existing API1 module with explicit admin opt-in; see the [implemented contract](PROFESSION-EXECUTOR-CONTRACT.md).
 - Daily reward amount, timezone and claim policy are configurable; native automatic world-entry detection/reward processing is not complete. A portal login does not earn SHARD.
 - Dummy data/payment results are synthetic and reset with the Dummy backend. No live PayPal/Stripe purchase is asserted by automated tests; an operator must configure and verify the chosen provider/environment before enabling it.
 - Saved Armory Stats are the latest native saved snapshot, not live inspect. Rich talent/achievement names require matching DBC. No client data is distributed in the portal images/source.
@@ -80,3 +80,16 @@ Do not delete volumes or rerun fresh-environment bootstrap/importer scripts to f
 See [development verification](DEVELOPMENT.md) for isolated checks and the Release for the exact tested source and deployed image manifest.
 
 Store starts inactive and needs reviewed source import/pricing; ambiguous native mail delivery requires manual settlement. Read [Store operations and exact read permissions](STORE.md).
+
+
+## Profession API1 and source freshness (0.4.0-RC1 candidate)
+
+The existing two portal services support the deployed profession module without native code/image/schema changes. [Native contract, activation and limits](PROFESSION-EXECUTOR-CONTRACT.md). Player boost targets450/450, trainer/all and native specializations; recipes-all requires existing450/450. Online requests apply on next human login. Explicit admin profession policy opt-in is required; upgrades preserve prices and do not silently enable sales. Admin character operations are uncharged.
+
+Apply reviewed portal-only migrations `20261216085231_NativeProfessionServices` and `20261216090642_StoreSourceFreshness` after backing up the own database/keys. They add policy/receipt context, cancellation/worker lease and source-fingerprint fields; no native tables. Normal runtime keeps `PortalData:ApplyMigrations=false`. Existing own-DB CRUD and native world SELECT grants suffice (including `world.updates`); no profession fulfillment SQL writes.
+
+Two bounded workers live inside Functions: native receipt reconciliation (never redispatch) and Store source refresh. Store source fingerprints cover sorted world update names/hashes, Spell/ItemExtendedCost/AreaTable/Map DBC bytes and importer version. After a native data change, an existing indexed catalog becomes nonpurchasable while rebuilt; activation, rules, overrides and set definitions survive. Item and set dispatch recheck source freshness. Initial catalog creation still uses the admin refresh. Missing source access fails closed. Keep matching read-only DBC media mounted; never mount the Docker socket.
+
+Upgrade only the Web and Functions images on the existing stack/network; no third service, Service Bus or worldserver restart is required. Keep database/key volumes and native image locks. Unknown receipts retain holds; no_changes releases without debit; only committed completion debits. Dummy mode remains synthetic.
+
+For table-specific native reader grants, add only `GRANT SELECT ON <world-db>.updates TO <portal-reader>` using the existing host-bound identity. Schema-wide world SELECT already covers it. This is a read permission, not a native schema/data migration.

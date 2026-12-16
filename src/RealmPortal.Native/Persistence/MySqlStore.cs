@@ -92,7 +92,7 @@ public sealed partial class MySqlStore(PortalDataOptions options)
   row.Included=result.Included;row.Price=result.Price;row.PriceRule=result.RuleName;row.Subclass=template.Subclass;
   row.SourceMask=(template.Origins??[]).Aggregate(0,(mask,o)=>mask|StoreTaxonomy.Mask(o.Kind)|(o.Triumph>0?StoreTaxonomy.Mask("eot"):0)|(o.Frost>0?StoreTaxonomy.Mask("eof"):0));
  }
- public async Task ReplaceAsync(string realm,int expected,PortalStoreItemRow[] imported,string actor,long now,CancellationToken token)
+ public async Task ReplaceAsync(string realm,int expected,PortalStoreItemRow[] imported,string actor,long now,CancellationToken token,string sourceFingerprint="")
  {
   if(imported.Length>50000||imported.Any(x=>x.RealmId!=realm)||imported.Select(x=>x.ItemId).Distinct().Count()!=imported.Length)throw new InvalidDataException("Invalid imported store catalog.");
   imported=imported.Where(Eligible).ToArray();
@@ -103,7 +103,7 @@ public sealed partial class MySqlStore(PortalDataOptions options)
    if(previous.TryGetValue(row.ItemId,out var old)){row.Disabled=old.Disabled;row.PriceOverride=old.PriceOverride;if(SameTemplate(Template(old),Template(row))&&old.Source==row.Source&&old.State==row.State)row.SourceEvidence=old.SourceEvidence;}
    Apply(row,Policy(p));
   }
-  await db.StoreItems.Where(x=>x.RealmId==realm).ExecuteDeleteAsync(token);db.StoreItems.AddRange(imported);p.CatalogVersion=Guid.NewGuid().ToString("N");p.RefreshedTicks=now;p.PolicyJson=JsonSerializer.Serialize(Policy(p) with{Revision=0});
+  await db.StoreItems.Where(x=>x.RealmId==realm).ExecuteDeleteAsync(token);db.StoreItems.AddRange(imported);p.CatalogVersion=Guid.NewGuid().ToString("N");p.RefreshedTicks=now;p.SourceFingerprint=sourceFingerprint;p.PolicyJson=JsonSerializer.Serialize(Policy(p) with{Revision=0});
   db.Audit.Add(new(){RealmId=realm,Actor=actor,Action="Store:Refresh",Reason="",Result=$"{imported.Length} · {p.CatalogVersion}",AtTicks=now});await db.SaveChangesAsync(token);await tx.CommitAsync(token);
  }
  public async Task SavePolicyAsync(string realm,StorePolicy policy,string actor,long now,CancellationToken token)

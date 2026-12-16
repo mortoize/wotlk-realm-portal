@@ -9,6 +9,7 @@ namespace RealmPortal.Native;
 public sealed partial class NativeBackend
 {
     private readonly PlayerServices? playerServices;
+    private readonly MySqlServiceOrders? serviceOrders;
     private PlayerServiceInfo[] PlayerCatalog(AdminSettings settings)=>ServicePricing.ServiceKeys.Where(k=>k is not ("merge" or "transfer")).Select(k=>
         new PlayerServiceInfo(k,playerServices is not null&&options.EnableAdminActions&&PlayerServices.Supported.Contains(k)&&settings.Services.GetValueOrDefault(k),
             playerServices is null?"Ez a szolgáltatás jelenleg nem érhető el.":!PlayerServices.Supported.Contains(k)?"Ez a szolgáltatás ezen a szerveren még nem rendelhető.":!options.EnableAdminActions?"A szolgáltatások jelenleg szünetelnek.":!settings.Services.GetValueOrDefault(k)?"Az admin jelenleg nem engedélyezte ezt a szolgáltatást.":"")).ToArray();
@@ -29,12 +30,20 @@ public sealed partial class NativeBackend
             var settings=(await owner.portalState.ReadConfiguration(token)).Settings;
             var realm=owner.options.Realms.FirstOrDefault(x=>x.Id.ToString(CultureInfo.InvariantCulture)==id&&x.Enabled)??throw new DemoException("A realm nem elérhető.",404);
             if(!owner.options.EnableAdminActions||!settings.Services.GetValueOrDefault(kind)||settings.Realms.FirstOrDefault(x=>x.Id==id)?.Enabled!=true)throw new DemoException("Ez a szolgáltatás jelenleg nem érhető el.",409);
+            if(kind is "profession" or "recipes"&&settings.Professions?.Configured!=true)throw new DemoException("A profession szolgáltatást az admin még nem állította be.",409);
             return(realm,settings);
         }
         public async Task<ServicePreview> PreviewAsync(PortalActor actor,QuoteRequest request,CancellationToken token)
         {
             if(request.Kind=="store-set")return await owner.PreviewStoreSet(actor,request,token);
             if(request.Kind=="store")return await owner.PreviewStore(actor,request,token);
+            if(request.Kind is "profession" or "recipes")
+            {
+                var (native,professionSettings)=await Available(request.RealmId,request.Kind,token);
+                var professionCharacter=await owner.OwnedServiceCharacter(actor,native,request.CharacterId,token);
+                PlayerServicePolicy.ValidateCharacter(actor,request,professionCharacter);
+                return await owner.PreviewProfession(actor,request,native,professionSettings,professionCharacter,false,token);
+            }
             if(request.AdminAction is not null||request.ProductId is not null||request.Profession is not null||request.Kind!="ff"&&request.FastForward is not null)throw new DemoException("Érvénytelen szolgáltatáskérés.");
             var(realm,settings)=await Available(request.RealmId,request.Kind,token);var details=new List<string>();
             var context="";CharacterInfo? character=null;var target=actor.Name;var targetKey="account:"+request.RealmId+":"+actor.AccountId+":"+request.Kind;
@@ -91,10 +100,11 @@ public sealed partial class NativeBackend
                 if(order.CharacterId is not null)
                 {
                     var c=await owner.OwnedServiceCharacter(actor,realm,order.CharacterId,token);
-                    if(c.Revision!=quote.Revision||c.Online||c.IsBot||c.PendingServiceFlags!=0)return new("failed","A karakter állapota megváltozott; nem indult művelet. A SHARD-foglalás felszabadult.");
+                    if(c.Revision!=quote.Revision||c.Online&&order.Kind is not ("profession" or "recipes")||c.IsBot||c.PendingServiceFlags!=0)return new("failed","A karakter állapota megváltozott; nem indult művelet. A SHARD-foglalás felszabadult.");
                 }
             }
             catch(DemoException e){return new("failed",e.Message+" A SHARD-foglalás felszabadult.");}
+            if(order.Kind is "profession" or "recipes")return await owner.DispatchProfession(realm,order,context,token);
             if(Flag(order.Kind)!=0)
             {
                 await owner.Soap(realm,NativeAdminCommands.Action(order.Kind,quote.Target),token);
@@ -119,16 +129,33 @@ public sealed partial class NativeBackend
             if(order.Kind=="store")return await owner.InspectStore(actor,order,context,cancel,token);
             // Inspection remains possible after the service or realm is disabled in the shop.
             var realm=owner.Realm(order.RealmId)??throw new DemoException("A realm nem található.",404);
+            if(order.Kind is "profession" or "recipes")return await owner.InspectProfession(realm,order,context,cancel,token);
             if(Flag(order.Kind)!=0)return cancel?new("unknown","Ez a karakterváltoztatás már nem vonható vissza automatikusan."):await InspectFlag(actor,realm,order,token);
             if(order.Kind=="ff")
             {
                 var verb=cancel?"cancel":"status";
-                using var reply=FastForwardReply(await owner.Soap(realm,"ff "+verb+" "+NativeAdminCommands.RequestKey(order.NativeRequestId)+" --format json",token),true);
+                using var reply=FastForwardReply(await owner.Soap(realm,"ff "+verb+" "+NativeAdminCommands.FastForwardReference(order.NativeRequestId)+" --format json",token),true);
                 return PlayerServiceReplies.FastForward(reply.RootElement,order,quote,context);
             }
             if(cancel||string.IsNullOrEmpty(order.NativeOperationId))return new("unknown","A hozzáférés eredményét adminnak kell egyeztetnie. A SHARD-foglalás megmaradt.");
             using var json=FastForwardReply(await owner.Soap(realm,Prefix(order.Kind)+" access operation "+NativeAdminCommands.RequestKey(order.NativeOperationId)+" --format json",token),true);
             return PlayerServiceReplies.Access(json.RootElement,order);
+        }
+        public async Task<ServiceOutcome?> ReconcileAsync(PortalServiceOrderRow order,QuoteInfo quote,string context,CancellationToken token)
+        {
+            var realm=owner.Realm(order.RealmId)??throw new InvalidDataException("Stored realm missing.");
+            if(order.Kind is "profession" or "recipes")return await owner.InspectProfession(realm,order,context,false,token);
+            if(order.Kind=="ff")
+            {
+                using var reply=FastForwardReply(await owner.Soap(realm,"ff status "+NativeAdminCommands.FastForwardReference(order.NativeRequestId)+" --format json",token),true);
+                return PlayerServiceReplies.FastForward(reply.RootElement,order,quote,context);
+            }
+            if(order.Kind is "dm" or "pb"&&order.NativeOperationId is {Length:>0})
+            {
+                using var reply=FastForwardReply(await owner.Soap(realm,Prefix(order.Kind)+" access operation "+NativeAdminCommands.RequestKey(order.NativeOperationId)+" --format json",token),true);
+                return PlayerServiceReplies.Access(reply.RootElement,order);
+            }
+            return null;
         }
     }
 }
@@ -139,7 +166,7 @@ public static class PlayerServicePolicy
     {
         if(character.AccountId!=actor.AccountId||character.Id!=request.CharacterId||character.RealmId!=request.RealmId)throw new DemoException("A karakter nem található.",404);
         if(character.IsBot)throw new DemoException("Ez a művelet játékoskarakterhez használható.",403);
-        if(character.Online)throw new DemoException("Ehhez a művelethez lépj ki a karakterrel a játékból.",409);
+        if(character.Online&&request.Kind is not ("profession" or "recipes"))throw new DemoException("Ehhez a művelethez lépj ki a karakterrel a játékból.",409);
         if(character.PendingServiceFlags!=0)throw new DemoException("A karakteren már várakozik karakterváltoztatás. Előbb fejezd be a játékban.",409);
     }
 }
@@ -156,7 +183,10 @@ public static class PlayerServiceReplies
         if(f.Mode=="apply"&&context.Length>0&&Text(root,"planHash")!=context)return Unknown(id);
         if(id.Length==0||id=="0"||Text(root,"level")!=f.Level.ToString(CultureInfo.InvariantCulture)||Text(root,"gear")!=f.Gear||f.Mode=="apply"&&Text(root,"characterGuid")!=quote.CharacterId)return Unknown();
         if(status is not ("reserved" or "queued" or "applying" or "relocating" or "completed" or "failed" or "cancelled" or "expired"))return Unknown(id);
-        return new(status,status=="completed"?"A FastForward művelet befejeződött. A SHARD levonva.":status is "failed" or "cancelled" or "expired"?"A FastForward nem teljesült. A SHARD-foglalás felszabadult.":"A FastForward feldolgozásra vagy belépésre vár. A SHARD-foglalás megmaradt.",id);
+        var canCancel=root.TryGetProperty("canCancel",out var flag)&&flag.ValueKind==JsonValueKind.True;
+        if(status is "failed" or "expired")return new("needs_attention","A FastForward eredménye adminellenőrzést vagy igazolt törlést igényel. A SHARD-foglalás megmaradt.",id,canCancel);
+        if(status=="cancelled"&&(!root.TryGetProperty("used",out var used)||used.ValueKind!=JsonValueKind.False))return Unknown(id);
+        return new(status,status=="completed"?"A FastForward művelet befejeződött. A SHARD levonva.":status=="cancelled"?"A FastForward törölve. A SHARD-foglalás felszabadult.":"A FastForward feldolgozásra vagy belépésre vár. A SHARD-foglalás megmaradt.",id,canCancel);
     }
     public static ServiceOutcome Access(JsonElement root,PortalServiceOrderRow order)
     {

@@ -47,3 +47,14 @@ The mail dispatcher runs inside Functions against the persisted outbox. Payment 
 The three templates share typed content/components but can arrange it differently. UI strings come from JSON catalogs; English WoW data names remain canonical. Public pages use the signed-in shell when appropriate. Character equipment, saved Stats and detail tabs share the same character-sheet components in Armory and private character views.
 
 M2/BLP/DBC appearance media is an optional read-only operator volume. Web serves only indexed supported media paths; game files are excluded from Git, build context, release source archive and images. Missing media does not prevent textual character/item data. Native DBC lookup for talent/achievement metadata is a different read-only Functions input. [Armory data](ARMORY-DATA.md), [appearance/localization](ARMORY-LOCALIZATION.md).
+
+
+## Profession API1 and source freshness (0.4.0-RC1 candidate)
+
+The existing two portal services support the deployed profession module without native code/image/schema changes. [Native contract, activation and limits](PROFESSION-EXECUTOR-CONTRACT.md). Player boost targets450/450, trainer/all and native specializations; recipes-all requires existing450/450. Online requests apply on next human login. Explicit admin profession policy opt-in is required; upgrades preserve prices and do not silently enable sales. Admin character operations are uncharged.
+
+Apply reviewed portal-only migrations `20261216085231_NativeProfessionServices` and `20261216090642_StoreSourceFreshness` after backing up the own database/keys. They add policy/receipt context, cancellation/worker lease and source-fingerprint fields; no native tables. Normal runtime keeps `PortalData:ApplyMigrations=false`. Existing own-DB CRUD and native world SELECT grants suffice (including `world.updates`); no profession fulfillment SQL writes.
+
+Two bounded workers live inside Functions: native receipt reconciliation (never redispatch) and Store source refresh. Store source fingerprints cover sorted world update names/hashes, Spell/ItemExtendedCost/AreaTable/Map DBC bytes and importer version. After a native data change, an existing indexed catalog becomes nonpurchasable while rebuilt; activation, rules, overrides and set definitions survive. Item and set dispatch recheck source freshness. Initial catalog creation still uses the admin refresh. Missing source access fails closed. Keep matching read-only DBC media mounted; never mount the Docker socket.
+
+Upgrade only the Web and Functions images on the existing stack/network; no third service, Service Bus or worldserver restart is required. Keep database/key volumes and native image locks. Unknown receipts retain holds; no_changes releases without debit; only committed completion debits. Dummy mode remains synthetic.

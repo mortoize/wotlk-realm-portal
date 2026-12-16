@@ -16,7 +16,7 @@ public sealed partial class DummyEngine(TimeProvider? clock = null) : IPortalBac
     private readonly List<CharacterInfo> characters = DemoSeed.Characters().ToList();
     private readonly List<AuditLine> audit = [];
     private AdminSettings settings = CompleteSettings(DemoSeed.Settings());
-    private static AdminSettings CompleteSettings(AdminSettings value)=>value with{Prices=ServicePricing.Complete(value.Prices),Services=ServicePricing.CompleteServices(value.Services)};
+    private static AdminSettings CompleteSettings(AdminSettings value)=>value with{Prices=ServicePricing.Complete(value.Prices),Services=ServicePricing.CompleteServices(value.Services),Professions=value.Professions??new(Configured:true)};
     private int nextOrder = 1;
     private sealed class AccountState
     {
@@ -36,7 +36,7 @@ public sealed partial class DummyEngine(TimeProvider? clock = null) : IPortalBac
         if (!accounts.TryGetValue(actor.AccountId, out var value)) { value = new(); value.Ledger.Add(new("Kezdő mintaegyenleg", "24", "DEMO", Now)); accounts.Add(actor.AccountId, value); }
         return value;
     }
-    private BigInteger Held(AccountState s) => s.Orders.Where(o => o.Status is "waiting" or "unknown").Aggregate(BigInteger.Zero, (n, o) => n + BigInteger.Parse(o.Price, CultureInfo.InvariantCulture));
+    private BigInteger Held(AccountState s) => s.Orders.Where(o => o.Status is "waiting" or "unknown" or "queued" or "applying" or "reconciling").Aggregate(BigInteger.Zero, (n, o) => n + BigInteger.Parse(o.Price, CultureInfo.InvariantCulture));
     private static BigInteger Money(string? raw, bool positive = false)
     {
         if (string.IsNullOrEmpty(raw) || raw.Any(c => c < '0' || c > '9') || !BigInteger.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var amount) || positive && amount <= 0) throw new DemoException(positive ? "Pozitív egész SHARD-mennyiséget adj meg." : "Nem negatív egész SHARD-érték szükséges.");

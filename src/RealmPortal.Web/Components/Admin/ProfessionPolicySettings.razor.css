@@ -1,0 +1,5 @@
+.catalog-revision{display:block;max-width:100%;overflow-wrap:anywhere;padding-block:.5rem}
+fieldset{min-width:0}
+
+.catalog-details > summary{display:list-item;list-style-type:disclosure-closed;cursor:pointer;min-height:44px;padding-block:.6rem}
+.catalog-details[open] > summary{list-style-type:disclosure-open}
