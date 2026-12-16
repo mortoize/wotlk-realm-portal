@@ -77,6 +77,36 @@ public sealed class PortalFunctions(PortalEngineHost host, IConfiguration config
             if(path=="security"&&request.Method=="GET")return await Reply(request,await host.Security.GetAsync(actor,token));
             if(path=="security/actions"&&request.Method=="POST"){var input=await JsonSerializer.DeserializeAsync<SecurityCommand>(request.Body,Json,token)??throw new DemoException("Érvénytelen biztonsági kérés.");return await Reply(request,await host.Security.ExecuteAsync(actor,input,token));}
             if(actor.SecurityOnly&&path is not ("auth/session" or "auth/logout"))throw new DemoException("Előbb fejezd be a TOTP párosítását.",403);
+            if(path=="store"||path=="store/review"||path=="store/sets"||path.StartsWith("store/admin/",StringComparison.Ordinal))
+            {
+                if(engine is not IPortalStore store)throw new DemoException("A Store ebben a módban még nem érhető el.",501);
+                if(request.Method=="GET"&&path is "store" or "store/review" or "store/sets")
+                {
+                    int? Number(string key)=>query[key] is null?null:int.TryParse(query[key],out var n)?n:throw new DemoException("Érvénytelen Store-szűrés.");
+                    bool Boolean(string key)=>query[key] is null?false:bool.TryParse(query[key],out var value)?value:throw new DemoException("Érvénytelen Store-szűrés.");
+                    var q=new StoreQuery(query["realm"]??"",query["search"]??"",query["category"]??"all",Number("quality"),query["slot"]??"all",Number("minItemLevel"),Number("maxItemLevel"),Boolean("usable"),query["character"],query["sort"]??"name",Boolean("descending"),Number("page")??1,Number("pageSize")??20,query["state"]??"all",query["taxon"]??"all",query["source"]??"all");
+                    if(path=="store/sets"){if(engine is not IPortalStoreEditor editor)throw new DemoException("A szettek még nem érhetők el.",501);return await Reply(request,await editor.GetStoreSetsAsync(actor,q,Boolean("admin"),token));}
+                    return path=="store"?await Reply(request,await store.GetStoreAsync(actor,q,token)):await Reply(request,await store.GetStoreReviewAsync(actor,q,token));
+                }
+                var parts=path.Split('/');
+                if(parts.Length==3&&request.Method=="GET")return await Reply(request,await store.GetStoreAdministrationAsync(actor,parts[2],token));
+                if(parts.Length==4&&request.Method=="POST")
+                {
+                    if(parts[3] is "preview" or "set-save" or "set-preview" or "set-delete" or "ff-import")
+                    {
+                     if(engine is not IPortalStoreEditor editor)throw new DemoException("A Store-szerkesztő még nem érhető el.",501);
+                     if(parts[3]=="preview"){var input=await JsonSerializer.DeserializeAsync<StorePolicy>(request.Body,Json,token)??throw new DemoException("Érvénytelen Store-beállítás.");return await Reply(request,await editor.PreviewStorePolicyAsync(actor,parts[2],input,token));}
+                     if(parts[3]=="set-preview"){var input=await JsonSerializer.DeserializeAsync<StoreSetDefinition>(request.Body,Json,token)??throw new DemoException("Érvénytelen itemszett.");return await Reply(request,await editor.PreviewStoreSetAsync(actor,parts[2],input,token));}
+                     if(parts[3]=="set-save"){var input=await JsonSerializer.DeserializeAsync<StoreSetDefinition>(request.Body,Json,token)??throw new DemoException("Érvénytelen itemszett.");return await Reply(request,await editor.SaveStoreSetAsync(actor,parts[2],input,token));}
+                     if(parts[3]=="ff-import"){var input=await JsonSerializer.DeserializeAsync<StoreFfImport>(request.Body,Json,token)??throw new DemoException("Érvénytelen FF-import.");return await Reply(request,await editor.ImportStoreFfAsync(actor,parts[2],input,token));}
+                     var deletion=await JsonSerializer.DeserializeAsync<StoreSetDelete>(request.Body,Json,token)??throw new DemoException("Érvénytelen itemszett.");await editor.DeleteStoreSetAsync(actor,parts[2],deletion,token);return await Reply(request,new{deleted=true});
+                    }
+                    if(parts[3]=="refresh"){var input=await JsonSerializer.DeserializeAsync<StoreRefreshRequest>(request.Body,Json,token)??throw new DemoException("Érvénytelen katalóguskérés.");return await Reply(request,await store.RefreshStoreAsync(actor,parts[2],input.ExpectedRevision,token));}
+                    if(parts[3]=="policy"){var input=await JsonSerializer.DeserializeAsync<StorePolicy>(request.Body,Json,token)??throw new DemoException("Érvénytelen Store-beállítás.");return await Reply(request,await store.SaveStorePolicyAsync(actor,parts[2],input,token));}
+                    if(parts[3]=="item"){var input=await JsonSerializer.DeserializeAsync<StoreItemUpdate>(request.Body,Json,token)??throw new DemoException("Érvénytelen Store-tétel.");return await Reply(request,await store.SaveStoreItemAsync(actor,parts[2],input,token));}
+                }
+                throw new DemoException("A Store-művelet nem található.",404);
+            }
             if(path=="profile"&&request.Method=="GET")return await Reply(request,await host.Profiles.GetProfileAsync(actor,token));
             if(path=="profile"&&request.Method=="POST"){var input=await JsonSerializer.DeserializeAsync<AccountProfile>(request.Body,Json,token)??throw new DemoException("Érvénytelen profil.");return await Reply(request,await host.Profiles.SaveProfileAsync(actor,input,token));}
             if(path=="security/mail"&&request.Method=="GET")return await Reply(request,await host.Security.GetMailAsync(actor,token));
@@ -97,6 +127,11 @@ public sealed class PortalFunctions(PortalEngineHost host, IConfiguration config
                 return await Reply(request, await engine.ProbeRealmsAsync(actor, input, token));
             }
             if (request.Method == "GET" && path == "bootstrap") return await Reply(request, await engine.GetSnapshotAsync(actor, token));
+            if(request.Method=="GET"&&path=="services/professions/admin")
+            {
+                if(engine is not IPortalProfessions professions)throw new DemoException("Ez a szolgáltatás jelenleg nem érhető el.",501);
+                return await Reply(request,await professions.GetAdminProfessionStatusAsync(actor,query["realm"]??"",token));
+            }
             if(request.Method=="GET"&&path is "services" or "services/reservations")
             {
                 if(engine is not IPortalPlayerServices services)throw new DemoException("Ez a szolgáltatás jelenleg nem érhető el.",501);
@@ -109,7 +144,7 @@ public sealed class PortalFunctions(PortalEngineHost host, IConfiguration config
                 if(engine is not IPortalOperations operations)throw new DemoException("A műveleti napló ebben a módban nem érhető el.",501);
                 int N(string key,int fallback)=>query[key] is null?fallback:int.TryParse(query[key],out var n)?n:throw new DemoException("Érvénytelen naplószűrés.");
                 DateTimeOffset? D(string key)=>string.IsNullOrEmpty(query[key])?null:DateTimeOffset.TryParse(query[key],System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.AssumeUniversal,out var d)?d:throw new DemoException("Érvénytelen naplószűrés.");
-                return await Reply(request,await operations.GetOperationLogAsync(actor,new(query["kind"]??"operations",query["realm"]??"all",query["search"]??"",query["status"]??"all",N("page",1),N("pageSize",25),query["descending"]!="false",D("from"),D("to")),token));
+                return await Reply(request,await operations.GetOperationLogAsync(actor,new(query["kind"]??"operations",query["realm"]??"all",query["search"]??"",query["status"]??"all",N("page",1),N("pageSize",25),query["descending"]!="false",D("from"),D("to"),query["actor"]??"",query["character"]??"",query["targetAccount"]??""),token));
             }
             if (request.Method == "GET" && path == "characters")
             {

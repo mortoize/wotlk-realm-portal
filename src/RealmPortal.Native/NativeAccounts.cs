@@ -23,10 +23,10 @@ public sealed partial class NativeBackend : IPortalBackend
 
     public NativeBackend(NativeOptions options, TimeProvider? time = null, RealmPortal.Native.Persistence.IPortalDocumentStore? store = null, RealmPortal.Native.Payments.IPaymentRepository? payments = null, RealmPortal.Native.Payments.IPaymentGatewayFactory? gateways = null, RealmPortal.Native.Payments.PaymentOptions? paymentOptions = null, RealmPortal.Native.Security.IAccountSecurityGate? security = null, RealmPortal.Native.Persistence.PortalDataOptions? data = null)
     {
-        options.Validate(); this.options = options; this.time = time ?? TimeProvider.System;this.security=security;
+        options.Validate(); this.options = options; this.time = time ?? TimeProvider.System;this.security=security;professionCatalogCache=new(this.time);
         auth = NativeOptions.Identifier(options.AuthDatabase); dbc = new(options.DbcRoot); portalState=new(options,store);
         if(payments is not null&&gateways is not null)paymentService=new(portalState,payments,gateways,paymentOptions??new(),this.time);
-        if(data is {Provider:"MySql"})playerServices=new(new(data),new PlayerGateway(this),this.time);
+        if(data is {Provider:"MySql"}){serviceOrders=new(data);playerServices=new(serviceOrders,new PlayerGateway(this),this.time);storeCatalog=new(data);}
     }
     private async Task<MySqlConnection> Open(CancellationToken token)
     {

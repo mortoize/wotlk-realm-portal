@@ -15,8 +15,27 @@ Maintenance inside a running container:
 ```sh
 dotnet RealmPortal.Functions.dll --setup-token
 dotnet RealmPortal.Functions.dll --migrate-portal
+dotnet RealmPortal.Functions.dll --inspect-store-catalog 1
 ```
 
 Setup-token output is a private local operator secret. Migration uses this process's portal connection; use a migration identity or pre-generated EF SQL for DDL. --recover-admin ACCOUNT resets that account's factor and is an explicit operator recovery action, not a routine startup step.
 
 See docs/SECURITY-SETUP.md, docs/PORTAL-DATA.md, docs/CONFIGURATION.md and docs/OPERATIONS.md in this directory. OCI labels record source/version/license; image documentation contains no live secrets or game media.
+
+Native Store requires matching DBC/source read permissions and portal migrations through ConfigurableStoreRulesAndSets (nine migrations,21 tables), including Map.dbc for source types. The operator-only --refresh-store-catalog REALM EXPECTED_REVISION command refreshes the portal projection and preserves its activation state. Rules and item sets are stored separately from native game data. Its catalog stays inactive until configured and explicitly enabled. Ordered rules automatically determine eligibility and deterministic prices; unusable price references fall back to the required base price. Both catalog APIs exclude disallowed, unknown-source and unpriced index entries. Delivery uses existing SOAP and verifies persisted mail; uncertain delivery is not resent. See docs/STORE.md.
+
+
+## Profession API1 and source freshness (0.4.0-RC1 candidate)
+
+The existing two portal services support the deployed profession module without native code/image/schema changes. [Native contract, activation and limits](../docs/PROFESSION-EXECUTOR-CONTRACT.md). Player boost targets450/450, trainer/all and native specializations; recipes-all requires existing450/450. Online requests apply on next human login. Explicit admin profession policy opt-in is required; upgrades preserve prices and do not silently enable sales. Admin character operations are uncharged.
+
+Apply reviewed portal-only migrations `20261216085231_NativeProfessionServices` and `20261216090642_StoreSourceFreshness` after backing up the own database/keys. They add policy/receipt context, cancellation/worker lease and source-fingerprint fields; no native tables. Normal runtime keeps `PortalData:ApplyMigrations=false`. Existing own-DB CRUD and native world SELECT grants suffice (including `world.updates`); no profession fulfillment SQL writes.
+
+Two bounded workers live inside Functions: native receipt reconciliation (never redispatch) and Store source refresh. Store source fingerprints cover sorted world update names/hashes, Spell/ItemExtendedCost/AreaTable/Map DBC bytes and importer version. After a native data change, an existing indexed catalog becomes nonpurchasable while rebuilt; activation, rules, overrides and set definitions survive. Item and set dispatch recheck source freshness. Initial catalog creation still uses the admin refresh. Missing source access fails closed. Keep matching read-only DBC media mounted; never mount the Docker socket.
+
+Upgrade only the Web and Functions images on the existing stack/network; no third service, Service Bus or worldserver restart is required. Keep database/key volumes and native image locks. Unknown receipts retain holds; no_changes releases without debit; only committed completion debits. Dummy mode remains synthetic.
+
+
+## 0.4.0-RC2 compatibility fix
+
+Current character spell reads use guid/spell/specMask. The admin journal has bounded, authorized current identity resolution and server-side actor/character/current-owner filters before paging. No migration or additional native write permission; update the same two portal services. See [operation log](../docs/OPERATION-LOG.md) and [Store](../docs/STORE.md).

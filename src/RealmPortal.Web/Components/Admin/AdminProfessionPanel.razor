@@ -1,0 +1,51 @@
+@inherits PortalPage
+@inject IPortalBackend Backend
+@implements IAsyncDisposable
+@if(loading){<p role="status">@L["Profession katalógus betöltése…"]</p>}
+else if(catalog is null){<p class="notice" role="status">@L["A profession szolgáltatás most nem érhető el."]</p><button @onclick="Load">@L["Újrapróbálás"]</button>}
+else
+{
+ <ProfessionForm @key="scope+RecipesOnly" Character="Character" Catalog="catalog" RecipesOnly="RecipesOnly" Busy="@(Session.Busy||!StateKnown||Character is null||Character.IsBot)" OnChanged="Clear" OnSubmit="Preview"/>
+ @if(quote is {} value)
+ {
+  <section class="preview" aria-label="@L["Megerősítés"]">
+   <h2>@L["Megerősítés"] · @value.Target</h2>
+   @if(value.Profession is {} details){<ProfessionQuoteSummary Details="details"/>}
+   <p class="note">@L["Admin művelet; nincs SHARD-terhelés. A végrehajtás a következő normál játékosbelépéskor történik."]</p>
+   <div class="actions"><button class="primary" @onclick="Confirm" disabled="@(Session.Busy||!StateKnown||Character?.IsBot!=false)">@L["Művelet végrehajtása"]</button><button @onclick="Clear">@L["Mégse"]</button></div>
+  </section>
+ }
+}
+@code{
+ [Parameter]public CharacterInfo? Character{get;set;}
+ [Parameter]public bool RecipesOnly{get;set;}
+ [Parameter]public bool StateKnown{get;set;}=true;
+ [Parameter]public string Reason{get;set;}="";
+ [Parameter]public EventCallback OnCompleted{get;set;}
+ private ProfessionCatalogInfo? catalog;private QuoteInfo? quote;
+ private bool loading;private string realm="",scope="",lastReason="";private int revision;
+ private readonly CancellationTokenSource lifetime=new();private int generation;
+ protected override async Task OnParametersSetAsync()
+ {
+  var next=(Character?.RealmId??"")+":"+(Character?.Id??"")+":"+RecipesOnly;
+  if(scope!=next||revision!=Character?.Revision||lastReason!=Reason){scope=next;revision=Character?.Revision??0;lastReason=Reason;Clear();}
+  if(realm!=Session.RealmId){realm=Session.RealmId;await Load();}
+ }
+ private async Task Load()
+ {
+  if(Session.Actor is not {} actor||Backend is not IPortalProfessions service)return;
+  var version=++generation;loading=true;catalog=null;
+  try{var value=await service.GetAdminProfessionStatusAsync(actor,realm,lifetime.Token);if(version==generation&&value.Enabled&&value.DatabaseReady&&value.CatalogReady)catalog=value.Catalog;}
+  catch(Exception e)when(e is HttpRequestException or TaskCanceledException or DemoException){if(e is DemoException{StatusCode:401})Session.RequireAuthentication();}
+  finally{if(version==generation)loading=false;}
+ }
+ private void Clear(){quote=null;Session.ClearQuote();}
+ private async Task Preview(ProfessionOptions? options)
+ {
+  if(options is null||Character is null||!StateKnown)return;
+  await Session.CreateQuoteAsync(new("admin-character",realm,Character.Id,Profession:options,AdminAction:new(RecipesOnly?"recipes":"profession",Reason:Reason)));
+  quote=Session.Quote;
+ }
+ private async Task Confirm(){if(quote is {} value&&await Session.CommandAsync(DemoOperation.CharacterAction,quote:value.Id)){Clear();await OnCompleted.InvokeAsync();}}
+ public override async ValueTask DisposeAsync(){generation++;lifetime.Cancel();lifetime.Dispose();await base.DisposeAsync();}
+}

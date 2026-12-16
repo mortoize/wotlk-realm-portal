@@ -47,6 +47,6 @@ public sealed class ServiceCatalogTests
   Assert.Equal("20",PlayerCatalogReplies.Cursor("00020"));Assert.Null(PlayerCatalogReplies.Cursor(""));
  }
  private static JsonElement Access(string module="enabled",bool deny=false,string? pending=null)=>JsonSerializer.SerializeToElement(new{ok=true,realmId="1",data=new{accountId=42,ownAccess=false,gmBypass=false,localGrant=false,localDeny=deny,pendingOperationId=pending,moduleState=module}});
- private static object Row(int id,int account=42,string origin="reservation")=>new{jobId=id,accountId=account,origin,status="reserved",@class=5,level=80,gear="pre-raid",spec="discipline",characterName="",createdAt=1700000000,requestId="private-secret-request",error="private-secret-error"};
+ private static object Row(int id,int account=42,string origin="reservation")=>new{jobId=id,accountId=account,origin,status="reserved",@class=5,level=80,gear="pre-raid",spec="discipline",characterName="",createdAt="2023-11-14T22:13:20Z",requestId="private-secret-request",error="private-secret-error"};
  private static JsonElement Page(object[] jobs,bool hasMore=false,int? nextBefore=null)=>JsonSerializer.SerializeToElement(new{ok=true,jobs,hasMore,nextBefore});
 }

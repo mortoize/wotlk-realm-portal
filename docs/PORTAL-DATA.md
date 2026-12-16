@@ -20,7 +20,7 @@ A normál `compose.yaml` ugyanezt a `.env.example` `PORTAL_DATA_*` változóin k
 
 ## Séma és migráció
 
-Táblák: `portal_configuration`, `portal_realms`, `portal_prices`, `portal_services`, `portal_providers`, `portal_secrets`, `portal_receipts`, `portal_audit`, `portal_packages`, `portal_payments`, `portal_wallets`, `portal_ledger`, `portal_payment_events`, `portal_security`, `portal_profiles`, `portal_service_quotes`, `portal_service_orders`, valamint az EF migrációtörténete (összesen 18 tábla). A beállítások és nyugták külön EF entitások. A security aggregate titkosított dokumentum a saját táblájában; a lokalizált welcome értékobjektum külön nullable `WelcomeJson` oszlop. Nem egyetlen teljes portálállapot-blob kerül SQL-be. A `PortalPolicies` értékobjektum típusos oszlopokra képeződik.
+Táblák: `portal_configuration`, `portal_realms`, `portal_prices`, `portal_services`, `portal_providers`, `portal_secrets`, `portal_receipts`, `portal_audit`, `portal_packages`, `portal_payments`, `portal_wallets`, `portal_ledger`, `portal_payment_events`, `portal_security`, `portal_profiles`, `portal_service_quotes`, `portal_service_orders`, `portal_store_policies`, `portal_store_items`, `portal_store_sets`, valamint az EF migrációtörténete (összesen 21 tábla). A beállítások és nyugták külön EF entitások. A security aggregate titkosított dokumentum a saját táblájában; a lokalizált welcome értékobjektum külön nullable `WelcomeJson` oszlop. Nem egyetlen teljes portálállapot-blob kerül SQL-be. A `PortalPolicies` értékobjektum típusos oszlopokra képeződik.
 
 ```sh
 dotnet tool restore
@@ -45,7 +45,7 @@ Minden művelet saját DbContextet használ. Az írások tranzakcióban, a konfi
 
 A titkok továbbra is AES-256-GCM védelemmel tárolódnak. Az SQL-mentést és a külön privát `Native.SecretsKey` kulcsot együtt kell megőrizni. A régi JSON-providerre visszakapcsolás nem másolja vissza a későbbi SQL-írásokat; mentés/visszaállításkor az aktuális SQL-állapot az irányadó.
 
-A bootstrap legfeljebb 100 auditot/műveletet vetít ki; a külön adminnapló a teljes SQL-történetet kérdezi le 10/25/50 soros szerveroldali lapozással. Az SQL-tárolásban nincs csendes auditcsonkítás vagy 5000 nyugtás keret. A JSON-kompatibilitási mód régi nyugtakerete külön üzemeltetési korlát marad. A payment ledger és a szolgáltatásrendelések tartósak; a natív napi jutalom belépésfeldolgozása és a Store/Trade teljesítése külön későbbi funkció.
+A bootstrap legfeljebb 100 auditot/műveletet vetít ki; a külön adminnapló a teljes SQL-történetet kérdezi le 10/25/50 soros szerveroldali lapozással. Az SQL-tárolásban nincs csendes auditcsonkítás vagy 5000 nyugtás keret. A JSON-kompatibilitási mód régi nyugtakerete külön üzemeltetési korlát marad. A payment ledger és a szolgáltatásrendelések tartósak; a natív napi jutalom belépésfeldolgozása és a Trade teljesítése külön későbbi funkció. A Store saját `portal_store_policies`, `portal_store_items` és `portal_store_sets` táblát használ; a `NativeStoreCatalog` migráció az order megjelenített nevét is megőrzi. [Store](STORE.md).
 
 ## Valódi MySQL-tesztek
 
@@ -63,4 +63,15 @@ A második migráció (`20261215063031_CharacterPoliciesPayments`) botláthatós
 
 ## Aktuális migrációk
 
-Hét migráció: InitialPortalData; CharacterPoliciesPayments; AccountSecurityAndMail; ConfigurableDailyReward; AccountProfiles; PlayerServiceOrders; WelcomePage. Az utolsó (`20261215153522_WelcomePage`) kizárólag a saját konfigurációs tábla nullable WelcomeJson oszlopa. Egyik sem módosít natív sémát. A legacy kéréslenyomatok hiányzó welcome mezővel változatlanok. Profil, security, service quote/order és welcome újranyitását izolált valódi MySQL-tesztek ellenőrzik.
+Kilenc migráció: InitialPortalData; CharacterPoliciesPayments; AccountSecurityAndMail; ConfigurableDailyReward; AccountProfiles; PlayerServiceOrders; WelcomePage; NativeStoreCatalog; ConfigurableStoreRulesAndSets. Az utolsó (`20261216044134_ConfigurableStoreRulesAndSets`) a Store vetület szabály-/altípus-/forrásmezőit és a realm szerinti itemszetteket adja hozzá. Az új Included mező alapból false; friss katalógus és a mentett szabályok újraszámolása szükséges. Egyik migráció sem módosít natív sémát. Profil, security, service quote/order, welcome, Store-szabályok és itemszettek újranyitását izolált valódi MySQL-tesztek ellenőrzik.
+
+
+## Profession API1 and source freshness (0.4.0-RC1 candidate)
+
+The existing two portal services support the deployed profession module without native code/image/schema changes. [Native contract, activation and limits](PROFESSION-EXECUTOR-CONTRACT.md). Player boost targets450/450, trainer/all and native specializations; recipes-all requires existing450/450. Online requests apply on next human login. Explicit admin profession policy opt-in is required; upgrades preserve prices and do not silently enable sales. Admin character operations are uncharged.
+
+Apply reviewed portal-only migrations `20261216085231_NativeProfessionServices` and `20261216090642_StoreSourceFreshness` after backing up the own database/keys. They add policy/receipt context, cancellation/worker lease and source-fingerprint fields; no native tables. Normal runtime keeps `PortalData:ApplyMigrations=false`. Existing own-DB CRUD and native world SELECT grants suffice (including `world.updates`); no profession fulfillment SQL writes.
+
+Two bounded workers live inside Functions: native receipt reconciliation (never redispatch) and Store source refresh. Store source fingerprints cover sorted world update names/hashes, Spell/ItemExtendedCost/AreaTable/Map DBC bytes and importer version. After a native data change, an existing indexed catalog becomes nonpurchasable while rebuilt; activation, rules, overrides and set definitions survive. Item and set dispatch recheck source freshness. Initial catalog creation still uses the admin refresh. Missing source access fails closed. Keep matching read-only DBC media mounted; never mount the Docker socket.
+
+Upgrade only the Web and Functions images on the existing stack/network; no third service, Service Bus or worldserver restart is required. Keep database/key volumes and native image locks. Unknown receipts retain holds; no_changes releases without debit; only committed completion debits. Dummy mode remains synthetic.

@@ -1,0 +1,9 @@
+# Store and operation journal refinement
+
+Operate, narrow code-led extension of existing Dalaran/Icecrown/Chronicle. No new visual system/assets. Store failure must show error/retry without false empty results or pagination. Native current character_spell has guid/spell/specMask; use the shared known-spell reader, including known spells across both spec masks, excluding masks assigned to neither spec, never a nonexistent disabled column.
+
+AdminOperations owns query/results/cancellation/polling → OperationJournalRows receives rows/query/loading and emits identity query changes. Stable table headers contain Character name/GUID, current target Account name/ID and executor Account name/ID filters. Native resolves bounded IDs by authorized realm before portal SQL count/paging; page-only native enrichment provides current names and current owner. Missing/deleted identities keep immutable GUID/executor ID. Historical owner/name is not invented. Existing audit rows without target IDs retain an explicit empty target; target filters clear on audit tab. No native writes or new schema required.
+
+Implementation: shared native reader and schema regression; typed query/identity selection; native lookups and repository filters; stable grid header/identity columns; error presentation;5locales; MySQL and Playwright acceptance. Keep existing shell, controls and responsive table/card behavior.
+
+Direction contract: THESIS clear identity and honest load states; OWN-WORLD incumbent theme tokens/controls; STORY filter the actor/target, inspect account/GUID, follow proof; FIRST VIEWPORT heading and existing query controls, stable grid filters above rows; FORM seed: none (pinned), “arra is lehetne szűrni a grid-ben”; FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance".

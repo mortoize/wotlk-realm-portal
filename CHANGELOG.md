@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.4.0-RC2 · candidate
+
+- Fix player Store loading against the current character_spell(guid,spell,specMask) schema; share the known-spell reader with Armory and preserve spells across spec masks. Failed loads show retry without false empty results or pagination.
+- Add operation-grid character/GUID, current target account and executor account columns/filters; resolve current names in bounded authorized-realm queries before own-DB count/paging, preserve historical IDs and missing-identity fallbacks, and keep header inputs mounted through empty/error/loading states. Five locales and mobile layouts included.
+
+## 0.4.0-RC1 · candidate
+
+- Dismiss keyboard-focused Store tooltips with Escape even before their positioning module finishes loading.
+
+- Integrate deployed profession API1: native catalog, fixed450 boost, trainer/all, specialization and recipe-only plans; player automatic pricing and uncharged GM actions.
+- Persist immutable principal/target/plan context, proof-based receipts and background reconciliation with DB leases. no_changes never debits; unknown results retain holds. Native sources remain untouched.
+- Correct FastForward level60 molten-core selector, explicit job/request references, ISO/null history times and unused-proof refund handling.
+- Invalidate and rebuild existing Store catalogs when world update/DBC/importer fingerprints change; preserve activation and pricing policy, block stale purchases.
+- Add five-language profession summaries, bounded recipe details, opt-in admin policy, Dummy simulations and portal-only EF migrations.
+
+## 0.3.0-RC1 · candidate
+
+- Make Store catalogs fully rule-driven for admin and player; exclude unknown/disallowed sources before count/paging, use base-price fallback, add deterministic iLvl steps and compact lists with lazy item tooltips.
+- Configure Store inclusion by quality, iLvl, category/AH subtype, proven acquisition sources and item/map criteria; ordered exact price rules and item overrides. Epic+ remains the default; TEST/QA/obsolete/internal items remain prohibited.
+- Add FF read-only gear import, manually editable realm item sets and one-price bundle purchases with complete multi-mail verification.
+- Add the ninth portal migration for indexed Store rules/source projections and persistent item sets; retain existing prices and settings during upgrade.
+
+- Add native realm-source Store import and an indexed EF/MySQL catalog with conservative Pre-ICC review.
+- Add admin import/review, activation, whole-SHARD base/emblem pricing and item overrides with revision checks/audit.
+- Connect automatic item quotes and offline-character purchases to durable SHARD holds and verified native GM mail delivery; uncertain dispatch is never resent.
+- Retain three themes, five locales, paged filters and English WoW terms; keep Trade/profession execution deferred.
+
+
 ## 0.2.0-RC1
 
 - Connect the existing WotLK identity, registration, GM administration and richer public Armory to SQL/SOAP.

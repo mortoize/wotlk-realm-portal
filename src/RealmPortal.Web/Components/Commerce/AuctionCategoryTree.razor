@@ -1,0 +1,5 @@
+<nav class="auction-categories store-taxonomy" aria-label="@L["Store kategóriák"]">
+ <button type="button" class="@(Selected=="all"?"primary":null)" aria-pressed="@((Selected=="all").ToString().ToLowerInvariant())" @onclick="All">@L["Minden kategória"]</button>
+ @foreach(var category in StoreTaxonomy.Categories){<details open="@(Selected==category||Selected.StartsWith(category+":",StringComparison.Ordinal))"><summary>@StoreTaxonomy.CategoryName(category)</summary><button type="button" aria-pressed="@((Selected==category).ToString().ToLowerInvariant())" @onclick="()=>OnChange.InvokeAsync(category)">@L["Mind"]</button>@foreach(var taxon in StoreTaxonomy.Taxa.Where(x=>x.Category==category&&x.Subclass>=0)){<button type="button" class="@(Selected==taxon.Key?"primary":null)" aria-pressed="@((Selected==taxon.Key).ToString().ToLowerInvariant())" @onclick="()=>OnChange.InvokeAsync(taxon.Key)">@taxon.Name</button>}</details>}
+</nav>
+@code{private Task All()=>OnChange.InvokeAsync("all");[Parameter]public string Selected{get;set;}="all";[Parameter]public EventCallback<string> OnChange{get;set;}}

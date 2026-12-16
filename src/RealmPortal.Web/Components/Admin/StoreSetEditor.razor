@@ -1,0 +1,27 @@
+@inject PortalSession Session
+@inject IPortalStore Store
+@implements IAsyncDisposable
+<section class="section store-set-editor" aria-label="@L["Szett szerkesztése"]"><h2>@L["Szett szerkesztése"]</h2><div class="fields-pair"><label>@L["Szett neve"]<input @bind="name" @bind:event="oninput" maxlength="120"/></label><label>Class<select @bind="classKey"><option value="all">@L["Minden Class"]</option>@foreach(var c in CatalogRules.Classes){<option value="@c.Key">@c.Value</option>}</select></label><label>Spec<input @bind="spec" maxlength="100"/></label><label>@L["Szettár (üres: tételárak összege)"]<input @bind="price" inputmode="numeric" maxlength="60"/></label></div><label class="check"><input type="checkbox" @bind="enabled"/>@L["Szett aktív"]</label><p class="note">@L["A szett alap itemeket tartalmaz. Minden tételre a Store kínálati és forrásszabályai érvényesek."]</p>
+ <label>@L["Item hozzáadása · név vagy ItemID"]<input type="search" value="@search" @oninput="Find" maxlength="100"/></label>
+ @if(finding){<p role="status">@L["Keresés…"]</p>}@if(error.Length>0){<p class="error" role="alert">@L.Text(error)</p>}@if(matches.Length>0){<ul class="store-item-matches">@foreach(var item in matches){<li><span>@item.Product.Name · @item.Product.ItemId · @CatalogRules.Quality(item.Product.Quality) · iLvl @item.Product.ItemLevel</span><button type="button" disabled="@(Busy||lines.Count>=36)" @onclick="()=>Add(item.Product)">@L["Hozzáadás"]</button></li>}</ul>}
+ @if(lines.Count==0){<p class="notice">@L["Keress itemet, és add a szetthez."]</p>}
+ else{<ol class="store-set-lines">@for(var i=0;i<lines.Count;i++){var index=i;var line=lines[i];<li><span>@(names.GetValueOrDefault(line.ItemId)??"ItemID "+line.ItemId)<small>@line.Slot</small></span><label>@L["Darabszám"]<input type="number" min="1" max="200" value="@line.Quantity" @onchange="e=>Quantity(index,e)"/></label><button type="button" disabled="@Busy" @onclick="()=>lines.RemoveAt(index)">@L["Eltávolítás"]</button></li>}</ol>}
+ @if(Preview is {} p&&System.Text.Json.JsonSerializer.Serialize(p.Definition)==System.Text.Json.JsonSerializer.Serialize(Draft())){<div class="notice" role="status"><strong>@(p.Price is {} amount?amount+" SHARD":L["Árazásra vár"])</strong>@foreach(var member in p.Members.Where(x=>x.Reason.Length>0)){<p>@(member.Product?.Name??"ItemID "+member.Line.ItemId): @L.Text(member.Reason)</p>}</div>}
+ <div class="actions"><button type="button" class="primary" disabled="@(Busy||lines.Count==0||string.IsNullOrWhiteSpace(name))" @onclick="()=>OnSave.InvokeAsync(Draft())">@L["Szett mentése"]</button><button type="button" disabled="@(Busy||lines.Count==0||string.IsNullOrWhiteSpace(name))" @onclick="()=>OnPreview.InvokeAsync(Draft())">@L["Ár és tételek ellenőrzése"]</button>@if(Definition.Revision>0){<button type="button" disabled="@Busy" @onclick="OnDelete">@L["Szett törlése"]</button>}</div>
+</section>
+@code{
+ [Parameter]public StoreSetDefinition Definition{get;set;}=null!;[Parameter]public StoreSetProduct? Preview{get;set;}[Parameter]public string RealmId{get;set;}="";[Parameter]public bool Busy{get;set;}[Parameter]public EventCallback<StoreSetDefinition> OnSave{get;set;}[Parameter]public EventCallback<StoreSetDefinition> OnPreview{get;set;}[Parameter]public EventCallback OnDelete{get;set;}
+ private StoreSetDefinition? loaded;private string name="",classKey="all",spec="",price="",search="",error="";private bool enabled,finding;private List<StoreSetLine> lines=[];private StoreReviewProduct[] matches=[];private Dictionary<int,string> names=[];private CancellationTokenSource? request;private bool disposed;
+ protected override void OnParametersSet(){if(!ReferenceEquals(loaded,Definition)){var same=loaded?.Id==Definition.Id;loaded=Definition;name=Definition.Name;classKey=Definition.ClassKey;spec=Definition.Spec;price=Definition.PriceOverride??"";enabled=Definition.Enabled;lines=(Definition.Lines??[]).ToList();search="";matches=[];request?.Cancel();if(!same)names=[];}if(Preview?.Definition.Id==Definition.Id)foreach(var m in Preview.Members)if(m.Product is {} p)names[p.ItemId]=p.Name;}
+ private StoreSetDefinition Draft()=>Definition with{Name=name,ClassKey=classKey,Spec=spec,PriceOverride=string.IsNullOrWhiteSpace(price)?null:price,Enabled=enabled,Lines=lines.ToArray()};
+ private void Add(StoreProduct p){lines.Add(new(p.ItemId));names[p.ItemId]=p.Name;search="";matches=[];}
+ private void Quantity(int i,ChangeEventArgs e){if(int.TryParse(e.Value?.ToString(),out var q))lines[i]=lines[i] with{Quantity=q};}
+ private async Task Find(ChangeEventArgs e)
+ {
+  search=e.Value?.ToString()??"";request?.Cancel();var current=new CancellationTokenSource();request=current;matches=[];error="";if(search.Trim().Length<2&&!int.TryParse(search,out _)){finding=false;request=null;current.Dispose();return;}finding=true;var target=RealmId;
+  try{await Task.Delay(250,current.Token);var result=await Store.GetStoreReviewAsync(Session.Actor!,new(target,Search:search,PageSize:10),current.Token);if(!current.IsCancellationRequested&&target==RealmId)matches=result.Rows;}
+  catch(OperationCanceledException)when(current.IsCancellationRequested){}catch(Exception ex)when(ex is DemoException or HttpRequestException or TaskCanceledException){if(!current.IsCancellationRequested)error="Az itemkeresés nem érhető el. Próbáld újra.";}
+  finally{if(ReferenceEquals(request,current)){finding=false;request=null;}current.Dispose();if(!disposed)StateHasChanged();}
+ }
+ public ValueTask DisposeAsync(){disposed=true;request?.Cancel();return ValueTask.CompletedTask;}
+}

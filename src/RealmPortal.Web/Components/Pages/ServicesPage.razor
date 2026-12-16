@@ -15,7 +15,7 @@ else
  @if(Unavailable is {} why){<p class="notice" role="status">@L.Text(why)</p>}
  <fieldset class="service-selection" disabled="@(Session.Busy||Unavailable is not null)">
  @if(kind=="ff"){<FastForwardForm @key="Session.RealmId+Session.CharacterId" Character="Session.Selected" AccountName="@(Session.Actor?.Name??"")" Automatic="true" Busy="Session.Busy" OnSubmit="SelectFastForward" OnChanged="ClearPrice"/>}
- else if(kind is "recipes" or "profession"){<ProfessionForm @key="kind+Session.RealmId+Session.CharacterId" Character="Session.Selected" RecipesOnly="@(kind=="recipes")" Automatic="true" Busy="Session.Busy" OnSubmit="SelectProfession" OnChanged="ClearPrice"/>}
+ else if(kind is "recipes" or "profession"){<ProfessionForm @key="kind+Session.RealmId+Session.CharacterId" Character="Session.Selected" Catalog="catalog.Professions" RecipesOnly="@(kind=="recipes")" Automatic="true" Busy="Session.Busy" OnSubmit="SelectProfession" OnChanged="ClearPrice"/>}
  else{<p class="note">@L[kind is "dm" or "pb"?"A hozzáférés a kiválasztott realmen a teljes WotLK accountra érvényes.":"A következő belépéskor a karakterválasztón fejezheted be a módosítást."]</p>}
  </fieldset>
  @if(BlockReason is {} reason){<p class="notice" role="status">@L.Text(reason)</p>}

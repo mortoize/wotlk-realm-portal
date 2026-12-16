@@ -1,0 +1,7 @@
+.store-item-preview{display:block;min-width:0}
+.store-item-anchor{display:flex;align-items:center;gap:10px;min-height:44px;text-decoration:none}
+.store-item-anchor img{flex:none;width:32px;height:32px}
+.store-item-anchor>span{min-width:0;overflow-wrap:anywhere}
+.store-item-anchor:hover>span{text-decoration:underline}
+.store-item-popover{position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;color:inherit;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;z-index:1000;text-align:left;font-size:14px;white-space:normal}
+.store-item-popover ::deep .item-tooltip{display:block;margin:0;padding:16px}

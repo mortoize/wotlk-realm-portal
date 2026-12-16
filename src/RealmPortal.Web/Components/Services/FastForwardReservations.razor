@@ -6,7 +6,7 @@
  @if(error){<p role="alert">@L["A FastForward-foglalások most nem tölthetők be. Próbáld újra."]</p>}
  else if(page is null){<p role="status">@L["Betöltés…"]</p>}
  else if(page.Jobs.Length==0){<p>@L["Nincs új karakterre kért FastForward ezen a realmen."]</p>}
- else{<ul class="reservation-list">@foreach(var job in page.Jobs){<li @key="job.JobId"><div><strong>@ClassName(job.ClassId) · @job.Spec</strong><p>@job.Level · @job.Gear@if(job.CharacterName.Length>0){<span> · @job.CharacterName</span>}</p></div><div><span class="tag">@L.Text(job.Status)</span><small>#@job.JobId · @job.CreatedAt.ToString("yyyy-MM-dd") UTC</small></div></li>}</ul>}
+ else{<ul class="reservation-list">@foreach(var job in page.Jobs){<li @key="job.JobId"><div><strong>@ClassName(job.ClassId) · @job.Spec</strong><p>@job.Level · @job.Gear@if(job.CharacterName.Length>0){<span> · @job.CharacterName</span>}</p></div><div><span class="tag">@L.Text(job.Status)</span><small>#@job.JobId · @(job.CreatedAt?.ToString("yyyy-MM-dd")??L["Ismeretlen dátum"]) UTC</small></div></li>}</ul>}
  @if(page is {HasMore:true}){<button @onclick="()=>Load(page.NextBefore)" disabled="@loading">@L["Régebbi foglalások"]</button>}
 </section>
 @code{

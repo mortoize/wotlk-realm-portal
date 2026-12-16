@@ -35,6 +35,8 @@ docker compose exec functions dotnet RealmPortal.Functions.dll --setup-token
 docker compose exec functions dotnet RealmPortal.Functions.dll --migrate-portal
 ```
 
+The current Store editor requires nine portal migrations (21 tables), matching `Map.dbc` as well as the existing Store DBC files, and a source refresh on upgrade from the initial catalog. Read [Store](STORE.md) before resuming an existing active offer. Sets/rules live in the portal database; no native image rebuild is needed.
+
 Those maintenance commands use that container's configuration and privileges. See [installation](INSTALLATION.md) for a separate migration identity; the normal portal SQL user need not have DDL rights. `--recover-admin ACCOUNT` is the documented local operator recovery command and resets that account's TOTP; use it only as described in [security setup](SECURITY-SETUP.md).
 
 Web healthcheck invokes its `/health` process-liveness endpoint. Functions healthcheck invokes `/api/v1/health`, also liveness. Web `/health/ready` additionally calls the backend status path. A healthy process is not proof of completed setup or an online realm. The example uses Compose `service_healthy` dependencies for process startup, then explicit readiness/setup checks.
@@ -63,3 +65,14 @@ docker build -f docker/Functions.Dockerfile --build-arg SOURCE_REVISION="$(git r
 `python scripts/publish-portal-images.py --tag v0.2.0-RC1` requires a clean checkout, builds only the two portal images, verifies the published config digests and writes `artifacts/portal.images.lock.json`. An existing immutable tag with different content is refused. `--latest` is a separate explicit choice; RC images do not become stable latest automatically. Publication and deployment are separate actions.
 
 Official references: [Docker multi-stage builds](https://docs.docker.com/build/building/multi-stage/), [build context/.dockerignore](https://docs.docker.com/build/building/context/), [Compose services](https://docs.docker.com/reference/compose-file/services/) and [Compose config validation](https://docs.docker.com/reference/cli/docker/compose/config/).
+
+
+## Profession API1 and source freshness (0.4.0-RC1 candidate)
+
+The existing two portal services support the deployed profession module without native code/image/schema changes. [Native contract, activation and limits](PROFESSION-EXECUTOR-CONTRACT.md). Player boost targets450/450, trainer/all and native specializations; recipes-all requires existing450/450. Online requests apply on next human login. Explicit admin profession policy opt-in is required; upgrades preserve prices and do not silently enable sales. Admin character operations are uncharged.
+
+Apply reviewed portal-only migrations `20261216085231_NativeProfessionServices` and `20261216090642_StoreSourceFreshness` after backing up the own database/keys. They add policy/receipt context, cancellation/worker lease and source-fingerprint fields; no native tables. Normal runtime keeps `PortalData:ApplyMigrations=false`. Existing own-DB CRUD and native world SELECT grants suffice (including `world.updates`); no profession fulfillment SQL writes.
+
+Two bounded workers live inside Functions: native receipt reconciliation (never redispatch) and Store source refresh. Store source fingerprints cover sorted world update names/hashes, Spell/ItemExtendedCost/AreaTable/Map DBC bytes and importer version. After a native data change, an existing indexed catalog becomes nonpurchasable while rebuilt; activation, rules, overrides and set definitions survive. Item and set dispatch recheck source freshness. Initial catalog creation still uses the admin refresh. Missing source access fails closed. Keep matching read-only DBC media mounted; never mount the Docker socket.
+
+Upgrade only the Web and Functions images on the existing stack/network; no third service, Service Bus or worldserver restart is required. Keep database/key volumes and native image locks. Unknown receipts retain holds; no_changes releases without debit; only committed completion debits. Dummy mode remains synthetic.

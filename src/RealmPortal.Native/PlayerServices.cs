@@ -4,19 +4,41 @@ using RealmPortal.Native.Persistence;
 namespace RealmPortal.Native;
 
 public sealed record ServicePreview(QuoteInfo Quote,string Context,int SettingsRevision,string TargetKey);
-public sealed record ServiceOutcome(string Status,string Message,string? OperationId=null);
+public sealed record ServiceOutcome(string Status,string Message,string? OperationId=null,bool? CanCancel=null);
 public interface IPlayerServiceGateway
 {
     Task<ServicePreview> PreviewAsync(PortalActor actor,QuoteRequest request,CancellationToken token);
     Task<ServiceOutcome> DispatchAsync(PortalActor actor,PortalServiceOrderRow order,QuoteInfo quote,string context,CancellationToken token);
     Task<ServiceOutcome> InspectAsync(PortalActor actor,PortalServiceOrderRow order,QuoteInfo quote,string context,bool cancel,CancellationToken token);
+    Task<ServiceOutcome?> ReconcileAsync(PortalServiceOrderRow order,QuoteInfo quote,string context,CancellationToken token)=>Task.FromResult<ServiceOutcome?>(null);
 }
 
 /// <summary>No game mutation is retried merely because the HTTP response was lost.</summary>
 public sealed class PlayerServices(MySqlServiceOrders repository,IPlayerServiceGateway gateway,TimeProvider time)
 {
-    public static readonly string[] Supported=["rename","customize","race","faction","ff","dm","pb"];
-    public static string Name(string kind)=>kind switch{"rename"=>"Névváltoztatás","customize"=>"Kinézet megváltoztatása","race"=>"Race Change","faction"=>"Faction Change","ff"=>"Karakter LVLUP · FastForward","dm"=>"Dungeon Master hozzáférés","pb"=>"Playerbots hozzáférés",_=>kind};
+    private string? reconcileCursor;
+    public async Task ReconcileAsync(CancellationToken token)
+    {
+        var rows=await repository.PendingAsync(reconcileCursor,time.GetUtcNow().UtcTicks,token);
+        if(rows.Length==0){reconcileCursor=null;return;}
+        foreach(var row in rows)
+        {
+            token.ThrowIfCancellationRequested();reconcileCursor=row.Id;
+            var lease=await repository.ClaimAsync(row.Id,time.GetUtcNow().UtcTicks,token);if(lease is null)continue;
+            try
+            {
+                var stored=await repository.StoredQuoteAsync(row,token);
+                using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);timeout.CancelAfter(TimeSpan.FromSeconds(8));
+                var outcome=await gateway.ReconcileAsync(row,MySqlServiceOrders.Quote(stored),stored.Context,timeout.Token);
+                if(outcome is not null)await repository.UpdateAsync(row.Id,outcome,"Portal reconciler","",time.GetUtcNow().UtcTicks,token);
+            }
+            catch(Exception e)when(e is HttpRequestException or OperationCanceledException or DemoException or System.Text.Json.JsonException or InvalidDataException or MySqlConnector.MySqlException)
+            {token.ThrowIfCancellationRequested();/* Unknown is not unused; retain the durable hold and retry reads later. */}
+            finally{await repository.ReleaseAsync(row.Id,lease,CancellationToken.None);}
+        }
+    }
+    public static readonly string[] Supported=["rename","customize","race","faction","ff","dm","pb","store","store-set","profession","recipes"];
+    public static string Name(string kind)=>kind switch{"rename"=>"Névváltoztatás","customize"=>"Kinézet megváltoztatása","race"=>"Race Change","faction"=>"Faction Change","ff"=>"Karakter LVLUP · FastForward","dm"=>"Dungeon Master hozzáférés","pb"=>"Playerbots hozzáférés","profession"=>"Profession boost","recipes"=>"Hiányzó recipe csomag",_=>kind};
     public Task<OrderInfo[]> ListAsync(PortalActor actor,string[]? adminRealms,CancellationToken token)=>repository.ListAsync(actor,adminRealms,token);
     public Task<bool> ActiveCharacterAsync(string realm,string character,CancellationToken token)=>repository.ActiveCharacterAsync(realm,character,token);
     public async Task<QuoteInfo> QuoteAsync(PortalActor actor,QuoteRequest request,CancellationToken token)
@@ -42,7 +64,7 @@ public sealed class PlayerServices(MySqlServiceOrders repository,IPlayerServiceG
             if(!await repository.BeginDispatchAsync(reserved.Order.Id,time.GetUtcNow().UtcTicks,token))return (await repository.FindAsync(reserved.Order.Id,token)).Message;
             ServiceOutcome outcome;
             try{outcome=await gateway.DispatchAsync(actor,reserved.Order,quote,stored.Context,token);}
-            catch(Exception e)when(e is HttpRequestException or OperationCanceledException or DemoException or System.Text.Json.JsonException or InvalidDataException)
+            catch(Exception e)when(e is HttpRequestException or OperationCanceledException or DemoException or System.Text.Json.JsonException or InvalidDataException or MySqlConnector.MySqlException)
             {outcome=new("unknown","A művelet eredménye ellenőrzést igényel. A SHARD-foglalás megmaradt.");}
             return (await repository.UpdateAsync(reserved.Order.Id,outcome,actor.Name,"",time.GetUtcNow().UtcTicks,CancellationToken.None)).Message;
         }
@@ -58,7 +80,7 @@ public sealed class PlayerServices(MySqlServiceOrders repository,IPlayerServiceG
         {
             var stored=await repository.GetQuoteAsync(actor,order.QuoteId,token);
             try{next=await gateway.InspectAsync(actor,order,MySqlServiceOrders.Quote(stored),stored.Context,command.Operation==DemoOperation.CancelServiceOrder,token);}
-            catch(Exception e)when(e is HttpRequestException or OperationCanceledException or DemoException or System.Text.Json.JsonException or InvalidDataException)
+            catch(Exception e)when(e is HttpRequestException or OperationCanceledException or DemoException or System.Text.Json.JsonException or InvalidDataException or MySqlConnector.MySqlException)
             {next=new("unknown","Az állapot most nem ellenőrizhető. A SHARD-foglalás megmaradt.");}
         }
         return (await repository.UpdateAsync(order.Id,next,actor.Name,"",time.GetUtcNow().UtcTicks,CancellationToken.None)).Message;
