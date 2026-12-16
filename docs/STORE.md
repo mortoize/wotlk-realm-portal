@@ -1,6 +1,6 @@
 # Native Store
 
-This feature branch adds real realm-specific Store browsing and single-item or complete-set SHARD purchases. It is an acceptance candidate, not an accepted live-game release. `/store` is the player entry; `/admin/store` is restricted to the current GM's authorized realms. Dummy mode retains the synthetic preview. Trade and profession/recipe execution remain separate work.
+This feature branch adds real realm-specific Store browsing and single-item or complete-set SHARD purchases. It is an acceptance candidate, not an accepted live-game release. `/store` is the player entry; `/admin/store` is restricted to the current GM's authorized realms. Dummy mode retains the synthetic preview. Trade execution remains separate work; [profession API1](PROFESSION-EXECUTOR-CONTRACT.md) is integrated independently of item commerce.
 
 ## Enable a realm catalog
 
@@ -102,3 +102,8 @@ This writes only the portal catalog, preserves existing item overrides/evidence 
 ## Browser resource budget
 
 Item icons use a separate ~7 KB decoder bundle, not the 3D viewer. Item/DisplayInfo lookup maps build once; decoded BLPs and canvases are released after PNG conversion. Only visible/near-visible images load, with at most four concurrent jobs and 128 cached icon URLs; evictions revoke object URLs. Removed components unregister their observer. No character/item 3D model or WebGL context is created by a Store list. Data remains server-paged to at most50 rows and detail tooltips load only on demand. Character state polling remains five seconds; it does not preload tooltip/item media.
+
+
+## Source freshness
+
+Upgrade through portal migration `20261216090642_StoreSourceFreshness` after a backup. Existing indexed catalogs receive an update/DBC/importer fingerprint and are rebuilt by the existing Functions worker when it changes. A stale catalog cannot be purchased; its activation/rules/overrides/sets remain intact. Initial creation still uses admin refresh. Item and set dispatch recheck the live source. Native readers with table-specific grants also need `SELECT` on each configured world database's `updates` table; grant no native DML for this feature. See [operations](OPERATIONS.md).

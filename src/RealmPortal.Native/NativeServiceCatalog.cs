@@ -28,7 +28,10 @@ public sealed partial class NativeBackend:IPortalPlayerServices
    catch(Exception e)when(e is HttpRequestException or InvalidDataException or JsonException or DemoException or OperationCanceledException or KeyNotFoundException or InvalidOperationException)
    {token.ThrowIfCancellationRequested();result.Add(service with{Available=false,Reason="A hozzáférés állapota most nem ellenőrizhető. Próbáld újra."});}
   }
-  return new(realm,result.ToArray());
+  var professions=await PublicProfessionCatalog(scope.Realm,scope.Settings,token);
+  for(var i=0;i<result.Count;i++)if(result[i].Kind is "profession" or "recipes"&&!professions.Ready)result[i]=result[i] with{Available=false,Reason=professions.Reason};
+  for(var i=0;i<result.Count;i++)if(result[i].Kind=="recipes"&&!professions.RecipeModes.Contains("all"))result[i]=result[i] with{Available=false,Reason="A teljes recipe csomag jelenleg nem rendelhető."};
+  return new(realm,result.ToArray(),professions);
  }
  public async Task<FastForwardReservationPage> GetFastForwardReservationsAsync(PortalActor actor,string realm,string? before=null,CancellationToken token=default)
  {
@@ -45,7 +48,7 @@ public static class PlayerCatalogReplies
  public static string? Cursor(string? value)
  {
   if(string.IsNullOrEmpty(value))return null;
-  if(!ulong.TryParse(value,NumberStyles.None,CultureInfo.InvariantCulture,out var id)||id==0)throw new DemoException("Érvénytelen lapozási azonosító.");
+  if(!uint.TryParse(value,NumberStyles.None,CultureInfo.InvariantCulture,out var id)||id==0)throw new DemoException("Érvénytelen lapozási azonosító.");
   return id.ToString(CultureInfo.InvariantCulture);
  }
  public static (bool Owned,bool Available) Access(JsonElement root,string realm,string account)
@@ -66,7 +69,13 @@ public static class PlayerCatalogReplies
    if(Text(row,"accountId")!=account||Text(row,"origin")!="reservation"||!ulong.TryParse(Text(row,"jobId"),out var id)||id==0||id>=previous)throw new InvalidDataException("Reservation scope/order mismatch.");
    previous=id;var classId=row.GetProperty("class").GetInt32();var level=row.GetProperty("level").GetInt32();
    if(classId is <1 or >11||classId==10||level is not (60 or 70 or 80))throw new InvalidDataException("Invalid reservation profile.");
-   rows.Add(new(id.ToString(CultureInfo.InvariantCulture),Text(row,"status"),classId,level,Text(row,"gear"),Text(row,"spec"),Text(row,"characterName"),DateTimeOffset.FromUnixTimeSeconds(row.GetProperty("createdAt").GetInt64())));
+   var date=row.GetProperty("createdAt");DateTimeOffset? created=null;
+   if(date.ValueKind!=JsonValueKind.Null)
+   {
+    if(date.ValueKind!=JsonValueKind.String||!DateTimeOffset.TryParseExact(date.GetString(),"yyyy-MM-dd'T'HH:mm:ss'Z'",CultureInfo.InvariantCulture,DateTimeStyles.AssumeUniversal|DateTimeStyles.AdjustToUniversal,out var stamp))throw new InvalidDataException("Invalid native UTC timestamp.");
+    created=stamp;
+   }
+   rows.Add(new(id.ToString(CultureInfo.InvariantCulture),Text(row,"status"),classId,level,Text(row,"gear"),Text(row,"spec"),Text(row,"characterName"),created));
   }
   var more=Yes(root,"hasMore");var next=more?Cursor(Text(root,"nextBefore")):null;
   if(more&&(rows.Count==0||next!=rows[^1].JobId))throw new InvalidDataException("Invalid reservation cursor.");

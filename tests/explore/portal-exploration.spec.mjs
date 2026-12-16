@@ -32,7 +32,7 @@ test('ExploreAdminMenuHistoryFormsAndPublicGameTerminology',async({page},info)=>
   await expect(page.locator('.error-boundary')).toHaveCount(0);
   const actions={services:'Katalógus mentése',pricing:'Árak mentése',commerce:'Piaci szabály mentése',rewards:'Napi szabály mentése',accounts:'Megjegyzés mentése'};
   if(actions[section])await expect(page.getByRole('button',{name:t(actions[section]),exact:true})).toBeVisible();
-  if(section==='commerce')await expect(page.getByRole('combobox',{name:t('Cél profession skill'),exact:true})).toBeVisible();
+  if(section==='commerce')await expect(page.getByRole('button',{name:t('Profession és recipe szabályok mentése'),exact:true})).toBeVisible();
   expect(await page.evaluate(()=>window.__portalExplorationCircuit)).toBe(marker);
  }
  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){

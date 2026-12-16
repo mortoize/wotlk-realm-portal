@@ -21,6 +21,7 @@ public partial class StoreItemLink
     private DotNetObjectReference<StoreItemLink>? reference;
 
     private void KeepOpen() => close?.Cancel();
+    private Task HandleKey(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs args) => args.Key == "Escape" ? Dismiss() : Task.CompletedTask;
     protected override void OnParametersSet()
     {
         if (loadedKey.Length > 0 && loadedKey != Key) { open = false; item = null; loadedKey = ""; }

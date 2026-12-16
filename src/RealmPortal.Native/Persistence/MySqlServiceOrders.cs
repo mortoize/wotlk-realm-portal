@@ -14,9 +14,9 @@ public sealed class MySqlServiceOrders(PortalDataOptions options)
     private static readonly JsonSerializerOptions Json=new(JsonSerializerDefaults.Web);
     private PortalDbContext Context()=>new(new DbContextOptionsBuilder<PortalDbContext>().UseMySql(options.ConnectionString,new MySqlServerVersion(Version.Parse(options.ServerVersion))).Options);
     public static string ActorKey(PortalActor actor)=>PortalPayments.ActorKey(actor);
-    public static bool Terminal(string status)=>status is "completed" or "failed" or "cancelled" or "expired";
+    public static bool Terminal(string status)=>status is "completed" or "failed" or "cancelled" or "expired" or "no_changes";
     public static QuoteInfo Quote(PortalServiceQuoteRow row)=>JsonSerializer.Deserialize<QuoteInfo>(row.QuoteJson,Json)??throw new InvalidDataException("Invalid service quote.");
-    public static OrderInfo Projection(PortalServiceOrderRow row)=>new(row.Id,row.DisplayName??PlayerServices.Name(row.Kind),row.Target,row.RealmId,row.Price,row.Status,row.QuoteId,new(row.CreatedTicks,TimeSpan.Zero),row.Message);
+    public static OrderInfo Projection(PortalServiceOrderRow row)=>new(row.Id,row.DisplayName??PlayerServices.Name(row.Kind),row.Target,row.RealmId,row.Price,row.Status,row.QuoteId,new(row.CreatedTicks,TimeSpan.Zero),row.Message,row.CanCancel??(row.Status=="held"?true:null));
     public async Task SaveQuoteAsync(PortalActor actor,QuoteInfo quote,string context,int revision,CancellationToken token)
     {
         await using var db=Context();
@@ -43,6 +43,35 @@ public sealed class MySqlServiceOrders(PortalDataOptions options)
     }
     public async Task<bool> ActiveCharacterAsync(string realm,string character,CancellationToken token)
     {await using var db=Context();var key="character:"+realm+":"+character;return await db.ServiceOrders.AnyAsync(x=>x.ActiveTargetKey==key,token);}
+    public async Task<PortalServiceOrderRow[]> PendingAsync(string? after,long now,CancellationToken token)
+    {
+        await using var db=Context();var before=now-TimeSpan.FromSeconds(30).Ticks;
+        return await db.ServiceOrders.AsNoTracking().Where(x=>x.ActiveTargetKey!=null&&x.Status!="held"&&x.CreatedTicks<before&&x.ReconcileUntilTicks<=now&&
+            (x.Kind=="profession"||x.Kind=="recipes"||x.Kind=="ff"||x.Kind=="dm"||x.Kind=="pb")&&(after==null||string.Compare(x.Id,after)>0))
+            .OrderBy(x=>x.Id).Take(5).ToArrayAsync(token);
+    }
+    public async Task<string?> ClaimAsync(string id,long now,CancellationToken token)
+    {
+        await using var db=Context();var lease=Guid.NewGuid().ToString("N");var until=now+TimeSpan.FromMinutes(2).Ticks;
+        var count=await db.ServiceOrders.Where(x=>x.Id==id&&x.ActiveTargetKey!=null&&x.ReconcileUntilTicks<=now)
+            .ExecuteUpdateAsync(set=>set.SetProperty(x=>x.ReconcileLease,lease).SetProperty(x=>x.ReconcileUntilTicks,until),token);
+        return count==1?lease:null;
+    }
+    public async Task ReleaseAsync(string id,string lease,CancellationToken token)
+    {await using var db=Context();await db.ServiceOrders.Where(x=>x.Id==id&&x.ReconcileLease==lease).ExecuteUpdateAsync(set=>set.SetProperty(x=>x.ReconcileLease,(string?)null).SetProperty(x=>x.ReconcileUntilTicks,0L),token);}
+    public async Task<PortalServiceQuoteRow> StoredQuoteAsync(PortalServiceOrderRow order,CancellationToken token)
+    {
+        await using var db=Context();var row=await db.ServiceQuotes.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==order.QuoteId&&x.ActorKey==order.ActorKey,token)??throw new InvalidDataException("Missing stored order quote.");
+        var q=Quote(row);if(q.Kind!=order.Kind||q.RealmId!=order.RealmId||q.CharacterId!=order.CharacterId)throw new InvalidDataException("Stored order scope mismatch.");
+        return row;
+    }
+    public async Task<NativeReceipt[]> PendingAdminProfessionsAsync(string? after,CancellationToken token)
+    {
+        await using var db=Context();
+        return(await db.Receipts.AsNoTracking().Where(x=>x.Action=="AdminProfession"&&x.ContextJson!=null&&x.Status!="completed"&&x.Status!="failed"&&x.Status!="cancelled"&&x.Status!="no_changes"&&(after==null||string.Compare(x.Id,after)>0))
+            .OrderBy(x=>x.Id).Take(5).ToArrayAsync(token))
+            .Select(x=>new NativeReceipt(x.ActorId,x.RequestId,x.Hash,x.RealmId,x.CharacterId,x.Action,x.Reason,x.Status,x.Message,new(x.AtTicks,TimeSpan.Zero),x.NativeJobId,x.ContextJson)).ToArray();
+    }
     private static async Task<PortalConfigurationRow> LockRoot(PortalDbContext db,CancellationToken token)=>
         (await db.Configurations.FromSqlRaw("SELECT * FROM portal_configuration WHERE Id=1 FOR UPDATE").ToListAsync(token)).Single();
     public async Task<(PortalServiceOrderRow Order,bool New)> ReserveAsync(PortalActor actor,CommandRequest request,PortalServiceQuoteRow quote,string targetKey,long now,CancellationToken token)
@@ -79,6 +108,7 @@ public sealed class MySqlServiceOrders(PortalDataOptions options)
         await using var db=Context();await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted,token);var root=await LockRoot(db,token);
         var row=await db.ServiceOrders.SingleAsync(x=>x.Id==id,token);
         if(Terminal(row.Status))return row;
+        if(!manual&&row.Status==outcome.Status&&row.Message==outcome.Message&&(outcome.OperationId is null||outcome.OperationId==row.NativeOperationId)&&outcome.CanCancel==row.CanCancel)return row;
         if(manual&&row.Status is not ("unknown" or "dispatching"))throw new DemoException("Csak bizonytalan rendelés zárható le kézzel.",409);
         if(manual&&row.UpdatedTicks>now-TimeSpan.FromMinutes(3).Ticks)throw new DemoException("A kérés még folyamatban lehet. A kézi egyeztetéssel várj legalább három percet az utolsó állapotváltozás után.",409);
         // A reserve cancellation cannot race with a dispatcher that already won the state transition.
@@ -91,7 +121,7 @@ public sealed class MySqlServiceOrders(PortalDataOptions options)
             wallet.Total=(total-amount).ToString(CultureInfo.InvariantCulture);
             db.Ledger.Add(new(){Id=row.Id+":debit",PaymentId=row.Id,ActorKey=row.ActorKey,Label=PlayerServices.Name(row.Kind),Amount=(-amount).ToString(CultureInfo.InvariantCulture),AtTicks=now});
         }
-        row.Status=outcome.Status;row.Message=outcome.Message;row.NativeOperationId=outcome.OperationId??row.NativeOperationId;row.UpdatedTicks=now;
+        row.Status=outcome.Status;row.Message=outcome.Message;row.NativeOperationId=outcome.OperationId??row.NativeOperationId;row.UpdatedTicks=now;row.CanCancel=outcome.CanCancel;
         if(Terminal(row.Status))row.ActiveTargetKey=null;
         await Audit(db,row,operatorName,reason,now,token);root.Version++;await db.SaveChangesAsync(token);await tx.CommitAsync(token);return row;
     }

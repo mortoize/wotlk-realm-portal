@@ -118,8 +118,8 @@ test('catalog eligibility, native ownership, FF and profession constraints', asy
   expect((await quote(request,{kind:'trade',productId:'T04'})).ok()).toBe(true);
   expect((await quote(request,{productId:'D01',characterId:'f1'})).status()).toBe(403);
   expect((await quote(request,{kind:'ff',characterId:null,fastForward:{mode:'prepare',classKey:'druid',level:60,gear:'heroic',spec:'Feral Bear'}})).status()).toBe(400);
-  expect((await quote(request,{kind:'profession',profession:{key:'blacksmith',rank:450}})).status()).toBe(400);
-  expect((await quote(request,{kind:'recipes',characterId:'m1',profession:{key:'enchanting',rank:450}})).status()).toBe(400);
+  expect((await quote(request,{kind:'profession',profession:{key:'blacksmith',rank:450}})).status()).toBe(409);
+  expect((await quote(request,{kind:'recipes',characterId:'m1',profession:{key:'enchanting',rank:450}})).status()).toBe(409);
 });
 
 test('daily reward once, free recovery, unknown hold and admin reconciliation', async ({ request }) => {
@@ -171,17 +171,17 @@ test('recipe fulfillment charges once, and concurrent packages cannot reserve tw
   const fields={kind:'recipes',profession:{key:'alchemy',rank:450}};
   const first=await (await quote(request,fields)).json();
   const second=await (await quote(request,fields)).json();
-  expect(first.price).toBe('3');
+  expect(first.price).toBe('24');
   const reserved=await (await cmd(request,'ConfirmQuote',{quoteId:first.id})).json();
   expect((await cmd(request,'ConfirmQuote',{quoteId:second.id})).status()).toBe(409);
   const order=reserved.snapshot.orders[0];
   for(let i=0;i<2;i++){
     const result=await (await cmd(request,'ResolveOrder',{quoteId:order.id,value:'success'})).json();
-    expect(result.snapshot.wallet).toEqual({total:'21',held:'0',available:'21'});
-    expect(result.snapshot.characters.find(c=>c.id==='p1').professions.find(p=>p.key==='alchemy')).toEqual({key:'alchemy',name:'Alchemy',rank:450,knownRecipes:5,secondary:false,maxRank:450,recipes:null});
+    expect(result.snapshot.wallet).toEqual({total:'0',held:'0',available:'0'});
+    expect(result.snapshot.characters.find(c=>c.id==='p1').professions.find(p=>p.key==='alchemy')).toEqual({key:'alchemy',name:'Alchemy',rank:450,knownRecipes:26,secondary:false,maxRank:450,recipes:null});
     expect(result.snapshot.ledger.filter(l=>l.reference===order.id)).toHaveLength(1);
   }
-  expect((await quote(request,fields)).status()).toBe(400);
+  expect((await quote(request,fields)).status()).toBe(409);
 });
 
 test('public Armory pages, filters and ranks globally without private fields',async({request})=>{

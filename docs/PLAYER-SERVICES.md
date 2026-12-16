@@ -10,7 +10,7 @@ A portálfiók a WotLK account. A Web kizárólag Functions HTTP-hívásokat vé
 | Dungeon Master / Playerbots hozzáférés | Realmhez kötött accountjog, a meglévő `access` parancsok tartós műveleti nyugtájával. Aktív modul szükséges; meglévő hozzáférés, GM bypass vagy explicit helyi tiltás mellett nem indítunk vásárlást. A változatlan grant nem számlázható. |
 | Saját Unstuck | Meglévő ingyenes folyamat, homebind/nagyváros és szükség esetén revive. Függő fizetős karakterművelettel nem ütközhet. |
 
-A recipe- és profession-csomag látható, de még nem rendelhető: a telepített modulokban nincs hozzá a portál számára megfelelő, tartós, biztonságosan ellenőrizhető végrehajtó. Store, Trade, account-összevonás és karaktertranszfer nem része ennek a bekötési körnek. A core-t és modulokat ez a csomag nem módosítja.
+A profession és recipe csomag az API1 natív modulhoz kapcsolódik, külön admin opt-innel. Fix450/450, trainer/all és specialization választható; online is kérhető, a következő normál játékosbelépéskor teljesül. A recipe csomag meglévő450/450 professionhöz ad hiányzó kompatibilis recepteket. [Pontos parancs- és bizonyítási szerződés](PROFESSION-EXECUTOR-CONTRACT.md). Trade, account-összevonás és karaktertranszfer továbbra nincs bekötve; natív kód nem változik.
 
 ## Árazás, ajánlat és pénztárca
 
@@ -18,7 +18,7 @@ A recipe- és profession-csomag látható, de még nem rendelhető: a telepítet
 - Az ajánlat öt percig él, saját accounthoz, karakterállapothoz, csomaghoz és beállításrevízióhoz kötött. Száz egyidejű, még érvényes ajánlat felett új ajánlat csak lejárat után kérhető. A régi, rendeléshez nem használt ajánlatok takaríthatók; a rendelésekhez tartozók megmaradnak.
 - Az ajánlat egyszer használható. Ugyanaz a request ID és tartalom az eredeti rendelést adja vissza; eltérő tartalom 409. A felület szolgáltatás-, realm- vagy karakterváltás után eldobja a korábbi kérés későn érkező ajánlatát is.
 - A SHARD egész számot ábrázoló decimális string, a számítás `BigInteger`. Foglaláskor a teljes egyenleg nem változik. A foglalás nem költhető el újra, és egy célkarakteren egyszerre egy portálrendelés lehet aktív.
-- A fizetés jóváírása és a szolgáltatás levonása ugyanazt a pénztárcasort zárolja. `completed` állapot, negatív ledger és a foglalás feloldása egyetlen saját MySQL-tranzakcióban történik. Igazolt `failed/cancelled/expired` esetén levonás nélkül szabadul fel a foglalás.
+- A fizetés jóváírása és a szolgáltatás levonása ugyanazt a pénztárcasort zárolja. `completed` állapot, negatív ledger és a foglalás feloldása egyetlen saját MySQL-tranzakcióban történik. Csak műveletspecifikus, igazolt fel nem használási nyugta oldhatja fel a foglalást; FF failed/expired önmagában nem ilyen bizonyíték. Profession no_changes esetén nincs levonás.
 - SOAP-timeout, hiányzó/eltérő nyugta vagy folyamatmegszakadás nem siker és nem biztos hiba: a foglalás megmarad, vak újraküldés nélkül. A natív FF-foglalás visszavonása is natív nyugtát igényel; nem keverjük a még el nem indított helyi SHARD-foglalással.
 
 ## Állapot és egyeztetés
@@ -42,6 +42,6 @@ A játékos kiválasztja a szolgáltatást és a szükséges konfigurációt. A 
 
 A GET /api/v1/services?realm=... külön, hitelesített, realmenkénti katalógus. Az elérhető account-hozzáférést a saját core dm/playerbots access status parancsával ellenőrzi. Az ownAccess, GM-bypass vagy local grant miatt már érvényes DM/PB nem jelenik meg. Más account vagy realm válasza érvénytelen; hiba esetén nem kínálunk ellenőrizetlen vásárlást. A megrendelés továbbra újra ellenőrzi a jogosultságot.
 
-A GET /api/v1/services/reservations?realm=...&before=... a bejelentkezett WotLK account saját ff list --kind reservation --state all eredményét vetíti ki, tízes lapokkal. A parancs accountját a szerver oldali session adja; a böngésző nem adhat meg másik accountot. Csak a megjelenítéshez szükséges profil, állapot, karakter és időpont jut el a Webhez; natív request ID, hibaadat és accountazonosító nem. Ez a lista a portálon kívül készített FF-foglalásokat is tartalmazhatja, és nem azonos a SHARD-rendelésekkel.
+A GET /api/v1/services/reservations?realm=...&before=... a bejelentkezett WotLK account saját ff list --kind reservation --state all eredményét vetíti ki, tízes lapokkal (a natív maximum50). A parancs accountját a szerver oldali session adja; a böngésző nem adhat meg másik accountot. Csak a megjelenítéshez szükséges profil, állapot, karakter és időpont jut el a Webhez; natív request ID, hibaadat és accountazonosító nem. Ez a lista a portálon kívül készített FF-foglalásokat is tartalmazhatja, és nem azonos a SHARD-rendelésekkel.
 
-A teljes natív recipe/profession végrehajtást a felhasználó külön chatben kéri elkészíteni, később kötjük be. A függőség és a javasolt parancsszerződés: [PROFESSION-EXECUTOR-CONTRACT.md](PROFESSION-EXECUTOR-CONTRACT.md).
+A háttéregyeztetés a meglévő Functions hostban fut, nem új konténerben. Tartós rendelési lease, egyszeri ledger és natív nyugta alapján helyreáll restart után is; műveletet nem küld újra.

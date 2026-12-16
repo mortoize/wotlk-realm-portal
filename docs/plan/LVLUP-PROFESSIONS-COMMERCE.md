@@ -29,30 +29,9 @@ Az elfogadott Prepare-foglalás tartós; az ajánlat lejárata nem azonos a nat�
 
 Forrás: [FastForward PREPARATION](https://github.com/mortoize/mod-fastforward/blob/1239791c0d7a55322200c3d9a40d3a577dcaef9b/docs/PREPARATION.md), [spec-mátrix](https://github.com/mortoize/mod-fastforward/blob/1239791c0d7a55322200c3d9a40d3a577dcaef9b/src/FFPreparationPolicy.h).
 
-## Két külön szakmatermék
+## Profession / recipes: implemented native boundary
 
-| Termék | Elvárt hatás | Előfeltétel |
-| --- | --- | --- |
-| Minden hiányzó recept | Az adott katalógusban szereplő, karakter által még nem ismert receptek megtanulása | Ismert szakma és a kiválasztott csomaghoz szükséges rank; szakmaszintet nem emel |
-| Szakmahúzás minden recepttel | A kiválasztott szakma célszintje, a szükséges szakmarangok és az összes hiányzó kompatibilis recept | Szabad főszakmahely vagy ugyanaz a meglévő szakma; natív karakter- és szakmaelőképzettség |
-
-A ranklépcsők tervezett kínálata 75/150/225/300/375/450; az egyes szakmák és karakterek ténylegesen érvényes kombinációit a szerver katalógusa adja. A receptcsomag nem teljesíthet csendben részlegesen, ha a kért teljes csomag rankja hiányzik: ezt előre jelzi, és a szakmahúzásra irányít. Meglévő szakma nem törlődik automatikusan egy harmadik főszakma kedvéért. Másodlagos szakmák külön csoport. Recept nélküli gyűjtőszakmánál nem árulunk fiktív receptcsomagot; a szakmahúzás rankot és a hozzá tartozó natív képességeket adhat.
-
-**Minden recept** alapjavaslatként a teljes kompatibilis realm-katalógust jelenti, beleértve a tréner-, drop-, vendor/reputációs és kutatás/discovery eredetűeket. A vásárlás kiváltja a recept beszerzési útját; ettől nem keletkezik automatikusan reputáció, questjutalom vagy más szakma. Másik faj/frakció/kaszt vagy kölcsönösen kizáró szakma-specializáció tartalma külön, indokkal látszik. Szakmaág-választás vagy annak feloldása explicit adminpolicy; a „minden” nem rejthet el csendben kivételeket. Anyagok és eszközök külön csomagopciók.
-
-### Előnézet és árazás
-
-A csomag pontosan tartalmazza: ProfessionId, jelenlegi és cél skill/rank, szakmahelyek, választott ág, CatalogVersion/PolicyVersion, ismert SpellID-k, új SpellID-k és kizárások indokkal. A receptorigint nem a spell neve helyettesíti. A saját tanult spellek aktív/disabled állapotát és a rankláncokat a natív ismertségi szabály szerint kell értelmezni.
-
-Minta árszabály: hiányzó új receptek egységára + szakmahúzásnál rankemelési rész. Az admin fix csomagárat is megadhat; a két módot egyértelműen meg kell nevezni. Már ismert recept nem új tétel. Üres hiánylista és változatlan rank esetén nincs fizetendő rendelés. A jelenlegi UI számosságai és árai szemléltetők, nem valós WotLK-receptösszesítések.
-
-Ha a karakter a befagyasztás után új receptet tanul vagy szakmát cserél, a teljesítés újraellenőrzi a tartalmat. Első mutáció előtt új ajánlat vagy lefelé korrigált, elfogadott ár szükséges; hiányzó előny nem számlázható másodszor. Már megkezdett hatás után az eredeti műveletet egyeztetjük. Azonos karakter/szakma átfedő függő csomagjai sorba rendezettek vagy ütközésként elutasítottak.
-
-### Natív végrehajtási követelmény
-
-A katalógus a SkillLine/SkillLineAbility és spell-adatok, trainer/recipe-item/discovery források és realm-szabályok alapján épül. A karakter ismert szakmája és spelljei SQL-projekcióból olvashatók; a tanulás műveletspecifikus, tartós, idempotens adaptert igényel. Skill/rang, receptek, műveleti nyugta és szükséges natív mentés konzisztens commitot alkot. Online cache, login/mentési verseny és achievement/mellékhatás kezelése a natív adapter követelménye.
-
-A core `learn all recipes` nem használható változtatás nélkül: Console::No, kiválasztott játékost vár, és mellékhatásként a skillt is maximumra állítja. Ezért a recept-only és a szakmahúzás két külön végrehajtás. A FastForward geartervezéshez felismert crafting-források sem jelentenek kész professionvásárlási API-t. Itt natív módosítás nem készül.
+The earlier intermediate-rank proposal is superseded by the deployed API1 module: fixed450/450, trainer/all for boost, recipes-all for existing450/450, native specialization and compatibility checks. No discovery switch, material package or automatic profession removal. Existing base + newly planned recipe unit prices apply; empty plans cannot be sold. Online requests queue for next human login. See [the implemented contract](../PROFESSION-EXECUTOR-CONTRACT.md).
 
 ## Store és Trade a játékosnavigációban
 
@@ -88,9 +67,9 @@ Az FF Prepare account+kaszt foglalás nem mozdul automatikusan: aktív foglalás
 
 Több karakteres összevonás először teljes kapacitás- és konfliktusellenőrzést készít. A végrehajtás karakterenkénti tartós fázissal, tulajdonosi verzióval és cache-frissítéssel naplózott. Félbeszakadás után nem mozgatja újra a már átadott karaktert. A forrásaccount nem törlődik automatikusan. A core egyszerű `character changeaccount` parancsa fontos alap, de önmagában nem teljes többoldali összevonási/trade-protokoll.
 
-A saját core vizsgált `627ae8595ca9d72ba6113e699161c976e2e506af` verziójában ez `Console::Yes`, így a SOAP parancsút alapja lehet; célaccountot és konkrét karaktert kell átadni. A parancs fix 10 karakteres célkorlátot vizsgál, a cél karakteradatbázis account szerinti sorszámával; ez a lekérdezés nem szűr `deleteDate` szerint. Online karaktert kiléptethet, majd a `characters.account` mezőt és a CharacterCache tulajdonosát módosítja. A sikerüzenet az írás előtt jelenhet meg, és egyes elutasítások is `true` visszatérést adnak. A SOAP/HTTP siker vagy önmagában a szöveges válasz ezért nem teljesítési nyugta: zárolt offline végrehajtás, a tényleges tulajdonos visszaolvasása és a natív/auth számlálók, PB/FF-jogosultságok külön egyeztetése szükséges. A portál konfigurált kapacitása nem írhatja felül a natív korlátot.
+A korábbi fix10-es transfer/restoration korlátot a telepített core (`2a359c8313577044307c9e878c759552a2c30cb1`) már a konfigurált characters-per-realm értékből veszi. A későbbi portálfolyamatnak ezt kell lekérdeznie/érvényesítenie; nem vezetünk be saját fix limitet. A transfer továbbra sincs bekötve. A végrehajtáshoz célaccount-igazolás, offline állapot, tényleges tulajdonos-visszaolvasás és a natív/auth/PB/FF adatok egyeztetése szükséges. A SOAP/HTTP siker önmagában nem teljesítési nyugta.
 
-Forrás: [cs_character.cpp](https://github.com/mortoize/azerothcore-wotlk/blob/627ae8595ca9d72ba6113e699161c976e2e506af/src/server/scripts/Commands/cs_character.cpp), [AccountMgr.cpp](https://github.com/mortoize/azerothcore-wotlk/blob/627ae8595ca9d72ba6113e699161c976e2e506af/src/server/game/Accounts/AccountMgr.cpp), [CharacterDatabase.cpp](https://github.com/mortoize/azerothcore-wotlk/blob/627ae8595ca9d72ba6113e699161c976e2e506af/src/server/database/Database/Implementation/CharacterDatabase.cpp). Ez forrásellenőrzés, nem végrehajtott accountművelet.
+Forrás: a telepített core [cs_character.cpp](https://github.com/mortoize/azerothcore-wotlk/blob/2a359c8313577044307c9e878c759552a2c30cb1/src/server/scripts/Commands/cs_character.cpp). Ez forrásellenőrzés, nem végrehajtott accountművelet.
 
 Az accountösszevonás a webes kiegészítéseket is rendezi: walletnapló, függő fizetés/piaci művelet, rendelési jogutódlás és egyedi napi jogosultság. A meglévő ledger történet megmarad; nem nyers balance-felülírás történik, és az összevonás nem hoz létre új napi SHARD-ot. Adminjogok nem uniózódnak automatikusan. Az egykarakteres transzfer a webes profilt és a walletet a forrásaccountnál hagyja. Nincs külön portálidentitás-egyesítési szolgáltatás.
 

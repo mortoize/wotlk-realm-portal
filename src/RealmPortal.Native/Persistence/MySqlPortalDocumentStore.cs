@@ -91,13 +91,13 @@ public sealed partial class MySqlPortalDocumentStore(NativeOptions native, Porta
             .Select(x => new ProviderInfo(x.Id, x.Name, x.Enabled, x.Status, x.Environment, x.ClientId, secrets.ContainsKey("provider:" + x.Id),x.WebhookId,secrets.ContainsKey("webhook:"+x.Id))).ToArray();
         var document = new NativePortalDocument
         {
-            Settings = new(realms, prices, services, providers, root.AutomaticRewards, root.ClaimExpiry, root.TradeFee, root.ListingHours, root.Theme, root.ThemeManifest, root.Revision, root.Title, root.RegistrationEnabled, root.Policies,new(root.PaymentCurrency,(await db.Packages.AsNoTracking().OrderBy(x=>x.Ordinal).ToArrayAsync(token)).Select(x=>new ShardPackage(x.Id,x.Name,x.Shards,x.Amount,x.Enabled)).ToArray()),root.WelcomeJson is null?null:JsonSerializer.Deserialize<WelcomeSettings>(root.WelcomeJson,Json)),
+            Settings = new(realms, prices, services, providers, root.AutomaticRewards, root.ClaimExpiry, root.TradeFee, root.ListingHours, root.Theme, root.ThemeManifest, root.Revision, root.Title, root.RegistrationEnabled, root.Policies,new(root.PaymentCurrency,(await db.Packages.AsNoTracking().OrderBy(x=>x.Ordinal).ToArrayAsync(token)).Select(x=>new ShardPackage(x.Id,x.Name,x.Shards,x.Amount,x.Enabled)).ToArray()),root.WelcomeJson is null?null:JsonSerializer.Deserialize<WelcomeSettings>(root.WelcomeJson,Json),root.ProfessionJson is null?null:JsonSerializer.Deserialize<ProfessionPolicy>(root.ProfessionJson,Json)),
             Secrets = secrets
         };
         if (!configurationOnly)
         {
             document.Receipts = (await db.Receipts.AsNoTracking().ToArrayAsync(token)).ToDictionary(x => x.Id,
-                x => new NativeReceipt(x.ActorId, x.RequestId, x.Hash, x.RealmId, x.CharacterId, x.Action, x.Reason, x.Status, x.Message, new DateTimeOffset(x.AtTicks, TimeSpan.Zero), x.NativeJobId));
+                x => new NativeReceipt(x.ActorId, x.RequestId, x.Hash, x.RealmId, x.CharacterId, x.Action, x.Reason, x.Status, x.Message, new DateTimeOffset(x.AtTicks, TimeSpan.Zero), x.NativeJobId,x.ContextJson));
             document.Audit = (await db.Audit.AsNoTracking().OrderBy(x => x.Id).ToArrayAsync(token))
                 .Select(x => new NativeAudit(x.RealmId, new(x.Actor, x.Action, x.Reason, x.Result, new DateTimeOffset(x.AtTicks, TimeSpan.Zero)))).ToList();
         }
@@ -111,6 +111,7 @@ public sealed partial class MySqlPortalDocumentStore(NativeOptions native, Porta
         root.AutomaticRewards = s.AutomaticRewards; root.ClaimExpiry = s.ClaimExpiry; root.TradeFee = s.TradeFee;
         root.ListingHours = s.ListingHours; root.Theme = s.Theme; root.ThemeManifest = s.ThemeManifest; root.Policies = s.Policies ?? new(); root.PaymentCurrency=s.Payments?.Currency??"EUR";
         root.WelcomeJson=s.Welcome is null?null:JsonSerializer.Serialize(s.Welcome,Json);
+        root.ProfessionJson=s.Professions is null?null:JsonSerializer.Serialize(s.Professions,Json);
         var packages=s.Payments?.Packages??[];
         await Sync(db.Packages,packages.ToDictionary(x=>x.Id),x=>x.Id,(x,v)=>{x.Ordinal=Array.FindIndex(packages,p=>p.Id==v.Id);x.Name=v.Name;x.Shards=v.Shards;x.Amount=v.Amount;x.Enabled=v.Enabled;},token);
         await Sync(db.Realms, s.Realms.ToDictionary(x => x.Id), x => x.Id,
@@ -121,7 +122,7 @@ public sealed partial class MySqlPortalDocumentStore(NativeOptions native, Porta
             (x, v) => { x.Id = v.Id; x.Ordinal = Array.FindIndex(s.Providers, p => p.Id == v.Id); x.Name = v.Name; x.Enabled = v.Enabled; x.Status = v.Status; x.Environment = v.Environment; x.ClientId = v.ClientId; x.WebhookId=v.WebhookId; }, token);
         await Sync(db.Secrets, document.Secrets, x => x.Id, (x, v) => x.Ciphertext = v, token);
         await Sync(db.Receipts, document.Receipts, x => x.Id,
-            (x, v) => { x.ActorId = v.ActorId; x.RequestId = v.RequestId; x.Hash = v.Hash; x.RealmId = v.RealmId; x.CharacterId = v.CharacterId; x.Action = v.Action; x.Reason = v.Reason; x.Status = v.Status; x.Message = v.Message; x.AtTicks = v.At.UtcTicks; x.NativeJobId = v.NativeJobId; }, token);
+            (x, v) => { x.ActorId = v.ActorId; x.RequestId = v.RequestId; x.Hash = v.Hash; x.RealmId = v.RealmId; x.CharacterId = v.CharacterId; x.Action = v.Action; x.Reason = v.Reason; x.Status = v.Status; x.Message = v.Message; x.AtTicks = v.At.UtcTicks; x.NativeJobId = v.NativeJobId;x.ContextJson=v.Context; }, token);
         var retained = document.Audit.Where(auditMap.ContainsKey).Select(item => auditMap[item]).ToHashSet();
         db.Audit.RemoveRange(oldAudit.Where(row => !retained.Contains(row)));
         foreach (var item in document.Audit.Where(item => !auditMap.ContainsKey(item)))

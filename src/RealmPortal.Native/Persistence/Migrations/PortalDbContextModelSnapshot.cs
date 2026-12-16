@@ -128,6 +128,9 @@ namespace RealmPortal.Native.Persistence.Migrations
                         .HasColumnType("varchar(3)")
                         .HasDefaultValue("EUR");
 
+                    b.Property<string>("ProfessionJson")
+                        .HasColumnType("longtext");
+
                     b.Property<bool>("RegistrationEnabled")
                         .HasColumnType("tinyint(1)");
 
@@ -533,6 +536,9 @@ namespace RealmPortal.Native.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("varchar(32)");
 
+                    b.Property<string>("ContextJson")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("Hash")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -615,6 +621,9 @@ namespace RealmPortal.Native.Persistence.Migrations
                         .HasMaxLength(17)
                         .HasColumnType("varchar(17)");
 
+                    b.Property<bool?>("CanCancel")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("CharacterId")
                         .HasMaxLength(32)
                         .HasColumnType("varchar(32)");
@@ -659,6 +668,13 @@ namespace RealmPortal.Native.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("varchar(32)");
+
+                    b.Property<string>("ReconcileLease")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<long>("ReconcileUntilTicks")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("RequestHash")
                         .IsRequired()
@@ -851,12 +867,26 @@ namespace RealmPortal.Native.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("RefreshLease")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<long>("RefreshUntilTicks")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("RefreshedTicks")
                         .HasColumnType("bigint");
 
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("int");
+
+                    b.Property<string>("SourceFingerprint")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasDefaultValue("");
 
                     b.HasKey("RealmId");
 

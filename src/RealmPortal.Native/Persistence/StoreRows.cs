@@ -7,6 +7,9 @@ public sealed class PortalStorePolicyRow
  public string CatalogVersion{get;set;}="";
  public long? RefreshedTicks{get;set;}
  public string PolicyJson{get;set;}="{}";
+ public string SourceFingerprint{get;set;}="";
+ public string? RefreshLease{get;set;}
+ public long RefreshUntilTicks{get;set;}
 }
 public sealed class PortalStoreItemRow
 {

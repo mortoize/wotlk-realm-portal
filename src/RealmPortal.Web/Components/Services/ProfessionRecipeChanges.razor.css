@@ -1,0 +1,10 @@
+details{min-width:0}
+summary{cursor:pointer;min-height:44px;padding-block:.6rem;font-weight:600}
+.recipe-tabs,.recipe-pages{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-block:.6rem}
+ul{padding-inline-start:1.3rem;columns:2;column-gap:2rem}
+li{break-inside:avoid;padding-block:.35rem;overflow-wrap:anywhere}
+li small{display:block}
+@media(max-width:760px){ul{columns:1}}
+
+.profession-recipes > summary{display:list-item;list-style-type:disclosure-closed}
+.profession-recipes[open] > summary{list-style-type:disclosure-open}

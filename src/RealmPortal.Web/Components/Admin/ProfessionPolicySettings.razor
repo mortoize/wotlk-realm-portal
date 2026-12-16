@@ -1,14 +1,70 @@
 @inherits AdminSettingsEditor
+@inject IPortalBackend Backend
+@implements IAsyncDisposable
 <h2>@L["Profession és recipe szabályok"]</h2>
-<p class="note">@L["A hiányzó recipe csomag és a profession skill növelése külön szolgáltatás. A szabályok menthetők; a natív teljesítés még nincs bekötve."]</p>
+<p class="note">@L["A natív modul 450/450 Grand Master boostot és teljes hiányzó recipe csomagot támogat."]</p>
 <div class="fields">
- <label>@L["Cél profession skill"]<select @bind="target">@foreach(var rank in new[]{75,150,225,300,375,450}){<option value="@rank">@rank</option>}</select></label>
+ <label>Realm<select @bind="realm" @bind:after="Load">@foreach(var entry in Settings.Realms){<option value="@entry.Id">@entry.Name</option>}</select></label>
+ @if(loading){<p role="status">@L["Profession katalógus betöltése…"]</p>}
+ else if(status is null||!status.Enabled||!status.DatabaseReady||!status.CatalogReady){<p class="notice" role="status">@L["A profession szolgáltatás most nem érhető el."]</p><button @onclick="Load">@L["Újrapróbálás"]</button>}
+ else
+ {
+  <p>@L["Natív kapcsolat kész"] · API @status.ApiVersion · @status.ModuleVersion</p>
+  <details class="catalog-details"><summary>@L["Katalógus részletei"]</summary><code class="catalog-revision">@status.CatalogRevision</code></details>
+ }
+ <label class="check"><input type="checkbox" @bind="configured"/>@L["A profession konfigurációt ellenőriztem; a bekapcsolt szolgáltatások rendelhetők."]</label>
+ <p>450 / 450 · Grand Master</p>
  <label class="check"><input type="checkbox" @bind="secondary"/>@L["Secondary professions engedélyezése"]</label>
- <label class="check"><input type="checkbox" @bind="discovery"/>@L["Discovery recipes bevonása"]</label>
- <button class="primary" @onclick="Save" disabled="@Session.Busy">@L["Profession és recipe szabályok mentése"]</button>
+ <fieldset>
+  <legend>@L["Boost recipe módok"]</legend>
+  <label class="check"><input type="checkbox" @bind="trainer" @bind:after="ModeChanged"/>Trainer</label>
+  <label class="check"><input type="checkbox" @bind="all" @bind:after="ModeChanged"/>All</label>
+  <label>@L["Alapértelmezett recipe mód"]<select @bind="defaultMode">@if(trainer){<option value="trainer">Trainer</option>}@if(all){<option value="all">All</option>}</select></label>
+ </fieldset>
+ <p class="note">@L["Az all mód a modul teljes kompatibilis recipe katalógusa, discovery receptekkel együtt."]</p>
+ @if(status?.Catalog.Professions is {Length:>0} definitions)
+ {
+  <fieldset><legend>@L["Rendelhető professions"]</legend><div class="fields-pair">
+   @foreach(var entry in definitions){<label class="check"><input type="checkbox" checked="@allowed.Contains(entry.Key)" @onchange="e=>Toggle(entry.Key,e.Value is true)"/>@entry.Name</label>}
+  </div></fieldset>
+ }
+ <p>@L["Boost alapár"]: @Settings.Prices.GetValueOrDefault("professionBase","0") SHARD · @L["Új recipe egységára"]: @Settings.Prices.GetValueOrDefault("recipeUnit","0") SHARD</p>
+ <button class="primary" @onclick="Save" disabled="@(Session.Busy||configured&&(status is null||!status.Enabled||!status.DatabaseReady||!status.CatalogReady))">@L["Profession és recipe szabályok mentése"]</button>
 </div>
-@code {
- private AdminSettings? original;private int target=450;private bool secondary=true,discovery=true;
- protected override void OnParametersSet(){var s=Settings;if(ReferenceEquals(original,s))return;original=s;var p=s.Policies??new();target=p.ProfessionTargetSkill;secondary=p.IncludeSecondaryProfessions;discovery=p.IncludeDiscoveryRecipes;}
- private async Task Save()=>await Session.CommandAsync(DemoOperation.SaveSettings,settings:original! with{Policies=(original.Policies??new()) with{ProfessionTargetSkill=target,IncludeSecondaryProfessions=secondary,IncludeDiscoveryRecipes=discovery}},reason:"Profession és recipe szabályok");
+@code{
+ private AdminSettings? original;
+ private bool configured,secondary=true,trainer=true,all=true,loading;
+ private string realm="",defaultMode="all";
+ private HashSet<string> allowed=new(StringComparer.Ordinal);
+ private AdminProfessionStatus? status;
+ private readonly CancellationTokenSource lifetime=new();
+ private int generation;
+ protected override async Task OnParametersSetAsync()
+ {
+  if(ReferenceEquals(original,Settings))return;original=Settings;
+  var policy=Settings.Professions??new();configured=policy.Configured;secondary=Settings.Policies?.IncludeSecondaryProfessions!=false;
+  var modes=ProfessionPolicyRules.Modes(policy);trainer=modes.Contains("trainer");all=modes.Contains("all");defaultMode=policy.DefaultRecipeMode;
+  allowed=(policy.AllowedProfessions??CatalogRules.Professions.Keys.Select(ProfessionPolicyRules.Canonical).ToArray()).ToHashSet(StringComparer.Ordinal);
+  if(realm.Length==0){realm=Settings.Realms.FirstOrDefault()?.Id??"";await Load();}
+ }
+ private async Task Load()
+ {
+  if(Session.Actor is not {} actor||Backend is not IPortalProfessions service||realm.Length==0)return;
+  var version=++generation;loading=true;status=null;
+  try{var value=await service.GetAdminProfessionStatusAsync(actor,realm,lifetime.Token);if(version==generation)status=value;}
+  catch(Exception e)when(e is HttpRequestException or TaskCanceledException or DemoException){if(e is DemoException{StatusCode:401})Session.RequireAuthentication();}
+  finally{if(version==generation)loading=false;}
+ }
+ private void ModeChanged(){if(defaultMode=="all"&&!all)defaultMode="trainer";if(defaultMode=="trainer"&&!trainer)defaultMode="all";}
+ private void Toggle(string key,bool value){if(value)allowed.Add(key);else allowed.Remove(key);}
+ private async Task Save()
+ {
+  var modes=new List<string>();if(trainer)modes.Add("trainer");if(all)modes.Add("all");
+  await Session.CommandAsync(DemoOperation.SaveSettings,settings:Settings with
+  {
+   Professions=new(configured,allowed.Order(StringComparer.Ordinal).ToArray(),modes.ToArray(),defaultMode),
+   Policies=(Settings.Policies??new()) with{ProfessionTargetSkill=450,IncludeDiscoveryRecipes=true,IncludeSecondaryProfessions=secondary}
+  },reason:"Profession és recipe szabályok");
+ }
+ public override async ValueTask DisposeAsync(){generation++;lifetime.Cancel();lifetime.Dispose();await base.DisposeAsync();}
 }

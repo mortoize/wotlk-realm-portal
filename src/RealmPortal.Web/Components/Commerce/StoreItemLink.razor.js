@@ -1,4 +1,6 @@
 export function show(anchor, tooltip, owner) {
+    // Escape/navigation may remove a tooltip while this module is still importing.
+    if (!anchor?.isConnected || !tooltip?.isConnected) return { position() {}, dispose() {} };
     const position = () => {
         if (!tooltip.isConnected) return;
         const rect = anchor.getBoundingClientRect();
