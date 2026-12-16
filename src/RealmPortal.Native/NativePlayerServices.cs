@@ -33,6 +33,7 @@ public sealed partial class NativeBackend
         }
         public async Task<ServicePreview> PreviewAsync(PortalActor actor,QuoteRequest request,CancellationToken token)
         {
+            if(request.Kind=="store-set")return await owner.PreviewStoreSet(actor,request,token);
             if(request.Kind=="store")return await owner.PreviewStore(actor,request,token);
             if(request.AdminAction is not null||request.ProductId is not null||request.Profession is not null||request.Kind!="ff"&&request.FastForward is not null)throw new DemoException("Érvénytelen szolgáltatáskérés.");
             var(realm,settings)=await Available(request.RealmId,request.Kind,token);var details=new List<string>();
@@ -81,6 +82,7 @@ public sealed partial class NativeBackend
         }
         public async Task<ServiceOutcome> DispatchAsync(PortalActor actor,PortalServiceOrderRow order,QuoteInfo quote,string context,CancellationToken token)
         {
+            if(order.Kind=="store-set")return await owner.DispatchStoreSet(actor,order,quote,context,token);
             if(order.Kind=="store")return await owner.DispatchStore(actor,order,quote,context,token);
             NativeRealm realm;
             try
@@ -113,6 +115,7 @@ public sealed partial class NativeBackend
         }
         public async Task<ServiceOutcome> InspectAsync(PortalActor actor,PortalServiceOrderRow order,QuoteInfo quote,string context,bool cancel,CancellationToken token)
         {
+            if(order.Kind=="store-set")return await owner.InspectStoreSet(actor,order,context,cancel,token);
             if(order.Kind=="store")return await owner.InspectStore(actor,order,context,cancel,token);
             // Inspection remains possible after the service or realm is disabled in the shop.
             var realm=owner.Realm(order.RealmId)??throw new DemoException("A realm nem található.",404);

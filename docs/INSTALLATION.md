@@ -92,7 +92,7 @@ unset MIGRATOR_PASSWORD
 docker compose up -d --wait functions web
 ```
 
-This is a one-off use of the same Functions image, not a third permanent portal service. It applies only portal EF migrations. The current schema has eight migrations and 20 tables including EF history. Runtime `ApplyMigrations=false` remains unchanged.
+This is a one-off use of the same Functions image, not a third permanent portal service. It applies only portal EF migrations. The current schema has nine migrations and 21 tables including EF history. Runtime `ApplyMigrations=false` remains unchanged.
 
 ### 5. Complete protected setup and the first human admin
 

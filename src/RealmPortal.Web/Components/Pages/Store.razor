@@ -2,7 +2,7 @@
 @attribute [Authorize]
 @inherits PortalPage
 <PageTitle>Store · RealmPortal</PageTitle>
-<PageHeading Title="@L["Store · tárgybolt"]" Description="@L["Pre-ICC weapon, armor, pet és mount. Aukciósház jellegű böngészés, szervertől vásárolható kínálat."]"/>
+<PageHeading Title="@L["Store · tárgybolt"]" Description="@L[Session.IsNative?"Pre-ICC Weapon, Armor, Container, Mount és Companion. Böngéssz AH-kategóriák és itemszettek között.":"Pre-ICC weapon, armor, pet és mount. Aukciósház jellegű böngészés, szervertől vásárolható kínálat."]"/>
 @if(Session.IsNative){<NativeStoreView/>}
 else{
 <div class="auction-bar"><span class="tag gold">@L["Pre-ICC katalógus"]</span><span>@L["Fix ár · egész SHARD"]</span><a href="/orders">@L["Vásárlásaim"]</a></div>

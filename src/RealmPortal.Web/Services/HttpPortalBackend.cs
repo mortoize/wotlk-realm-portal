@@ -3,7 +3,7 @@ using System.Text.Json;
 using RealmPortal.Contracts;
 namespace RealmPortal.Web.Services;
 
-public sealed partial class HttpPortalBackend(HttpClient http, IConfiguration config) : IPortalBackend, IPortalPayments, IPortalOperations, IPortalSecurity, IPortalPlayerServices, IPortalStore
+public sealed partial class HttpPortalBackend(HttpClient http, IConfiguration config) : IPortalBackend, IPortalPayments, IPortalOperations, IPortalSecurity, IPortalPlayerServices, IPortalStore, IPortalStoreEditor
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private async Task<T> Send<T>(string route, PortalActor? actor = null, object? payload = null, CancellationToken token = default,string? ownerToken=null)

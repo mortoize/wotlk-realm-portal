@@ -1,7 +1,8 @@
+using RealmPortal.Contracts;
 namespace RealmPortal.Native.Store;
 
-public sealed record StoreAcquisition(string Target,string[] Requirements,string Description,bool Excluded=false);
-public sealed record StoreSourceResult(string State,string Description);
+public sealed record StoreAcquisition(string Target,string[] Requirements,string Description,bool Excluded=false,StoreOrigin? Origin=null);
+public sealed record StoreSourceResult(string State,string Description,StoreOrigin[]? Origins=null);
 
 /// <summary>Alternatives are OR; every prerequisite of one alternative is AND. No item-level guess establishes origin.</summary>
 public static class StoreSources
@@ -38,9 +39,26 @@ public static class StoreSources
   }
   for(var i=0;i<acquisitions.Count;i++)if(acquisitions[i].Excluded)BlockRule(i);
   while(queue.TryDequeue(out var key))if(pending.TryGetValue(key,out var dependents))foreach(var index in dependents)BlockRule(index);
+  var originSets=new Dictionary<string,HashSet<StoreOrigin>>(StringComparer.Ordinal);
+  var inherited=new Dictionary<string,List<string>>(StringComparer.Ordinal);
+  void AddOrigin(string target,StoreOrigin origin)
+  {
+   if(!originSets.TryGetValue(target,out var set))originSets[target]=set=[];
+   if(set.Add(origin)){if(set.Count>512)throw new InvalidDataException("Too many Store source alternatives.");queue.Enqueue(target);}
+  }
+  foreach(var rule in acquisitions.Where(r=>!r.Excluded&&r.Requirements.All(reachable.ContainsKey)))
+  {
+   if(rule.Origin is {} origin)AddOrigin(rule.Target,origin);
+   else if(rule.Requirements.FirstOrDefault() is {} primary){if(!inherited.TryGetValue(primary,out var targets))inherited[primary]=targets=[];targets.Add(rule.Target);}
+  }
+  while(queue.TryDequeue(out var source))
+  {
+   if(!inherited.TryGetValue(source,out var targets)||!originSets.TryGetValue(source,out var origins))continue;
+   foreach(var target in targets)foreach(var origin in origins.ToArray())AddOrigin(target,origin);
+  }
   var result=new Dictionary<string,StoreSourceResult>(StringComparer.Ordinal);
   foreach(var key in groups.Keys)
-   result[key]=reachable.TryGetValue(key,out var proof)?new("approved",proof):blocked.Contains(key)?new("excluded","Kizárt beszerzési forrás vagy kötelező előfeltétel."):new("review","A Pre-ICC eredet még nem igazolt.");
+   result[key]=reachable.TryGetValue(key,out var proof)?new("approved",proof,originSets.TryGetValue(key,out var os)?os.OrderBy(x=>x.Kind).ThenBy(x=>x.MapId).ThenBy(x=>x.Triumph).ThenBy(x=>x.Frost).ToArray():null):blocked.Contains(key)?new("excluded","Kizárt beszerzési forrás vagy kötelező előfeltétel."):new("review","A Pre-ICC eredet még nem igazolt.");
   return result;
  }
 }

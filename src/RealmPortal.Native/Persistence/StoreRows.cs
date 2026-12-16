@@ -15,6 +15,10 @@ public sealed class PortalStoreItemRow
  public string Name{get;set;}="";
  public string Category{get;set;}="";
  public string Slot{get;set;}="";
+ public int Subclass{get;set;}
+ public int SourceMask{get;set;}
+ public bool Included{get;set;}=true;
+ public string PriceRule{get;set;}="";
  public int Quality{get;set;}
  public int ItemLevel{get;set;}
  public int RequiredLevel{get;set;}
@@ -26,4 +30,14 @@ public sealed class PortalStoreItemRow
  public string? PriceOverride{get;set;}
  public string? Price{get;set;}
  public string TemplateJson{get;set;}="{}";
+}
+
+public sealed class PortalStoreSetRow
+{
+ public string RealmId{get;set;}="";
+ public string Id{get;set;}="";
+ public string Name{get;set;}="";
+ public int Revision{get;set;}
+ public bool Enabled{get;set;}
+ public string DefinitionJson{get;set;}="{}";
 }

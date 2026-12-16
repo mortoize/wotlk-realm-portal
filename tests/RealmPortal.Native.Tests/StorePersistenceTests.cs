@@ -8,7 +8,7 @@ using Xunit;
 namespace RealmPortal.Native.Tests;
 
 [Collection("PortalMySql")]
-public sealed class StorePersistenceTests
+public sealed partial class StorePersistenceTests
 {
  private static CancellationToken Token=>TestContext.Current.CancellationToken;
  private static PortalDataOptions Options()
@@ -19,18 +19,18 @@ public sealed class StorePersistenceTests
  private static async Task<(MySqlStore Store,PortalDataOptions Options)> Setup()
  {
   var options=Options();var native=new NativeOptions{SecretsKey=new string('a',64),Realms=[new(){Id=1,Host="world",WorldDatabase="world",CharacterDatabase="characters"}]};await new MySqlPortalDocumentStore(native,options).InitializeAsync(Token);
-  await using var db=Context(options);await db.StoreItems.ExecuteDeleteAsync(Token);await db.StorePolicies.ExecuteDeleteAsync(Token);return(new(options),options);
+  await using var db=Context(options);await db.StoreSets.ExecuteDeleteAsync(Token);await db.StoreItems.ExecuteDeleteAsync(Token);await db.StorePolicies.ExecuteDeleteAsync(Token);return(new(options),options);
  }
  private static PortalStoreItemRow Item(int id,string state="approved",string realm="1",int quality=4)
  {
   var t=new StoreTemplate(id,"Catalog item "+id.ToString("000"),4,4,quality,5,100+id,id%2==0?80:1,id%2==0?1:2,-1,0,0,0,0,0,0,1,1,0,"armor",[]);
   return new(){RealmId=realm,ItemId=id,Name=t.Name,Category=t.Category,Slot=t.Slot,Quality=t.Quality,ItemLevel=t.ItemLevel,RequiredLevel=t.RequiredLevel,ClassMask=t.Classes,State=state,Source="Earlier raid loot",TemplateJson=JsonSerializer.Serialize(t)};
  }
- [Fact]public async Task StoreCatalogRequiresEpicQualityAndPagesWithoutForeignRealmRows()
+ [Fact]public async Task StoreCatalogDefaultsToEpicQualityAndPagesWithoutForeignRealmRows()
  {
   var s=await Setup();await s.Store.ReplaceAsync("1",0,Enumerable.Range(1,61).Select(x=>Item(x,quality:x%8)).Concat([Item(101,"excluded"),Item(102,"review")]).ToArray(),"GM",DateTimeOffset.UtcNow.UtcTicks,Token);
   await s.Store.ReplaceAsync("2",0,[Item(999,realm:"2")],"GM",DateTimeOffset.UtcNow.UtcTicks,Token);
-  var admin=await s.Store.AdministrationAsync("1",Token);Assert.False(admin.Policy.Enabled);Assert.Equal(32,admin.Total);Assert.Equal(30,admin.Approved);Assert.Equal(1,admin.Excluded);Assert.Equal(1,admin.Review);Assert.Equal(32,admin.Unpriced);
+  var admin=await s.Store.AdministrationAsync("1",Token);Assert.False(admin.Policy.Enabled);Assert.Equal(63,admin.Total);Assert.Equal(61,admin.Approved);Assert.Equal(1,admin.Excluded);Assert.Equal(1,admin.Review);Assert.Equal(63,admin.Unpriced);
   await s.Store.SavePolicyAsync("1",new(true,"9007199254740993",Revision:admin.Policy.Revision),"GM",DateTimeOffset.UtcNow.UtcTicks,Token);
   var first=await s.Store.PageAsync(new("1",PageSize:20),false,null,null,Token);var second=await s.Store.PageAsync(new("1",Page:2,PageSize:20),false,null,null,Token);
   Assert.Equal(30,first.Total);Assert.Equal(2,first.Pages);Assert.Equal(20,first.Rows.Length);Assert.Empty(first.Rows.Select(x=>x.ItemId).Intersect(second.Rows.Select(x=>x.ItemId)));Assert.DoesNotContain(second.Rows,x=>x.RealmId!="1"||x.ItemId is 101 or 102 or 999);Assert.All(first.Rows,x=>Assert.Equal("9007199254740993",x.Price));
@@ -81,21 +81,21 @@ public sealed class StorePersistenceTests
   }
   foreach(var admin in new[]{false,true})
   {
-   var page=await s.Store.PageAsync(new("1",PageSize:10),admin,null,null,Token);Assert.Equal(5,page.Total);Assert.Equal(1,page.Pages);Assert.Equal(new[]{5,6,7,8,23},page.Rows.Select(x=>x.ItemId).Order());
-   Assert.Empty((await s.Store.PageAsync(new("1",Quality:3),admin,null,null,Token)).Rows);
+   var page=await s.Store.PageAsync(new("1",PageSize:10),admin,null,null,Token);Assert.Equal(admin?9:5,page.Total);Assert.Equal(1,page.Pages);Assert.Equal(admin?new[]{1,2,3,4,5,6,7,8,23}:new[]{5,6,7,8,23},page.Rows.Select(x=>x.ItemId).Order());
+   Assert.Equal(admin?1:0,(await s.Store.PageAsync(new("1",Quality:3),admin,null,null,Token)).Rows.Length);
   }
-  var summary=await s.Store.AdministrationAsync("1",Token);Assert.Equal(5,summary.Total);
-  foreach(var id in new[]{1,2,3,4,20,21,22})
+  var summary=await s.Store.AdministrationAsync("1",Token);Assert.Equal(9,summary.Total);
+  foreach(var id in new[]{20,21,22})
   {
    var blocked=await s.Store.ItemAsync("1",id,Token);Assert.False(MySqlStore.Product(blocked.Item!).CanBuy);
    Assert.Equal(409,(await Assert.ThrowsAsync<DemoException>(()=>s.Store.SaveItemAsync("1",new(id,summary.Policy.Revision,"1",SourceEvidence:"A different source is documented here."),"GM",DateTimeOffset.UtcNow.UtcTicks,Token))).StatusCode);
   }
  }
- [Fact]public async Task StoreReimportPersistsOnlyEpicNonTestProducts()
+ [Fact]public async Task StoreReimportRetainsConfigurableQualitiesAndAlwaysRejectsTestItems()
  {
   var s=await Setup();var good=Item(1);var bad=Item(2);bad.Name="TEST Armor";var obsolete=Item(3);obsolete.TemplateJson=JsonSerializer.Serialize(MySqlStore.Template(obsolete) with{Flags=16});
   await s.Store.ReplaceAsync("1",0,[good,bad,obsolete,Item(4,quality:3),Item(5,quality:5),Item(6,quality:7)],"GM",DateTimeOffset.UtcNow.UtcTicks,Token);
-  Assert.Equal(3,(await s.Store.AdministrationAsync("1",Token)).Total);await using var db=Context(s.Options);Assert.Equal(new[]{1,5,6},await db.StoreItems.OrderBy(x=>x.ItemId).Select(x=>x.ItemId).ToArrayAsync(Token));
+  Assert.Equal(4,(await s.Store.AdministrationAsync("1",Token)).Total);await using var db=Context(s.Options);Assert.Equal(new[]{1,4,5,6},await db.StoreItems.OrderBy(x=>x.ItemId).Select(x=>x.ItemId).ToArrayAsync(Token));
  }
 
 }

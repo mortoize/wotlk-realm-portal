@@ -22,7 +22,7 @@ public sealed class PlayerServiceTests
         public Task<ServicePreview> PreviewAsync(PortalActor actor,QuoteRequest request,CancellationToken token)
         {
             if(Reject)throw new DemoException("Character became online.",409);
-            return Task.FromResult(new ServicePreview(new("",request.Kind,request.Kind=="store"?"Torch of Holy Fire":PlayerServices.Name(request.Kind),request.RealmId,request.CharacterId,"Testpal",Revision,Price,default,[],request),Context,SettingsRevision,"character:"+request.RealmId+":"+request.CharacterId));
+            return Task.FromResult(new ServicePreview(new("",request.Kind,request.Kind=="store"?"Torch of Holy Fire":request.Kind=="store-set"?"Raid starter set":PlayerServices.Name(request.Kind),request.RealmId,request.CharacterId,"Testpal",Revision,Price,default,[],request),Context,SettingsRevision,"character:"+request.RealmId+":"+request.CharacterId));
         }
         public Task<ServiceOutcome> DispatchAsync(PortalActor actor,PortalServiceOrderRow order,QuoteInfo quote,string context,CancellationToken token)
         {Interlocked.Increment(ref Dispatches);if(Unknown)throw new HttpRequestException("Lost native acknowledgement.");return Task.FromResult(Outcome);}
@@ -152,10 +152,10 @@ public sealed class PlayerServiceTests
         Assert.Equal("unknown",PlayerServiceReplies.Access(json.RootElement,withActor()).Status);
         PortalServiceOrderRow withActor()=>new(){ActorId="72",RealmId=o.RealmId,NativeRequestId=o.NativeRequestId};
     }
-    [Fact]public async Task StoreConfirmationPreservesItemNameAndNeverRedispatchesAnUncertainParcel()
+    [Theory][InlineData("store")][InlineData("store-set")]public async Task StoreConfirmationPreservesItemNameAndNeverRedispatchesAnUncertainParcel(string kind)
     {
         var s=await Setup();s.Gateway.Unknown=true;
-        var q=await s.Service.QuoteAsync(Alice,new("store","1","12",ProductId:"40395"),Token);
+        var q=await s.Service.QuoteAsync(Alice,new(kind,"1","12",ProductId:kind=="store"?"40395":new string('a',32)),Token);
         var request=Confirm(q,"store-request");await Task.WhenAll(Enumerable.Range(0,6).Select(_=>s.Service.ExecuteAsync(Alice,request,Token)));
         var reopened=new PlayerServices(new(s.Options),s.Gateway,s.Clock);var order=Assert.Single(await reopened.ListAsync(Alice,null,Token));
         Assert.Equal(q.Name,order.Name);Assert.Equal("unknown",order.Status);Assert.Equal(1,s.Gateway.Dispatches);Assert.Equal(new WalletInfo("20","7","13"),(await s.Wallet()).Wallet);Assert.Empty((await s.Wallet()).Ledger);

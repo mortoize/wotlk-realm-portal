@@ -22,4 +22,4 @@ Setup-token output is a private local operator secret. Migration uses this proce
 
 See docs/SECURITY-SETUP.md, docs/PORTAL-DATA.md, docs/CONFIGURATION.md and docs/OPERATIONS.md in this directory. OCI labels record source/version/license; image documentation contains no live secrets or game media.
 
-Native Store requires matching DBC/source read permissions and portal migration NativeStoreCatalog. Its catalog stays inactive until admin review/pricing. Delivery uses existing SOAP and verifies persisted mail; uncertain delivery is not resent. See docs/STORE.md.
+Native Store requires matching DBC/source read permissions and portal migrations through ConfigurableStoreRulesAndSets (nine migrations,21 tables), including Map.dbc for source types. The operator-only --refresh-store-catalog REALM EXPECTED_REVISION command refreshes the portal projection and leaves it paused. Rules and item sets are stored separately from native game data. Its catalog stays inactive until admin review/pricing. Delivery uses existing SOAP and verifies persisted mail; uncertain delivery is not resent. See docs/STORE.md.

@@ -22,7 +22,7 @@ public sealed partial class NativeBackend : IPortalStore
  }
  private static bool StoreCategory(AdminSettings settings,string category)
  {
-  var policy=settings.Policies??new();return category switch{"weapon"=>policy.StoreWeapons,"armor"=>policy.StoreArmor,"pet"=>policy.StorePets,"mount"=>policy.StoreMounts,_=>false};
+  var policy=settings.Policies??new();return category switch{"weapon"=>policy.StoreWeapons,"armor"=>policy.StoreArmor,"pet" or "companion"=>policy.StorePets,"mount"=>policy.StoreMounts,"container"=>true,_=>false};
  }
  private async Task<StoreOwner> StoreCharacter(PortalActor actor,NativeRealm realm,string? id,CancellationToken token)
  {
@@ -53,7 +53,7 @@ public sealed partial class NativeBackend : IPortalStore
   if(owner is null)return "Válassz saját célkaraktert.";
   if(owner.Character.Online)return "A vásárlás előtt lépj ki ezzel a karakterrel a játékból.";
   if(template.MaxCount>0&&owner.Items.GetValueOrDefault(template.ItemId)>=template.MaxCount)return "Ebből a Unique itemből már elérted a korlátot.";
-  if(template.Category is "mount" or "pet")
+  if(template.Category is "mount" or "pet" or "companion")
   {
    if(template.LearnSpellId<=0)return "A tanulható pet vagy mount spell még nem igazolt.";
    if(owner.Spells.Contains(template.LearnSpellId))return "Ezt a petet vagy mountot már ismeri a karakter.";
@@ -74,7 +74,7 @@ public sealed partial class NativeBackend : IPortalStore
    var product=MySqlStore.Product(row);var reason=!StoreCategory(settings,row.Category)?"Ez a kategória jelenleg szünetel.":StoreEligibility(MySqlStore.Template(row),owner);
    return reason.Length==0?product:product with{CanBuy=false,Reason=reason};
   }).ToArray();
-  return new(rows,data.Total,data.Page,query.PageSize,data.Pages,data.Version,true);
+  return new(rows,data.Total,data.Page,query.PageSize,data.Pages,data.Version,true,PolicyRevision:data.Policy.Revision,Qualities:StoreRuleEngine.Qualities(data.Policy));
  }
  public async Task<StoreAdministration> GetStoreAdministrationAsync(PortalActor actor,string realm,CancellationToken token=default)
  {
@@ -122,8 +122,8 @@ public sealed partial class NativeBackend : IPortalStore
  {
   await using(var connection=await Open(token))
   {
-   await using var query=new MySqlCommand($"SELECT {string.Join(',',StoreImporter.TemplateColumns.Concat(["Flags","FlagsExtra"]).Select(x=>NativeOptions.Identifier(x)))} FROM {NativeOptions.Identifier(realm.WorldDatabase)}.item_template WHERE entry=@id",connection);query.Parameters.AddWithValue("@id",template.ItemId);await using var reader=await query.ExecuteReaderAsync(token);
-   if(!await reader.ReadAsync(token)||StoreImporter.NativeHash(reader)!=template.NativeHash||Convert.ToUInt32(reader["Flags"],CultureInfo.InvariantCulture)!=template.Flags||Convert.ToUInt32(reader["FlagsExtra"],CultureInfo.InvariantCulture)!=template.FlagsExtra||!StoreContentRules.Allows(template.Quality,template.Name,template.Flags,template.FlagsExtra))throw new DemoException("A tárgy adatai megváltoztak; az admin frissítse a katalógust.",409);
+   await using var query=new MySqlCommand($"SELECT {string.Join(',',StoreImporter.TemplateColumns.Concat(["Flags","FlagsExtra","BuyPrice","BuyCount"]).Select(x=>NativeOptions.Identifier(x)))} FROM {NativeOptions.Identifier(realm.WorldDatabase)}.item_template WHERE entry=@id",connection);query.Parameters.AddWithValue("@id",template.ItemId);await using var reader=await query.ExecuteReaderAsync(token);
+   if(!await reader.ReadAsync(token)||StoreImporter.NativeHash(reader)!=template.NativeHash||Convert.ToUInt32(reader["Flags"],CultureInfo.InvariantCulture)!=template.Flags||Convert.ToUInt32(reader["FlagsExtra"],CultureInfo.InvariantCulture)!=template.FlagsExtra||Convert.ToInt64(reader["BuyPrice"],CultureInfo.InvariantCulture)!=template.BuyPrice||Convert.ToInt32(reader["BuyCount"],CultureInfo.InvariantCulture)!=template.BuyCount||!StoreContentRules.Safe(template.Quality,template.Name,template.Flags,template.FlagsExtra))throw new DemoException("A tárgy adatai megváltoztak; az admin frissítse a katalógust.",409);
   }
  }
  private static string MailSubject(PortalServiceOrderRow order)=>"RealmPortal Store "+NativeAdminCommands.RequestKey(order.Id);
@@ -135,7 +135,7 @@ public sealed partial class NativeBackend : IPortalStore
   try
   {
    var current=await StoreRealm(order.RealmId,token);realm=current.Realm;var row=await StoreCatalog.ItemAsync(order.RealmId,context.ItemId,token);
-   if(row.Item is null||!row.Policy.Enabled||!options.EnableAdminActions||row.Policy.Revision!=context.PolicyRevision||row.Version!=context.Catalog||row.Item.Price!=quote.Price||row.Item.Disabled||MySqlStore.State(row.Item)!="approved"||MySqlStore.Template(row.Item).Fingerprint!=context.TemplateHash||!StoreCategory(current.Settings,row.Item.Category)||!MySqlStore.Eligible(row.Item))return new("failed","A Store beállítása megváltozott; nem indult kézbesítés. A SHARD-foglalás felszabadult.");
+   if(row.Item is null||!row.Policy.Enabled||!options.EnableAdminActions||row.Policy.Revision!=context.PolicyRevision||row.Version!=context.Catalog||row.Item.Price!=quote.Price||row.Item.Disabled||MySqlStore.State(row.Item)!="approved"||MySqlStore.Template(row.Item).Fingerprint!=context.TemplateHash||!StoreCategory(current.Settings,row.Item.Category)||!MySqlStore.Eligible(row.Item)||!row.Item.Included)return new("failed","A Store beállítása megváltozott; nem indult kézbesítés. A SHARD-foglalás felszabadult.");
    await ValidateStoreLiveTemplate(realm,MySqlStore.Template(row.Item),token);
   }
   catch(DemoException e){return new("failed",e.Message+" A SHARD-foglalás felszabadult.");}
