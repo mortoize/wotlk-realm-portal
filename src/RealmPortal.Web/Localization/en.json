@@ -1779,6 +1779,13 @@
     "A FastForward törölve. A SHARD-foglalás felszabadult.": "FastForward cancelled. The SHARD hold was released.",
     "Ez a művelet itt nem törölhető.": "This action cannot be cancelled here.",
     "Játékosbelépés szimulálása": "Simulate player login",
-    "Változás nélküli eredmény szimulálása": "Simulate no changes"
+    "Változás nélküli eredmény szimulálása": "Simulate no changes",
+    "Túl sok azonosító illeszkedik. Pontosítsd a naplószűrést.": "Too many identities match. Refine the journal filter.",
+    "Cél account (jelenlegi)": "Target account (current)",
+    "Karakter neve vagy GUID": "Character name or GUID",
+    "Cél account neve vagy ID": "Target account name or ID",
+    "Végrehajtó account neve vagy ID": "Executor account name or ID",
+    "Ismeretlen vagy törölt karakter": "Unknown or deleted character",
+    "Ismeretlen account": "Unknown account"
   }
 }

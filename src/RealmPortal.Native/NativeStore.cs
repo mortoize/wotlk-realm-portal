@@ -11,7 +11,7 @@ public sealed partial class NativeBackend : IPortalStore
 {
  private readonly MySqlStore? storeCatalog;
  private MySqlStore StoreCatalog=>storeCatalog??throw new DemoException("A Store jelenleg nem érhető el.",503);
- private sealed record StoreOwner(CharacterInfo Character,int ClassId,int Race,Dictionary<int,long> Items,HashSet<int> Spells,Dictionary<int,int> Skills);
+ private sealed record StoreOwner(CharacterInfo Character,int ClassId,int Race,Dictionary<int,long> Items,HashSet<uint> Spells,Dictionary<int,int> Skills);
  private sealed record StorePurchaseContext(string Catalog,int PolicyRevision,string TemplateHash,int ItemId,string Name,int MaxCount,int LearnSpellId);
  private async Task<(NativeRealm Realm,AdminSettings Settings)> StoreRealm(string id,CancellationToken token)
  {
@@ -27,7 +27,7 @@ public sealed partial class NativeBackend : IPortalStore
  private async Task<StoreOwner> StoreCharacter(PortalActor actor,NativeRealm realm,string? id,CancellationToken token)
  {
   var c=await OwnedServiceCharacter(actor,realm,id,token);if(c.IsBot)throw new DemoException("Bot számára nem indítható vásárlás.",403);
-  var items=new Dictionary<int,long>();var spells=new HashSet<int>();var skills=new Dictionary<int,int>();int classId,race;
+  var items=new Dictionary<int,long>();var spells=new HashSet<uint>();var skills=new Dictionary<int,int>();int classId,race;
   await using var connection=await Open(token);
   await using(var query=new MySqlCommand($"SELECT class,race FROM {C(realm)}.characters WHERE guid=@guid AND account=@account",connection))
   {
@@ -38,10 +38,7 @@ public sealed partial class NativeBackend : IPortalStore
   {
    query.Parameters.AddWithValue("@guid",c.Id);await using var reader=await query.ExecuteReaderAsync(token);while(await reader.ReadAsync(token))items[reader.GetInt32("itemEntry")]=Convert.ToInt64(reader["amount"],CultureInfo.InvariantCulture);
   }
-  await using(var query=new MySqlCommand($"SELECT spell FROM {C(realm)}.character_spell WHERE guid=@guid AND disabled=0",connection))
-  {
-   query.Parameters.AddWithValue("@guid",c.Id);await using var reader=await query.ExecuteReaderAsync(token);while(await reader.ReadAsync(token))spells.Add(reader.GetInt32("spell"));
-  }
+  spells=await CharacterSpellReader.ReadAsync(connection,realm.CharacterDatabase,uint.Parse(c.Id,CultureInfo.InvariantCulture),token);
   await using(var query=new MySqlCommand($"SELECT skill,value FROM {C(realm)}.character_skills WHERE guid=@guid",connection))
   {
    query.Parameters.AddWithValue("@guid",c.Id);await using var reader=await query.ExecuteReaderAsync(token);while(await reader.ReadAsync(token))skills[reader.GetInt32("skill")]=reader.GetInt32("value");
@@ -56,8 +53,8 @@ public sealed partial class NativeBackend : IPortalStore
   if(template.Category is "mount" or "pet" or "companion")
   {
    if(template.LearnSpellId<=0)return "A tanulható pet vagy mount spell még nem igazolt.";
-   if(owner.Spells.Contains(template.LearnSpellId))return "Ezt a petet vagy mountot már ismeri a karakter.";
-   if(!template.LevelClassUsable(owner.Character.Level,owner.ClassId)||template.Races>0&&(template.Races&(1L<<(owner.Race-1)))==0||template.RequiredSkill>0&&owner.Skills.GetValueOrDefault(template.RequiredSkill)<template.RequiredSkillRank||template.RequiredSpell>0&&!owner.Spells.Contains(template.RequiredSpell))return "A pet vagy mount tanulási feltételei még nem teljesülnek.";
+   if(owner.Spells.Contains((uint)template.LearnSpellId))return "Ezt a petet vagy mountot már ismeri a karakter.";
+   if(!template.LevelClassUsable(owner.Character.Level,owner.ClassId)||template.Races>0&&(template.Races&(1L<<(owner.Race-1)))==0||template.RequiredSkill>0&&owner.Skills.GetValueOrDefault(template.RequiredSkill)<template.RequiredSkillRank||template.RequiredSpell>0&&!owner.Spells.Contains((uint)template.RequiredSpell))return "A pet vagy mount tanulási feltételei még nem teljesülnek.";
   }
   return "";
  }
@@ -146,7 +143,7 @@ public sealed partial class NativeBackend : IPortalStore
   catch(DemoException e){return new("failed",e.Message+" A SHARD-foglalás felszabadult.");}
   var owner=await StoreCharacter(actor,realm,order.CharacterId,token);
   if(owner.Character.Online||owner.Character.Revision!=quote.Revision)return new("failed","A karakter állapota megváltozott; nem indult kézbesítés. A SHARD-foglalás felszabadult.");
-  if(context.MaxCount>0&&owner.Items.GetValueOrDefault(context.ItemId)>=context.MaxCount||context.LearnSpellId>0&&owner.Spells.Contains(context.LearnSpellId))return new("failed","A karakter már rendelkezik a megvásárolni kívánt tartalommal. A SHARD-foglalás felszabadult.");
+  if(context.MaxCount>0&&owner.Items.GetValueOrDefault(context.ItemId)>=context.MaxCount||context.LearnSpellId>0&&owner.Spells.Contains((uint)context.LearnSpellId))return new("failed","A karakter már rendelkezik a megvásárolni kívánt tartalommal. A SHARD-foglalás felszabadult.");
   // The parser accepts a numeric GUID, so a concurrent rename cannot redirect the parcel.
   if(!uint.TryParse(order.CharacterId,NumberStyles.None,CultureInfo.InvariantCulture,out var guid)||guid==0)throw new InvalidDataException("Invalid store recipient.");
   await Soap(realm,$"send items {guid} \"{MailSubject(order)}\" \"{MailBody(order,context)}\" {context.ItemId}:1",token);

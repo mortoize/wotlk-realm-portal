@@ -56,7 +56,7 @@ public sealed partial class NativeBackend
     }
     private async Task<ProfessionInfo[]> CharacterProfessions(NativeRealm realm,string guid,CancellationToken token)
     {
-        await using var connection=await Open(token);var learned=new HashSet<uint>();await using(var spells=new MySqlCommand($"SELECT spell FROM {C(realm)}.character_spell WHERE guid=@guid",connection)){spells.Parameters.AddWithValue("@guid",guid);await using var reader=await spells.ExecuteReaderAsync(token);while(await reader.ReadAsync(token))learned.Add(reader.GetUInt32(0));}
+        await using var connection=await Open(token);var learned=await CharacterSpellReader.ReadAsync(connection,realm.CharacterDatabase,uint.Parse(guid,CultureInfo.InvariantCulture),token);
         await using var command=new MySqlCommand($"SELECT skill,value,`max` FROM {C(realm)}.character_skills WHERE guid=@guid",connection);command.Parameters.AddWithValue("@guid",guid);
         await using var skills=await command.ExecuteReaderAsync(token);var result=new List<ProfessionInfo>();
         while(await skills.ReadAsync(token))if(Professions.TryGetValue(skills.GetInt32("skill"),out var key)){var recipes=(dbc.Armory.Recipes.GetValueOrDefault(skills.GetInt32("skill"))??[]).Where(learned.Contains).Select(id=>dbc.Armory.Spells[id]).OrderBy(s=>s.Name,StringComparer.Ordinal).Select(s=>new ProfessionRecipe((int)s.Id,s.Name,s.Icon)).ToArray();result.Add(new(key,CatalogRules.Professions.GetValueOrDefault(key,key),skills.GetInt32("value"),recipes.Length,CatalogRules.Secondary(key),skills.GetInt32("max"),recipes));}

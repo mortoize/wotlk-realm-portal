@@ -144,7 +144,7 @@ public sealed class PortalFunctions(PortalEngineHost host, IConfiguration config
                 if(engine is not IPortalOperations operations)throw new DemoException("A műveleti napló ebben a módban nem érhető el.",501);
                 int N(string key,int fallback)=>query[key] is null?fallback:int.TryParse(query[key],out var n)?n:throw new DemoException("Érvénytelen naplószűrés.");
                 DateTimeOffset? D(string key)=>string.IsNullOrEmpty(query[key])?null:DateTimeOffset.TryParse(query[key],System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.AssumeUniversal,out var d)?d:throw new DemoException("Érvénytelen naplószűrés.");
-                return await Reply(request,await operations.GetOperationLogAsync(actor,new(query["kind"]??"operations",query["realm"]??"all",query["search"]??"",query["status"]??"all",N("page",1),N("pageSize",25),query["descending"]!="false",D("from"),D("to")),token));
+                return await Reply(request,await operations.GetOperationLogAsync(actor,new(query["kind"]??"operations",query["realm"]??"all",query["search"]??"",query["status"]??"all",N("page",1),N("pageSize",25),query["descending"]!="false",D("from"),D("to"),query["actor"]??"",query["character"]??"",query["targetAccount"]??""),token));
             }
             if (request.Method == "GET" && path == "characters")
             {

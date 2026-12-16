@@ -1779,6 +1779,13 @@
     "A FastForward törölve. A SHARD-foglalás felszabadult.": "FastForward cancelado. Se liberó la reserva de SHARD.",
     "Ez a művelet itt nem törölhető.": "Esta acción no se puede cancelar aquí.",
     "Játékosbelépés szimulálása": "Simular inicio de sesión del jugador",
-    "Változás nélküli eredmény szimulálása": "Simular resultado sin cambios"
+    "Változás nélküli eredmény szimulálása": "Simular resultado sin cambios",
+    "Túl sok azonosító illeszkedik. Pontosítsd a naplószűrést.": "Coinciden demasiadas identidades. Precisa el filtro del registro.",
+    "Cél account (jelenlegi)": "Account de destino (actual)",
+    "Karakter neve vagy GUID": "Nombre de personaje o GUID",
+    "Cél account neve vagy ID": "Nombre o ID del account de destino",
+    "Végrehajtó account neve vagy ID": "Nombre o ID del account ejecutor",
+    "Ismeretlen vagy törölt karakter": "Personaje desconocido o eliminado",
+    "Ismeretlen account": "Account desconocido"
   }
 }
