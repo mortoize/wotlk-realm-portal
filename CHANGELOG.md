@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0-RC3 · sprint release
+
+- Integrate the accepted native Store, rule-based pricing/FF sets, profession API1, Store/journal corrections and reference iLvl/Heroic/faction eligibility work into main with preserved history.
+- Publish an integrated RC image pair and verified source/checksum manifests. No additional behavior, migration or native game code/image change beyond the accepted candidates.
+
 ## 0.5.0-RC2 · candidate
 
 - Complete ToC source proof through native faction-gated loot references: exact positive player-team conditions are attainable, with AND/OR branch checks. Unknown, contradictory, negative and complex gates remain unproven; source/ICC restrictions still apply. The read-only Monster check exposed this missing link before acceptance.
