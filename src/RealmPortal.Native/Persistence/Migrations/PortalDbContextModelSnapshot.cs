@@ -622,6 +622,10 @@ namespace RealmPortal.Native.Persistence.Migrations
                     b.Property<long>("CreatedTicks")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -739,6 +743,157 @@ namespace RealmPortal.Native.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("portal_services", (string)null);
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Persistence.PortalStoreItemRow", b =>
+                {
+                    b.Property<string>("RealmId")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<long>("ClassMask")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("Disabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("Included")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("ItemLevel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Price")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("PriceOverride")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("PriceRule")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<int>("Quality")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RequiredLevel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Slot")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("SourceEvidence")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<int>("SourceMask")
+                        .HasColumnType("int");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<int>("Subclass")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TemplateJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("RealmId", "ItemId");
+
+                    b.HasIndex("RealmId", "Name", "ItemId");
+
+                    b.HasIndex("RealmId", "Included", "Category", "Subclass", "ItemId");
+
+                    b.HasIndex("RealmId", "State", "Category", "ItemLevel", "ItemId");
+
+                    b.ToTable("portal_store_items", (string)null);
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Persistence.PortalStorePolicyRow", b =>
+                {
+                    b.Property<string>("RealmId")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("CatalogVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("PolicyJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<long?>("RefreshedTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("RealmId");
+
+                    b.ToTable("portal_store_policies", (string)null);
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Persistence.PortalStoreSetRow", b =>
+                {
+                    b.Property<string>("RealmId")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("DefinitionJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("RealmId", "Id");
+
+                    b.HasIndex("RealmId", "Name", "Id");
+
+                    b.ToTable("portal_store_sets", (string)null);
                 });
 
             modelBuilder.Entity("RealmPortal.Native.Persistence.PortalWalletRow", b =>

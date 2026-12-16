@@ -22,6 +22,7 @@
 | [Native foundations](NATIVE-FOUNDATIONS.md) | WotLK credentials, registration, sessions and public projection boundaries |
 | [Native administration](NATIVE-ADMINISTRATION.md) | GM scope, autocomplete, online state and audited SOAP actions |
 | [Player services](PLAYER-SERVICES.md) | Automatic pricing, SHARD holds, fulfillment, FF reservations and reconciliation |
+| [Store](STORE.md) | Source-based Pre-ICC catalog, admin review/prices and verified one-item delivery |
 | [Payments](PAYMENTS.md) | Dummy/PayPal/Stripe, packages, currency and webhook/provider state |
 | [Armory data](ARMORY-DATA.md) | Saved Stats, Talents/Specs, Professions, Achievements and filters |
 | [Armory/localization/media](ARMORY-LOCALIZATION.md) | Five JSON locales, English WoW names and optional local 3D assets |
@@ -31,7 +32,7 @@
 
 ## Contribute and verify
 
-[Development](DEVELOPMENT.md) · [Contributing/translations](../CONTRIBUTING.md) · [Security reporting](../SECURITY.md) · [Manual Playwright exploration](PLAYWRIGHT-EXPLORATION.md) · [Changelog](../CHANGELOG.md) · [Third-party notices](../THIRD-PARTY-NOTICES.md)
+[Development](DEVELOPMENT.md) · [Contributing/translations](../CONTRIBUTING.md) · [Security reporting](../SECURITY.md) · [Store verification](STORE-VERIFICATION.md) · [Manual Playwright exploration](PLAYWRIGHT-EXPLORATION.md) · [Changelog](../CHANGELOG.md) · [Third-party notices](../THIRD-PARTY-NOTICES.md)
 
 Feature-source 043c509 was checked with 267 .NET/MySQL, 64 API/UI and 9 security/browser tests, no failures or skips; 13 public Monster browser checks also passed. This is not a claim of live game fulfillment, live payment acceptance, or tests of every email service.
 

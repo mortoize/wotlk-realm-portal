@@ -69,7 +69,7 @@ test('FastForward profile invalidates quote; unknown fulfillment retains its hol
 test('Store categories, Trade full character manifest and profession guard', async ({ page }) => {
   await login(page); await reset(page); await page.getByRole('link', { name: 'Store · tárgybolt', exact: true }).click();
   await page.getByRole('button', { name: 'Petek', exact: true }).click();
-  await expect(page.locator('.auction-table tbody tr')).toHaveCount(2);
+  await expect(page.locator('.auction-empty')).toContainText('Nincs megfelelő találat');await expect(page.locator('main')).not.toContainText('Curious Whelpling');
   await page.getByRole('link', { name: 'Trade · játékospiac', exact: true }).click();
   await page.getByRole('combobox', { name: 'Kategória', exact: true }).selectOption('character');
   await page.getByRole('button', { name: /Részletek|Előnézet/ }).first().click();

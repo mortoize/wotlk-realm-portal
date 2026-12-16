@@ -15,8 +15,11 @@ Maintenance inside a running container:
 ```sh
 dotnet RealmPortal.Functions.dll --setup-token
 dotnet RealmPortal.Functions.dll --migrate-portal
+dotnet RealmPortal.Functions.dll --inspect-store-catalog 1
 ```
 
 Setup-token output is a private local operator secret. Migration uses this process's portal connection; use a migration identity or pre-generated EF SQL for DDL. --recover-admin ACCOUNT resets that account's factor and is an explicit operator recovery action, not a routine startup step.
 
 See docs/SECURITY-SETUP.md, docs/PORTAL-DATA.md, docs/CONFIGURATION.md and docs/OPERATIONS.md in this directory. OCI labels record source/version/license; image documentation contains no live secrets or game media.
+
+Native Store requires matching DBC/source read permissions and portal migrations through ConfigurableStoreRulesAndSets (nine migrations,21 tables), including Map.dbc for source types. The operator-only --refresh-store-catalog REALM EXPECTED_REVISION command refreshes the portal projection and preserves its activation state. Rules and item sets are stored separately from native game data. Its catalog stays inactive until configured and explicitly enabled. Ordered rules automatically determine eligibility and deterministic prices; unusable price references fall back to the required base price. Both catalog APIs exclude disallowed, unknown-source and unpriced index entries. Delivery uses existing SOAP and verifies persisted mail; uncertain delivery is not resent. See docs/STORE.md.

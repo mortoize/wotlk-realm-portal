@@ -1,0 +1,22 @@
+@inherits PortalPage
+@inject IPortalStoreEditor Editor
+@inject IPortalStore Store
+@inject IPortalBackend Backend
+<div class="auction-bar"><span class="tag gold">@L["Pre-ICC katalógus"]</span><span>@Session.Format(Session.Data?.Wallet.Available??"0") SHARD · @L["Elérhető egyenleg"]</span><a href="/orders">@L["Vásárlásaim"]</a></div>
+<div class="auction-layout">
+ <AuctionCategoryTree Selected="@query.Taxon" OnChange="Taxon"/>
+ <div class="auction-main">
+ <div class="actions store-tabs"><button aria-pressed="@((!showSets).ToString().ToLowerInvariant())" @onclick="()=>SetMode(false)">@L["Itemek"]</button><button aria-pressed="@showSets.ToString().ToLowerInvariant()" @onclick="()=>SetMode(true)">@L["Item szettek"]</button></div>
+ @if(!showSets){<StoreFilters Query="query" Qualities="page?.Qualities" OnChange="Filter"/>}else{<CharacterSelector/><label>@L["Szett keresése"]<input type="search" value="@query.Search" @oninput="e=>Filter(query with{Search=e.Value?.ToString()??string.Empty})" maxlength="100"/></label>}
+ @if(rangeError){<p class="error" role="alert">@L["Érvényes iLvl-tartományt adj meg; a minimum ne legyen nagyobb a maximumnál."]</p>}
+ @if(error){<div class="notice" role="alert"><p>@L["A Store most nem tölthető be. Próbáld újra."]</p><button @onclick="Retry" disabled="@loading">@L["Újrapróbálás"]</button></div>}
+ @if(stateError){<p class="error" role="alert">@L["A karakter állapota most nem ellenőrizhető. A vásárlás szünetel."]</p>}
+ @if(page is {Enabled:false}||sets is {Enabled:false}){<p class="notice" role="status">@L["A Store ezen a realmen jelenleg nem aktív."]</p>}
+ <p class="small" role="status">@L.Format("{0} találat",(showSets?sets?.Total:page?.Total)??0)</p>
+ @if(showSets){<StoreSetGrid Rows="@(sets?.Rows??[])" Loading="@(loading&&!checking)" Selected="@selectedSet?.Definition.Id" OnSelect="SelectSet"/>}else{<StoreProductGrid Rows="@(page?.Rows??[])" RealmId="@Session.RealmId" Selected="@selected?.ItemId" Loading="@(loading&&!checking)" OnSelect="Select"/>}
+ <div class="row between auction-pagination"><button disabled="@(loading||CurrentPage<=1)" @onclick="()=>Load(query with{Page=CurrentPage-1})">@L["Előző oldal"]</button><span>@L.Format("{0}/{1}. oldal",CurrentPage,Pages)</span><button disabled="@(loading||CurrentPage>=Pages)" @onclick="()=>Load(query with{Page=CurrentPage+1})">@L["Következő oldal"]</button></div>
+ @if(selectedSet is {} bundle){<section class="section store-purchase"><h2>@bundle.Definition.Name</h2><ul>@foreach(var member in bundle.Members){<li>@(member.Product?.Name??"ItemID "+member.Line.ItemId) × @member.Line.Quantity</li>}</ul><p>@L["A szett teljes tartalma a kiválasztott karakter játékbeli postaládájába érkezik."]</p>@if(!bundle.CanBuy){<p class="notice" role="status">@L.Text(bundle.Reason)</p>}@if(quoteFailed){<button class="store-quote-retry" @onclick="RetryPrice" disabled="@(loading||checking||!stateKnown)">@L["Ár újrapróbálása"]</button>}<ServiceConfirmation Enabled="@(stateKnown&&!checking&&!loading&&!error&&bundle.CanBuy)"/></section>}
+
+ @if(selected is {} product){<section class="section store-purchase" aria-label="@L["Kiválasztott tárgy"]"><h2>@product.Name</h2><p>@product.Binding · @product.Slot · @product.RequiredLevel / @product.ItemLevel</p><p>@L["Kézbesítés a kiválasztott karakter játékbeli postaládájába. Mennyiség: 1."]</p>@if(!product.CanBuy){<p class="notice" role="status">@L.Text(product.Reason)</p>}@if(quoteFailed){<button class="store-quote-retry" @onclick="RetryPrice" disabled="@(loading||checking||!stateKnown)">@L["Ár újrapróbálása"]</button>}<ServiceConfirmation Enabled="@(stateKnown&&!checking&&!loading&&!error&&product.CanBuy)"/></section>}
+ </div>
+</div>

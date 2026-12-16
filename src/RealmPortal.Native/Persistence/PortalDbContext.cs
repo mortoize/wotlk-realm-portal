@@ -5,6 +5,8 @@ namespace RealmPortal.Native.Persistence;
 
 public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) : DbContext(options)
 {
+    public DbSet<PortalStorePolicyRow> StorePolicies=>Set<PortalStorePolicyRow>();
+    public DbSet<PortalStoreItemRow> StoreItems=>Set<PortalStoreItemRow>();
     public DbSet<AccountProfileRow> Profiles=>Set<AccountProfileRow>();
     public DbSet<PortalServiceQuoteRow> ServiceQuotes=>Set<PortalServiceQuoteRow>();
     public DbSet<PortalServiceOrderRow> ServiceOrders=>Set<PortalServiceOrderRow>();
@@ -24,9 +26,13 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
     public DbSet<PortalLedgerRow> Ledger=>Set<PortalLedgerRow>();
     public DbSet<PortalPaymentEventRow> PaymentEvents=>Set<PortalPaymentEventRow>();
 
+    public DbSet<PortalStoreSetRow> StoreSets=>Set<PortalStoreSetRow>();
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.UseCollation("utf8mb4_bin");
+        model.Entity<PortalStoreSetRow>(b=>{b.ToTable("portal_store_sets");b.HasKey(x=>new{x.RealmId,x.Id});b.Property(x=>x.RealmId).HasMaxLength(32);b.Property(x=>x.Id).HasMaxLength(32);b.Property(x=>x.Name).HasMaxLength(120);b.Property(x=>x.Revision).IsConcurrencyToken();b.HasIndex(x=>new{x.RealmId,x.Name,x.Id});});
+        model.Entity<PortalStorePolicyRow>(b=>{b.ToTable("portal_store_policies");b.HasKey(x=>x.RealmId);b.Property(x=>x.RealmId).HasMaxLength(32);b.Property(x=>x.CatalogVersion).HasMaxLength(64);b.Property(x=>x.PolicyJson).HasColumnType("longtext");b.Property(x=>x.Revision).IsConcurrencyToken();});
+        model.Entity<PortalStoreItemRow>(b=>{b.ToTable("portal_store_items");b.HasKey(x=>new{x.RealmId,x.ItemId});b.Property(x=>x.RealmId).HasMaxLength(32);b.Property(x=>x.Name).HasMaxLength(255);b.Property(x=>x.Category).HasMaxLength(16);b.Property(x=>x.Slot).HasMaxLength(32);b.Property(x=>x.State).HasMaxLength(16);b.Property(x=>x.Source).HasMaxLength(1000);b.Property(x=>x.PriceRule).HasMaxLength(120);b.HasIndex(x=>new{x.RealmId,x.Included,x.Category,x.Subclass,x.ItemId});b.Property(x=>x.SourceEvidence).HasMaxLength(1000);b.Property(x=>x.PriceOverride).HasMaxLength(60);b.Property(x=>x.Price).HasMaxLength(60);b.Property(x=>x.TemplateJson).HasColumnType("longtext");b.HasIndex(x=>new{x.RealmId,x.State,x.Category,x.ItemLevel,x.ItemId});b.HasIndex(x=>new{x.RealmId,x.Name,x.ItemId});});
         model.Entity<PortalServiceQuoteRow>(b=>
         {
             b.ToTable("portal_service_quotes");b.HasKey(x=>x.Id);b.Property(x=>x.Id).HasMaxLength(32);
@@ -35,6 +41,7 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
         });
         model.Entity<PortalServiceOrderRow>(b=>
         {
+            b.Property(x=>x.DisplayName).HasMaxLength(255);
             b.ToTable("portal_service_orders");b.HasKey(x=>x.Id);b.Property(x=>x.Id).HasMaxLength(32);
             b.Property(x=>x.ActorKey).HasMaxLength(128);b.Property(x=>x.ActorId).HasMaxLength(32);b.Property(x=>x.ActorName).HasMaxLength(17);
             b.Property(x=>x.RequestId).HasMaxLength(100);b.Property(x=>x.RequestHash).HasMaxLength(64);b.Property(x=>x.QuoteId).HasMaxLength(32);

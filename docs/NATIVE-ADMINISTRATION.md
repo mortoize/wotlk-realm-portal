@@ -26,7 +26,7 @@ Minden kérés accounttal együtt egyedi azonosítót és tartós nyugtát kap. 
 
 Globális GM szerkesztheti a szolgáltatáskatalógust, egész SHARD-árakat, Store/Trade szabályokat, providerállapotot, napi jutalomszabályt, előkészített realmeket, portálnevet, regisztráció engedélyezését, beépített sablont és supportmegjegyzést. A beállítás mentése verzióellenőrzött; párhuzamos admin módosítása 409-et ad. A realmre szóló GM csak saját realmje karaktereit és műveleteit kezelheti; globális konfigurációt nem menthet. A jogot minden kérés újra ellenőrzi.
 
-A szolgáltatások árazása/engedélyezése előkészítő konfiguráció. A fizetős játékosszolgáltatások, Store/Trade, aktivitási jutalmazás, recept- és szakmaszolgáltatás még nem teljesít natív játékműveletet. A saját MySQL SHARD-wallet és payment ledger működik: Dummy, PayPal és Stripe konfigurálható, saját merchantadatokkal. Részletek: [Payments](PAYMENTS.md). A theme-manifest ellenőrizhető/tárolható, tetszőleges külső kódot vagy assetet nem tölt be.
+A fizetős játékosszolgáltatások és a [Store](STORE.md) már tartós SHARD-foglalással és ellenőrzött natív teljesítéssel működnek. A realm szerinti Store-katalógust és árazást saját realmjében a GM is kezelheti; globális kategóriaszabályt csak a globális GM menthet. Trade, aktivitási jutalmazás, recept- és szakmaszolgáltatás még nem teljesít natív játékműveletet. A saját MySQL SHARD-wallet és payment ledger működik: Dummy, PayPal és Stripe konfigurálható, saját merchantadatokkal. Részletek: [Payments](PAYMENTS.md). A theme-manifest ellenőrizhető/tárolható, tetszőleges külső kódot vagy assetet nem tölt be.
 
 ## Privát üzemeltetési konfiguráció
 

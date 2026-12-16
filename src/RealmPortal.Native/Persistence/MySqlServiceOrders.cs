@@ -16,7 +16,7 @@ public sealed class MySqlServiceOrders(PortalDataOptions options)
     public static string ActorKey(PortalActor actor)=>PortalPayments.ActorKey(actor);
     public static bool Terminal(string status)=>status is "completed" or "failed" or "cancelled" or "expired";
     public static QuoteInfo Quote(PortalServiceQuoteRow row)=>JsonSerializer.Deserialize<QuoteInfo>(row.QuoteJson,Json)??throw new InvalidDataException("Invalid service quote.");
-    public static OrderInfo Projection(PortalServiceOrderRow row)=>new(row.Id,PlayerServices.Name(row.Kind),row.Target,row.RealmId,row.Price,row.Status,row.QuoteId,new(row.CreatedTicks,TimeSpan.Zero),row.Message);
+    public static OrderInfo Projection(PortalServiceOrderRow row)=>new(row.Id,row.DisplayName??PlayerServices.Name(row.Kind),row.Target,row.RealmId,row.Price,row.Status,row.QuoteId,new(row.CreatedTicks,TimeSpan.Zero),row.Message);
     public async Task SaveQuoteAsync(PortalActor actor,QuoteInfo quote,string context,int revision,CancellationToken token)
     {
         await using var db=Context();
@@ -62,7 +62,7 @@ public sealed class MySqlServiceOrders(PortalDataOptions options)
         var q=Quote(quote);var price=BigInteger.Parse(ServicePricing.Amount(q.Price),CultureInfo.InvariantCulture);
         if(wallet.NeedsReview||BigInteger.Parse(wallet.Total,CultureInfo.InvariantCulture)-held<price)throw new DemoException("Nincs elegendő elérhető SHARD.",409);
         var id="s"+Guid.NewGuid().ToString("N")[1..];
-        var order=new PortalServiceOrderRow{Id=id,ActorKey=ActorKey(actor),ActorId=actor.AccountId,ActorName=actor.Name,RequestId=request.RequestId,RequestHash=hash,QuoteId=q.Id,RealmId=q.RealmId,Kind=q.Kind,CharacterId=q.CharacterId,Target=q.Target,Price=q.Price,NativeRequestId="rp-"+id,ActiveTargetKey=targetKey,CreatedTicks=now,UpdatedTicks=now,Message="A SHARD-foglalás elkészült; a művelet indításra vár."};
+        var order=new PortalServiceOrderRow{Id=id,ActorKey=ActorKey(actor),ActorId=actor.AccountId,ActorName=actor.Name,RequestId=request.RequestId,RequestHash=hash,QuoteId=q.Id,RealmId=q.RealmId,Kind=q.Kind,CharacterId=q.CharacterId,Target=q.Target,DisplayName=q.Name,Price=q.Price,NativeRequestId="rp-"+id,ActiveTargetKey=targetKey,CreatedTicks=now,UpdatedTicks=now,Message="A SHARD-foglalás elkészült; a művelet indításra vár."};
         db.ServiceOrders.Add(order);await Audit(db,order,actor.Name,"",now,token);root.Version++;
         await db.SaveChangesAsync(token);await tx.CommitAsync(token);return(order,true);
     }

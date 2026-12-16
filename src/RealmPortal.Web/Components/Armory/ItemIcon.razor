@@ -1,10 +1,11 @@
 @inject Microsoft.JSInterop.IJSRuntime JS
 @implements IAsyncDisposable
-<img @ref="image" src="@("/icons/"+Category+".svg")" width="40" height="40" alt=""/>
+<img @ref="image" src="@("/icons/"+Fallback+".svg")" width="40" height="40" alt=""/>
 @code{
  [Parameter]public int AppearanceItemId{get;set;}[Parameter]public string Category{get;set;}="armor";
+ private string Fallback=>Category switch{"companion"=>"pet","container"=>"armor",_=>Category};
  private ElementReference image;private ItemIconInterop? interop;private int last=-1;private bool changed;
  protected override void OnParametersSet(){if(last!=AppearanceItemId){last=AppearanceItemId;changed=true;}}
  protected override async Task OnAfterRenderAsync(bool first){if(!changed)return;changed=false;interop??=new(JS);try{await interop.LoadAsync(image,AppearanceItemId,Category);}catch(Microsoft.JSInterop.JSDisconnectedException){}catch(Microsoft.JSInterop.JSException){}}
- public async ValueTask DisposeAsync(){if(interop is null)return;try{await interop.DisposeAsync();}catch(Microsoft.JSInterop.JSDisconnectedException){}}
+ public async ValueTask DisposeAsync(){if(interop is null)return;try{await interop.ReleaseAsync(image);await interop.DisposeAsync();}catch(Microsoft.JSInterop.JSDisconnectedException){}}
 }
