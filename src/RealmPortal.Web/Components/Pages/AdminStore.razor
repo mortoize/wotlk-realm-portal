@@ -1,0 +1,27 @@
+@page "/admin/store"
+@attribute [Authorize(Policy="PortalAdmin")]
+@layout AdminLayout
+@inherits PortalPage
+@inject IPortalStore Store
+<PageTitle>Store · RealmPortal Admin</PageTitle>
+<PageHeading Title="Store" Description="@L["Realm szerinti katalógus, Pre-ICC forrásellenőrzés és SHARD-árazás."]"/>
+@if(!Session.IsNative){<p class="notice">@L["A mintakatalógus a Store, Trade és szakmák beállításainál látható."]</p><a href="/admin/commerce">@L["Store, Trade és szakmák"]</a>}
+else{
+ @if(message.Length>0){<p role="@(failed?"alert":"status")" class="@(failed?"notice":"notification")">@L.Text(message)</p>}
+ <div class="actions"><button @onclick="Reload" disabled="@busy">@L["Adatok frissítése"]</button><button @onclick="RefreshCatalog" disabled="@(busy||settings is null)">@L["Katalógus frissítése"]</button><a href="/store">@L["Store böngészése"]</a></div>
+ <p class="note">@L["A frissítés a realm forrásadatait olvassa. Az új katalógus ellenőrzésig szünetel; nem ír játékadatot."]</p>
+ @if(settings is {} data){
+ <section class="section"><h2>@L["Katalógus állapota"]</h2><p>@L.Format("{0} összesen · {1} jóváhagyott · {2} kizárt · {3} ellenőrzendő · {4} árazatlan",data.Total,data.Approved,data.Excluded,data.Review,data.Unpriced)</p><p class="small">@(data.RefreshedAt?.ToString("g")??"—") UTC</p></section>
+ <section class="section"><h2>@L["Store árak és elérhetőség"]</h2><div class="fields store-policy-form">
+ <label class="check"><input type="checkbox" @bind="enabled"/>@L["Store aktív ezen a realmen"]</label>
+ <label>@L["Alapár (SHARD)"]<input @bind="defaultPrice" inputmode="numeric" maxlength="60"/></label>
+ <label>Emblem of Triumph → SHARD<input @bind="triumphPrice" inputmode="numeric" maxlength="60"/></label>
+ <label>Emblem of Frost → SHARD<input @bind="frostPrice" inputmode="numeric" maxlength="60"/></label>
+ <button class="primary" @onclick="SavePolicy" disabled="@busy">@L["Árak és elérhetőség mentése"]</button></div><p class="note">@L["A 0 nem ingyenes tételt jelent: az árszabály nincs beállítva. A tételes ár felülbírálja az alapárat és az emblemreferenciát."]</p></section>
+ <section class="section"><h2>@L["Katalógus és forrásellenőrzés"]</h2><div class="auction-filters"><label>@L["Tárgy keresése"]<input type="search" value="@search" @oninput="Search" maxlength="100"/></label><label>@L["Állapot"]<select value="@state" @onchange="State"><option value="all">@L["Mind"]</option><option value="approved">@L["Jóváhagyott"]</option><option value="excluded">@L["Kizárt"]</option><option value="review">@L["Ellenőrzendő"]</option><option value="unpriced">@L["Árazásra vár"]</option></select></label></div>
+ <StoreReviewGrid Rows="@(review?.Rows??[])" RealmId="@Session.RealmId" Loading="@busy" OnEdit="Edit"/>
+ <div class="row between auction-pagination"><button disabled="@(busy||review is null||review.Page<=1)" @onclick="()=>LoadReview(review!.Page-1)">@L["Előző oldal"]</button><span>@L.Format("{0}/{1}. oldal",review?.Page??1,review?.Pages??1)</span><button disabled="@(busy||review is null||review.Page>=review.Pages)" @onclick="()=>LoadReview(review!.Page+1)">@L["Következő oldal"]</button></div></section>
+ @if(editing is {} item){<section class="section store-item-editor"><h2>@item.Product.Name · @item.Product.ItemId</h2><div class="fields"><label>@L["Tételes ár (üres: árszabály)"]<input @bind="priceOverride" inputmode="numeric" maxlength="60"/></label><label class="check"><input type="checkbox" @bind="disabled"/>@L["Letiltva"]</label></div><label>@L["Igazolt alternatív Pre-ICC forrás"]<textarea @bind="evidence" rows="3" maxlength="1000"></textarea></label><p class="note">@L["Ez a forrásleírás a játékosok számára is látható."] @L["Csak ellenőrzött alternatív beszerzési utat adj meg. A megjegyzés és a változtatás a műveleti naplóba kerül."]</p><button class="primary" @onclick="SaveItem" disabled="@busy">@L["Tétel mentése"]</button></section>}
+ }
+ else if(busy){<p role="status">@L["Katalógus betöltése…"]</p>}
+}

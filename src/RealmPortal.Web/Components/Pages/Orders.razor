@@ -4,4 +4,4 @@
 <PageTitle>@L["Műveleteim · RealmPortal"]</PageTitle>
 <PageHeading Title="@L["Műveleteim"]" Description="@L[Session.IsNative?"SHARD-foglalások és szerveroldali teljesítések állapota.":"SHARD-foglalás, dummy teljesítés és egyeztetés. Bizonytalan eredménynél nincs vak újraküldés."]"/>
 <OrdersList Orders="@(Session.Data?.Orders??[])"/>
-<div class="actions"><a href="/shop">@L["Vissza a szolgáltatásokhoz"]</a>@if(!Session.IsNative){<a href="/store">@L["Store böngészése"]</a>}</div>
+<div class="actions"><a href="/shop">@L["Vissza a szolgáltatásokhoz"]</a><a href="/store">@L["Store böngészése"]</a></div>

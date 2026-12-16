@@ -381,3 +381,7 @@ html,body{margin:0;min-height:100%;background:#f5f2f8}body{font-family:'Segoe UI
  .portal .topbar>form{grid-column:2;width:100%;margin:0}
  .portal .topbar>form>button{width:100%}
 }
+
+.native-store-grid .auction-meta,.store-item-editor,.store-purchase{overflow-wrap:anywhere}.native-store-grid .store-selected td{background:var(--rp-soft)}.store-item-editor>label{display:flex;flex-direction:column;gap:8px}.store-item-editor textarea{width:100%;max-width:70ch}.store-policy-form{margin-block:12px}
+
+@media(max-width:700px){.portal .table-wrap .store-review-grid{min-width:0;width:100%}}

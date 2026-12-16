@@ -5,6 +5,16 @@ using Microsoft.EntityFrameworkCore;
 using RealmPortal.Functions;
 using RealmPortal.Native.Persistence;
 
+if(args.Length==2&&args[0]=="--inspect-store-catalog")
+{
+    var config=new ConfigurationBuilder();if(Environment.GetEnvironmentVariable("PortalConfigPath") is {} file)config.AddJsonFile(file,optional:false);config.AddEnvironmentVariables();
+    var native=config.Build().GetSection("Native").Get<RealmPortal.Native.NativeOptions>()??throw new InvalidOperationException("Native configuration is required.");native.Validate();
+    if(!int.TryParse(args[1],out var realmId))throw new InvalidOperationException("A numeric realm ID is required.");var realm=native.Realms.Single(x=>x.Id==realmId);
+    async Task<MySqlConnector.MySqlConnection> Open(CancellationToken token){var c=new MySqlConnector.MySqlConnection(native.ConnectionString);try{await c.OpenAsync(token);return c;}catch{await c.DisposeAsync();throw;}}
+    var importer=new RealmPortal.Native.Store.StoreImporter(Open,realm.WorldDatabase,new(native.DbcRoot));var rows=await importer.ReadAsync(args[1],CancellationToken.None);
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new{realmId,readOnly=true,total=rows.Length,groups=rows.GroupBy(x=>new{x.Category,x.State}).Select(g=>new{g.Key.Category,g.Key.State,count=g.Count()}).OrderBy(x=>x.Category).ThenBy(x=>x.State)}));return 0;
+}
+
 if(args.Length==2&&args[0]=="--healthcheck"){using var http=new HttpClient{Timeout=TimeSpan.FromSeconds(4)};try{return(await http.GetAsync(args[1])).IsSuccessStatusCode?0:1;}catch(Exception e)when(e is HttpRequestException or TaskCanceledException){return 1;}}
 var host=new HostBuilder().ConfigureAppConfiguration(config=>{if(Environment.GetEnvironmentVariable("PortalConfigPath") is {} path)config.AddJsonFile(path,optional:false,reloadOnChange:false);config.AddEnvironmentVariables();})
     .ConfigureFunctionsWorkerDefaults().ConfigureServices(services=>{services.AddSingleton<PortalEngineHost>();services.AddHostedService<PortalMailWorker>();}).Build();

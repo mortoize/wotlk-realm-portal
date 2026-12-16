@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0-RC1 · candidate
+
+- Add native realm-source Store import and an indexed EF/MySQL catalog with conservative Pre-ICC review.
+- Add admin import/review, activation, whole-SHARD base/emblem pricing and item overrides with revision checks/audit.
+- Connect automatic item quotes and offline-character purchases to durable SHARD holds and verified native GM mail delivery; uncertain dispatch is never resent.
+- Retain three themes, five locales, paged filters and English WoW terms; keep Trade/profession execution deferred.
+
+
 ## 0.2.0-RC1
 
 - Connect the existing WotLK identity, registration, GM administration and richer public Armory to SQL/SOAP.

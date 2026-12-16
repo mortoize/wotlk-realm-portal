@@ -77,6 +77,26 @@ public sealed class PortalFunctions(PortalEngineHost host, IConfiguration config
             if(path=="security"&&request.Method=="GET")return await Reply(request,await host.Security.GetAsync(actor,token));
             if(path=="security/actions"&&request.Method=="POST"){var input=await JsonSerializer.DeserializeAsync<SecurityCommand>(request.Body,Json,token)??throw new DemoException("Érvénytelen biztonsági kérés.");return await Reply(request,await host.Security.ExecuteAsync(actor,input,token));}
             if(actor.SecurityOnly&&path is not ("auth/session" or "auth/logout"))throw new DemoException("Előbb fejezd be a TOTP párosítását.",403);
+            if(path=="store"||path=="store/review"||path.StartsWith("store/admin/",StringComparison.Ordinal))
+            {
+                if(engine is not IPortalStore store)throw new DemoException("A Store ebben a módban még nem érhető el.",501);
+                if(request.Method=="GET"&&path is "store" or "store/review")
+                {
+                    int? Number(string key)=>query[key] is null?null:int.TryParse(query[key],out var n)?n:throw new DemoException("Érvénytelen Store-szűrés.");
+                    bool Boolean(string key)=>query[key] is null?false:bool.TryParse(query[key],out var value)?value:throw new DemoException("Érvénytelen Store-szűrés.");
+                    var q=new StoreQuery(query["realm"]??"",query["search"]??"",query["category"]??"all",Number("quality"),query["slot"]??"all",Number("minItemLevel"),Number("maxItemLevel"),Boolean("usable"),query["character"],query["sort"]??"name",Boolean("descending"),Number("page")??1,Number("pageSize")??20,query["state"]??"all");
+                    return path=="store"?await Reply(request,await store.GetStoreAsync(actor,q,token)):await Reply(request,await store.GetStoreReviewAsync(actor,q,token));
+                }
+                var parts=path.Split('/');
+                if(parts.Length==3&&request.Method=="GET")return await Reply(request,await store.GetStoreAdministrationAsync(actor,parts[2],token));
+                if(parts.Length==4&&request.Method=="POST")
+                {
+                    if(parts[3]=="refresh"){var input=await JsonSerializer.DeserializeAsync<StoreRefreshRequest>(request.Body,Json,token)??throw new DemoException("Érvénytelen katalóguskérés.");return await Reply(request,await store.RefreshStoreAsync(actor,parts[2],input.ExpectedRevision,token));}
+                    if(parts[3]=="policy"){var input=await JsonSerializer.DeserializeAsync<StorePolicy>(request.Body,Json,token)??throw new DemoException("Érvénytelen Store-beállítás.");return await Reply(request,await store.SaveStorePolicyAsync(actor,parts[2],input,token));}
+                    if(parts[3]=="item"){var input=await JsonSerializer.DeserializeAsync<StoreItemUpdate>(request.Body,Json,token)??throw new DemoException("Érvénytelen Store-tétel.");return await Reply(request,await store.SaveStoreItemAsync(actor,parts[2],input,token));}
+                }
+                throw new DemoException("A Store-művelet nem található.",404);
+            }
             if(path=="profile"&&request.Method=="GET")return await Reply(request,await host.Profiles.GetProfileAsync(actor,token));
             if(path=="profile"&&request.Method=="POST"){var input=await JsonSerializer.DeserializeAsync<AccountProfile>(request.Body,Json,token)??throw new DemoException("Érvénytelen profil.");return await Reply(request,await host.Profiles.SaveProfileAsync(actor,input,token));}
             if(path=="security/mail"&&request.Method=="GET")return await Reply(request,await host.Security.GetMailAsync(actor,token));

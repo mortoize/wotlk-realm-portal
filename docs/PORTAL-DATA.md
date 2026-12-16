@@ -45,7 +45,7 @@ Minden művelet saját DbContextet használ. Az írások tranzakcióban, a konfi
 
 A titkok továbbra is AES-256-GCM védelemmel tárolódnak. Az SQL-mentést és a külön privát `Native.SecretsKey` kulcsot együtt kell megőrizni. A régi JSON-providerre visszakapcsolás nem másolja vissza a későbbi SQL-írásokat; mentés/visszaállításkor az aktuális SQL-állapot az irányadó.
 
-A bootstrap legfeljebb 100 auditot/műveletet vetít ki; a külön adminnapló a teljes SQL-történetet kérdezi le 10/25/50 soros szerveroldali lapozással. Az SQL-tárolásban nincs csendes auditcsonkítás vagy 5000 nyugtás keret. A JSON-kompatibilitási mód régi nyugtakerete külön üzemeltetési korlát marad. A payment ledger és a szolgáltatásrendelések tartósak; a natív napi jutalom belépésfeldolgozása és a Store/Trade teljesítése külön későbbi funkció.
+A bootstrap legfeljebb 100 auditot/műveletet vetít ki; a külön adminnapló a teljes SQL-történetet kérdezi le 10/25/50 soros szerveroldali lapozással. Az SQL-tárolásban nincs csendes auditcsonkítás vagy 5000 nyugtás keret. A JSON-kompatibilitási mód régi nyugtakerete külön üzemeltetési korlát marad. A payment ledger és a szolgáltatásrendelések tartósak; a natív napi jutalom belépésfeldolgozása és a Trade teljesítése külön későbbi funkció. A Store saját `portal_store_policies` és `portal_store_items` táblát használ; a `NativeStoreCatalog` migráció az order megjelenített nevét is megőrzi. [Store](STORE.md).
 
 ## Valódi MySQL-tesztek
 

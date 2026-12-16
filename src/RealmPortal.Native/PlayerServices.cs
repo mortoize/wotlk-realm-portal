@@ -15,7 +15,7 @@ public interface IPlayerServiceGateway
 /// <summary>No game mutation is retried merely because the HTTP response was lost.</summary>
 public sealed class PlayerServices(MySqlServiceOrders repository,IPlayerServiceGateway gateway,TimeProvider time)
 {
-    public static readonly string[] Supported=["rename","customize","race","faction","ff","dm","pb"];
+    public static readonly string[] Supported=["rename","customize","race","faction","ff","dm","pb","store"];
     public static string Name(string kind)=>kind switch{"rename"=>"Névváltoztatás","customize"=>"Kinézet megváltoztatása","race"=>"Race Change","faction"=>"Faction Change","ff"=>"Karakter LVLUP · FastForward","dm"=>"Dungeon Master hozzáférés","pb"=>"Playerbots hozzáférés",_=>kind};
     public Task<OrderInfo[]> ListAsync(PortalActor actor,string[]? adminRealms,CancellationToken token)=>repository.ListAsync(actor,adminRealms,token);
     public Task<bool> ActiveCharacterAsync(string realm,string character,CancellationToken token)=>repository.ActiveCharacterAsync(realm,character,token);

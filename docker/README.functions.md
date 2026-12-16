@@ -15,8 +15,11 @@ Maintenance inside a running container:
 ```sh
 dotnet RealmPortal.Functions.dll --setup-token
 dotnet RealmPortal.Functions.dll --migrate-portal
+dotnet RealmPortal.Functions.dll --inspect-store-catalog 1
 ```
 
 Setup-token output is a private local operator secret. Migration uses this process's portal connection; use a migration identity or pre-generated EF SQL for DDL. --recover-admin ACCOUNT resets that account's factor and is an explicit operator recovery action, not a routine startup step.
 
 See docs/SECURITY-SETUP.md, docs/PORTAL-DATA.md, docs/CONFIGURATION.md and docs/OPERATIONS.md in this directory. OCI labels record source/version/license; image documentation contains no live secrets or game media.
+
+Native Store requires matching DBC/source read permissions and portal migration NativeStoreCatalog. Its catalog stays inactive until admin review/pricing. Delivery uses existing SOAP and verifies persisted mail; uncertain delivery is not resent. See docs/STORE.md.

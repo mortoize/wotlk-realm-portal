@@ -11,3 +11,5 @@ The public Blazor UI. The portal account is the WotLK account; this image never 
 - Normal output goes to container logs. Do not put SQL/provider secrets in Web configuration.
 
 Full instructions: docs/INSTALLATION.md, docs/CONFIGURATION.md and docs/OPERATIONS.md in this directory. The image includes license/third-party notices and public configuration templates. OCI image labels contain version and source revision.
+
+Signed-in `/store` provides the native Store and `/admin/store` its scoped catalog/pricing controls. Web uses typed Functions HTTP contracts; it needs no native SQL credentials. See docs/STORE.md.

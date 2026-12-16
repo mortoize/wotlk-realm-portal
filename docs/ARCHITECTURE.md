@@ -40,7 +40,7 @@ Portal-owned data is in its own MySQL database through EF Core. Settings, realms
 
 Player service selection produces a short-lived quote automatically. Its immutable configuration and account/realm/character state are checked again at confirmation. SHARD holds and durable orders prevent an unverified SOAP result from becoming a duplicate debit or invented success. The native receipt/status path reconciles uncertain delivery; history records the actual state. Owned module access is omitted and native FastForward reservations can be listed even when not created by this portal. [Service behavior and limits](PLAYER-SERVICES.md).
 
-The mail dispatcher runs inside Functions against the persisted outbox. Payment adapters are pluggable and individually activated; no real checkout is enabled just because an adapter exists. Store/Trade and profession/recipe executor fulfillment remain outside the current native implementation. [Current limits](OPERATIONS.md#limitations).
+The mail dispatcher runs inside Functions against the persisted outbox. Payment adapters are pluggable and individually activated; no real checkout is enabled just because an adapter exists. Native Store uses a separate indexed catalog and verified one-item SOAP mail delivery ([Store](STORE.md)); Trade and profession/recipe executor fulfillment remain outside the current native implementation. [Current limits](OPERATIONS.md#limitations).
 
 ## UI and media
 

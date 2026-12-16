@@ -61,12 +61,13 @@ The protected `/setup` wizard handles missing configuration and the first human 
 | Player services | Rename, Customize, Race Change, Faction Change, FastForward Prepare/Apply, realm DM/Playerbots access | Simulated service catalog |
 | Service commerce | Persistent quotes, exact SHARD holds, native receipt reconciliation; owned access hidden; own FF reservations | Simulated orders/receipts |
 | Payment adapters | Dummy, PayPal and Stripe; credentials, currency, packages and activation configured by admin | Dummy top-up; no payment details |
-| Store/Trade and profession/recipe fulfillment | **Not connected to native fulfillment**; profession executor is deferred | Clickable, explicitly synthetic preview |
+| Store | Realm-source catalog, admin review/prices, one-item SHARD purchase with verified native mail; inactive until configured | Synthetic preview |
+| Trade and profession/recipe fulfillment | **Not connected to native fulfillment**; profession executor is deferred | Clickable, explicitly synthetic preview |
 | Welcome, languages, appearance | Editable per-language message and realmlist guide; hu/en/de/es/ru; Dalaran/Icecrown/Chronicle | Same UI components |
 
 Daily reward amount, timezone and claim policy are configurable; native automatic world-entry reward processing remains separate from the implemented admin settings. Missing native data or capabilities are shown explicitly. A saved stat sheet is not a live game inspect. Payment adapters are not automatically enabled and automated tests do not prove a live purchase.
 
-[Player services](docs/PLAYER-SERVICES.md) · [Armory data](docs/ARMORY-DATA.md) · [Payments](docs/PAYMENTS.md) · [Welcome](docs/WELCOME.md) · [Current limitations](docs/OPERATIONS.md#limitations)
+[Store](docs/STORE.md) · [Player services](docs/PLAYER-SERVICES.md) · [Armory data](docs/ARMORY-DATA.md) · [Payments](docs/PAYMENTS.md) · [Welcome](docs/WELCOME.md) · [Current limitations](docs/OPERATIONS.md#limitations)
 
 ## Images
 

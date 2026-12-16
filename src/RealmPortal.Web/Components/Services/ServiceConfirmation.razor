@@ -3,11 +3,12 @@
 @if(Session.QuoteLoading){<p role="status">@L["Ár kiszámítása…"]</p>}
 else if(Session.Quote is {} q)
 {
- <section class="service-confirmation" id="quote-panel" aria-label="@L["Szolgáltatás megerősítése"]">
-  <div class="service-total"><div><h2>@L.Text(q.Name)</h2><p>@q.Target · @q.RealmId</p></div><p><strong>@Session.Format(q.Price)</strong> SHARD</p></div>
+ <section class="service-confirmation" id="quote-panel" aria-label="@L[q.Kind=="store"?"Vásárlás megerősítése":"Szolgáltatás megerősítése"]">
+  <div class="service-total"><div><h2>@(q.Kind=="store"?q.Name:L.Text(q.Name))</h2><p>@q.Target · @(q.Kind=="store"?(Session.Data?.Realms.FirstOrDefault(r=>r.Id==q.RealmId)?.Name??q.RealmId):q.RealmId)</p></div><p><strong>@Session.Format(q.Price)</strong> SHARD</p></div>
   <ul>@foreach(var detail in q.Details){<li>@L.Text(detail)</li>}</ul>
   <p class="note">@L["A SHARD-ot lefoglaljuk, és csak igazolt teljesítéskor vonjuk le."]</p>
-  <button class="primary" @onclick="Confirm" disabled="@Session.Busy">@L["Megerősítés"] · @Session.Format(q.Price) SHARD</button>
+  @if(q.Kind=="store"&&!HasFunds(q)){<p class="notice">@L["Nincs elegendő elérhető SHARD."]</p>}
+  <button class="primary" @onclick="Confirm" disabled="@(Session.Busy||Session.Pending is not null||!Enabled||q.ExpiresAt<=DateTimeOffset.UtcNow||q.Kind=="store"&&!HasFunds(q))">@L[q.Kind=="store"?"Vásárlás":"Megerősítés"] · @Session.Format(q.Price) SHARD</button>
  </section>
 }
-@code{private async Task Confirm(){if(Session.Quote is {} q&&await Session.CommandAsync(DemoOperation.ConfirmQuote,quote:q.Id))Nav.NavigateTo("/orders");}}
+@code{[Parameter]public bool Enabled{get;set;}=true;private bool HasFunds(QuoteInfo quote)=>BigInteger.Parse(Session.Data?.Wallet.Available??"0")>=BigInteger.Parse(quote.Price);private async Task Confirm(){if(Enabled&&Session.Quote is {} q&&q.ExpiresAt>DateTimeOffset.UtcNow&&(q.Kind!="store"||HasFunds(q))&&await Session.CommandAsync(DemoOperation.ConfirmQuote,quote:q.Id))Nav.NavigateTo("/orders");}}
