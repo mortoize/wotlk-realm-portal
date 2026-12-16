@@ -26,3 +26,8 @@ Apply reviewed portal-only migrations `20261216085231_NativeProfessionServices` 
 Two bounded workers live inside Functions: native receipt reconciliation (never redispatch) and Store source refresh. Store source fingerprints cover sorted world update names/hashes, Spell/ItemExtendedCost/AreaTable/Map DBC bytes and importer version. After a native data change, an existing indexed catalog becomes nonpurchasable while rebuilt; activation, rules, overrides and set definitions survive. Item and set dispatch recheck source freshness. Initial catalog creation still uses the admin refresh. Missing source access fails closed. Keep matching read-only DBC media mounted; never mount the Docker socket.
 
 Upgrade only the Web and Functions images on the existing stack/network; no third service, Service Bus or worldserver restart is required. Keep database/key volumes and native image locks. Unknown receipts retain holds; no_changes releases without debit; only committed completion debits. Dummy mode remains synthetic.
+
+
+## 0.4.0-RC2 compatibility fix
+
+Current character spell reads use guid/spell/specMask. The admin journal has bounded, authorized current identity resolution and server-side actor/character/current-owner filters before paging. No migration or additional native write permission; update the same two portal services. See [operation log](../docs/OPERATION-LOG.md) and [Store](../docs/STORE.md).

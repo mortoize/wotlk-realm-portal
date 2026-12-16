@@ -44,3 +44,5 @@ Feature-source 043c509 was checked with 267 .NET/MySQL, 64 API/UI and 9 security
 
 - [Profession API1 contract and activation](PROFESSION-EXECUTOR-CONTRACT.md)
 - [Profession candidate verification](PROFESSION-VERIFICATION.md)
+
+- [Store/journal fix verification](STORE-JOURNAL-VERIFICATION.md)

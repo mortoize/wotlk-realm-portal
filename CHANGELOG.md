@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0-RC2 · candidate
+
+- Fix player Store loading against the current character_spell(guid,spell,specMask) schema; share the known-spell reader with Armory and preserve spells across spec masks. Failed loads show retry without false empty results or pagination.
+- Add operation-grid character/GUID, current target account and executor account columns/filters; resolve current names in bounded authorized-realm queries before own-DB count/paging, preserve historical IDs and missing-identity fallbacks, and keep header inputs mounted through empty/error/loading states. Five locales and mobile layouts included.
+
 ## 0.4.0-RC1 · candidate
 
 - Dismiss keyboard-focused Store tooltips with Escape even before their positioning module finishes loading.

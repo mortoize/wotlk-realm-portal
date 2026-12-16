@@ -1779,6 +1779,13 @@
     "A FastForward törölve. A SHARD-foglalás felszabadult.": "FastForward отменён. Резерв SHARD освобождён.",
     "Ez a művelet itt nem törölhető.": "Это действие нельзя отменить здесь.",
     "Játékosbelépés szimulálása": "Имитировать вход игрока",
-    "Változás nélküli eredmény szimulálása": "Имитировать результат без изменений"
+    "Változás nélküli eredmény szimulálása": "Имитировать результат без изменений",
+    "Túl sok azonosító illeszkedik. Pontosítsd a naplószűrést.": "Слишком много совпадений. Уточните фильтр журнала.",
+    "Cél account (jelenlegi)": "Account цели (текущий)",
+    "Karakter neve vagy GUID": "Имя персонажа или GUID",
+    "Cél account neve vagy ID": "Имя или ID account цели",
+    "Végrehajtó account neve vagy ID": "Имя или ID account исполнителя",
+    "Ismeretlen vagy törölt karakter": "Неизвестный или удалённый персонаж",
+    "Ismeretlen account": "Неизвестный account"
   }
 }

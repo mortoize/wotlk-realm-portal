@@ -1779,6 +1779,13 @@
     "A FastForward törölve. A SHARD-foglalás felszabadult.": "A FastForward törölve. A SHARD-foglalás felszabadult.",
     "Ez a művelet itt nem törölhető.": "Ez a művelet itt nem törölhető.",
     "Játékosbelépés szimulálása": "Játékosbelépés szimulálása",
-    "Változás nélküli eredmény szimulálása": "Változás nélküli eredmény szimulálása"
+    "Változás nélküli eredmény szimulálása": "Változás nélküli eredmény szimulálása",
+    "Túl sok azonosító illeszkedik. Pontosítsd a naplószűrést.": "Túl sok azonosító illeszkedik. Pontosítsd a naplószűrést.",
+    "Cél account (jelenlegi)": "Cél account (jelenlegi)",
+    "Karakter neve vagy GUID": "Karakter neve vagy GUID",
+    "Cél account neve vagy ID": "Cél account neve vagy ID",
+    "Végrehajtó account neve vagy ID": "Végrehajtó account neve vagy ID",
+    "Ismeretlen vagy törölt karakter": "Ismeretlen vagy törölt karakter",
+    "Ismeretlen account": "Ismeretlen account"
   }
 }

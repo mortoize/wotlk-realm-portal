@@ -107,3 +107,10 @@ Item icons use a separate ~7 KB decoder bundle, not the 3D viewer. Item/DisplayI
 ## Source freshness
 
 Upgrade through portal migration `20261216090642_StoreSourceFreshness` after a backup. Existing indexed catalogs receive an update/DBC/importer fingerprint and are rebuilt by the existing Functions worker when it changes. A stale catalog cannot be purchased; its activation/rules/overrides/sets remain intact. Initial creation still uses admin refresh. Item and set dispatch recheck the live source. Native readers with table-specific grants also need `SELECT` on each configured world database's `updates` table; grant no native DML for this feature. See [operations](OPERATIONS.md).
+
+
+## Character spell compatibility (0.4.0-RC2)
+
+Player catalog eligibility and Armory share the known-spell SQL reader for the deployed `character_spell(guid,spell,specMask)` schema. The old Store `disabled=0` predicate referenced a removed column and caused503 for selected characters while the admin catalog still worked. Persisted spells assigned to either of the two specs count as known, including inactive-spec spells; masks assigned to neither spec do not. This follows the deployed core's `PlayerSpell::IsInSpec` bit semantics and does not invent an active/disabled column.
+
+A catalog load failure shows retry without a false0-result grid/empty-search explanation or pagination. Existing rules, prices, activation and checkout safeguards remain authoritative. The fix is Web/Functions only; native server code/tables are unchanged.
