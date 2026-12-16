@@ -1,4 +1,4 @@
-﻿@inherits PortalPage
+@inherits PortalPage
 <section class="section native-character-actions">
  <div class="fields-pair">
   <label>@L["Művelet"]<select @bind="action" @bind:after="Clear">
@@ -6,7 +6,11 @@
   </select></label>
   <label>@L["Adminisztrátori indok"]<textarea @bind="reason" @bind:event="oninput" @bind:after="Clear" rows="2" maxlength="500" placeholder="@L["Nem kötelező"]"></textarea></label>
  </div>
- @if(action=="ff")
+ @if(action is "profession" or "recipes")
+ {
+  <AdminProfessionPanel Character="Character" RecipesOnly="@(action=="recipes")" Reason="@reason" StateKnown="StateKnown" OnCompleted="OnCompleted"/>
+ }
+ else if(action=="ff")
  {
   <FastForwardForm Character="Character" AccountName="@account" AccountEditable="true" OnAccountChanged="AccountChanged" Busy="@(Session.Busy||!StateKnown)" OnSubmit="PreviewFastForward" OnChanged="Clear" ButtonText="FastForward művelet ellenőrzése"/>
  }
@@ -35,7 +39,7 @@
  [Parameter] public bool StateKnown{get;set;}=true;
  [Parameter] public CharacterInfo? Character{get;set;}
  [Parameter] public EventCallback OnCompleted{get;set;}
- private static readonly Dictionary<string,string> Actions=new(){["unstuck"]="Unstuck",["ff"]="FastForward LVLUP",["level"]="Egyszerű GM-szintbeállítás",["rename"]="Névváltoztatási jelző",["customize"]="Kinézet jelző",["race"]="Fajváltási jelző",["faction"]="Frakcióváltási jelző",["revive"]="Feltámasztás",["kick"]="Kapcsolat bontása"};
+ private static readonly Dictionary<string,string> Actions=new(){["unstuck"]="Unstuck",["ff"]="FastForward LVLUP",["profession"]="Profession boost",["recipes"]="Hiányzó recipe csomag",["level"]="Egyszerű GM-szintbeállítás",["rename"]="Névváltoztatási jelző",["customize"]="Kinézet jelző",["race"]="Fajváltási jelző",["faction"]="Frakcióváltási jelző",["revive"]="Feltámasztás",["kick"]="Kapcsolat bontása"};
  private string? BlockReason=>CharacterActionRules.BlockReason(action,Character);
  private string action="unstuck",reason="",account="",target="";private int? revision;
  private int level=80;

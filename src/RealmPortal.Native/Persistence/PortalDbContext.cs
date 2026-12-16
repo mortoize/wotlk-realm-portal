@@ -5,6 +5,8 @@ namespace RealmPortal.Native.Persistence;
 
 public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) : DbContext(options)
 {
+    public DbSet<PortalStorePolicyRow> StorePolicies=>Set<PortalStorePolicyRow>();
+    public DbSet<PortalStoreItemRow> StoreItems=>Set<PortalStoreItemRow>();
     public DbSet<AccountProfileRow> Profiles=>Set<AccountProfileRow>();
     public DbSet<PortalServiceQuoteRow> ServiceQuotes=>Set<PortalServiceQuoteRow>();
     public DbSet<PortalServiceOrderRow> ServiceOrders=>Set<PortalServiceOrderRow>();
@@ -24,9 +26,15 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
     public DbSet<PortalLedgerRow> Ledger=>Set<PortalLedgerRow>();
     public DbSet<PortalPaymentEventRow> PaymentEvents=>Set<PortalPaymentEventRow>();
 
+    public DbSet<PortalStoreSetRow> StoreSets=>Set<PortalStoreSetRow>();
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.UseCollation("utf8mb4_bin");
+        model.Entity<PortalStorePolicyRow>().Property(x=>x.SourceFingerprint).HasMaxLength(64).HasDefaultValue("");
+        model.Entity<PortalStorePolicyRow>().Property(x=>x.RefreshLease).HasMaxLength(32);
+        model.Entity<PortalStoreSetRow>(b=>{b.ToTable("portal_store_sets");b.HasKey(x=>new{x.RealmId,x.Id});b.Property(x=>x.RealmId).HasMaxLength(32);b.Property(x=>x.Id).HasMaxLength(32);b.Property(x=>x.Name).HasMaxLength(120);b.Property(x=>x.Revision).IsConcurrencyToken();b.HasIndex(x=>new{x.RealmId,x.Name,x.Id});});
+        model.Entity<PortalStorePolicyRow>(b=>{b.ToTable("portal_store_policies");b.HasKey(x=>x.RealmId);b.Property(x=>x.RealmId).HasMaxLength(32);b.Property(x=>x.CatalogVersion).HasMaxLength(64);b.Property(x=>x.PolicyJson).HasColumnType("longtext");b.Property(x=>x.Revision).IsConcurrencyToken();});
+        model.Entity<PortalStoreItemRow>(b=>{b.ToTable("portal_store_items");b.HasKey(x=>new{x.RealmId,x.ItemId});b.Property(x=>x.RealmId).HasMaxLength(32);b.Property(x=>x.Name).HasMaxLength(255);b.Property(x=>x.Category).HasMaxLength(16);b.Property(x=>x.Slot).HasMaxLength(32);b.Property(x=>x.State).HasMaxLength(16);b.Property(x=>x.Source).HasMaxLength(1000);b.Property(x=>x.PriceRule).HasMaxLength(120);b.HasIndex(x=>new{x.RealmId,x.Included,x.Category,x.Subclass,x.ItemId});b.Property(x=>x.SourceEvidence).HasMaxLength(1000);b.Property(x=>x.PriceOverride).HasMaxLength(60);b.Property(x=>x.Price).HasMaxLength(60);b.Property(x=>x.TemplateJson).HasColumnType("longtext");b.HasIndex(x=>new{x.RealmId,x.State,x.Category,x.ItemLevel,x.ItemId});b.HasIndex(x=>new{x.RealmId,x.Name,x.ItemId});});
         model.Entity<PortalServiceQuoteRow>(b=>
         {
             b.ToTable("portal_service_quotes");b.HasKey(x=>x.Id);b.Property(x=>x.Id).HasMaxLength(32);
@@ -35,6 +43,8 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
         });
         model.Entity<PortalServiceOrderRow>(b=>
         {
+            b.Property(x=>x.DisplayName).HasMaxLength(255);
+            b.Property(x=>x.ReconcileLease).HasMaxLength(32);
             b.ToTable("portal_service_orders");b.HasKey(x=>x.Id);b.Property(x=>x.Id).HasMaxLength(32);
             b.Property(x=>x.ActorKey).HasMaxLength(128);b.Property(x=>x.ActorId).HasMaxLength(32);b.Property(x=>x.ActorName).HasMaxLength(17);
             b.Property(x=>x.RequestId).HasMaxLength(100);b.Property(x=>x.RequestHash).HasMaxLength(64);b.Property(x=>x.QuoteId).HasMaxLength(32);
@@ -53,6 +63,7 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
             b.Property(x => x.ClaimExpiry).HasMaxLength(32); b.Property(x => x.TradeFee).HasMaxLength(60);
             b.Property(x=>x.PaymentCurrency).HasMaxLength(3).HasDefaultValue("EUR");
             b.Property(x=>x.WelcomeJson).HasColumnType("longtext");
+            b.Property(x=>x.ProfessionJson).HasColumnType("longtext");
             b.Property(x => x.LegacyImportSha256).HasMaxLength(64);
             b.ComplexProperty(x => x.Policies, p => {p.Property(x => x.RewardTimeZone).HasMaxLength(100);p.Property(x=>x.DailyRewardAmount).HasDefaultValue(1);});
         });
@@ -72,6 +83,7 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
             b.Property(x => x.ActorId).HasMaxLength(32); b.Property(x => x.RequestId).HasMaxLength(128); b.Property(x => x.Hash).HasMaxLength(64);
             b.Property(x => x.RealmId).HasMaxLength(32); b.Property(x => x.CharacterId).HasMaxLength(32); b.Property(x => x.Action).HasMaxLength(160);
             b.Property(x => x.Status).HasMaxLength(32); b.Property(x => x.NativeJobId).HasMaxLength(128);
+            b.Property(x=>x.ContextJson).HasColumnType("longtext");
             b.HasIndex(x => new { x.ActorId, x.RequestId }).IsUnique(); b.HasIndex(x => new { x.RealmId, x.AtTicks });
         });
         model.Entity<PortalAuditRow>(b => { b.ToTable("portal_audit"); b.HasKey(x => x.Id); b.Property(x => x.RealmId).HasMaxLength(32); b.Property(x => x.Actor).HasMaxLength(128); b.Property(x => x.Action).HasMaxLength(160); b.HasIndex(x => new { x.RealmId, x.AtTicks }); });
@@ -95,6 +107,7 @@ public sealed class PortalConfigurationRow
     public PortalPolicies Policies { get; set; } = new();
     public string PaymentCurrency {get;set;}="EUR";
     public string? WelcomeJson {get;set;}
+    public string? ProfessionJson {get;set;}
 }
 public interface IPortalKeyedRow { string Id { get; set; } }
 public sealed class PortalRealmRow : IPortalKeyedRow { public int Ordinal { get; set; } public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string Host { get; set; } = ""; public int Port { get; set; } public bool Enabled { get; set; } public string Username { get; set; } = ""; }
@@ -107,6 +120,7 @@ public sealed class PortalReceiptRow : IPortalKeyedRow
     public string Id { get; set; } = ""; public string ActorId { get; set; } = ""; public string RequestId { get; set; } = ""; public string Hash { get; set; } = "";
     public string RealmId { get; set; } = ""; public string? CharacterId { get; set; } public string Action { get; set; } = ""; public string Reason { get; set; } = "";
     public string Status { get; set; } = ""; public string Message { get; set; } = ""; public long AtTicks { get; set; } public string? NativeJobId { get; set; }
+    public string? ContextJson {get;set;}
 }
 public sealed class PortalAuditRow { public long Id { get; set; } public string RealmId { get; set; } = ""; public string Actor { get; set; } = ""; public string Action { get; set; } = ""; public string Reason { get; set; } = ""; public string Result { get; set; } = ""; public long AtTicks { get; set; } }
 

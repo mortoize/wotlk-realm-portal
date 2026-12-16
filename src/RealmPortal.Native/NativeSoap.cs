@@ -41,6 +41,13 @@ public static class NativeAdminCommands
 
     public static string CharacterName(string name)=>name is not null&&Regex.IsMatch(name,@"\A\p{L}{2,12}\z",RegexOptions.CultureInvariant)?name:throw new DemoException("Érvénytelen karakternév.");
     public static string RequestKey(string id)=>id is not null&&Regex.IsMatch(id,@"\A[A-Za-z0-9_-]{8,100}\z",RegexOptions.CultureInvariant)?id:throw new DemoException("Érvénytelen műveletazonosító.");
+    public static string FastForwardRequestKey(string id)=>id is not null&&id.Length is >=1 and <=64&&Regex.IsMatch(id,@"\A[A-Za-z0-9_-]+\z",RegexOptions.CultureInvariant)&&id.Any(c=>c is <'0' or >'9')?id:throw new DemoException("Érvénytelen FastForward műveletazonosító.");
+    public static string FastForwardReference(string id,bool job=false)
+    {
+        if(job)return uint.TryParse(id,NumberStyles.None,CultureInfo.InvariantCulture,out var number)&&number>0?"--job-id "+number.ToString(CultureInfo.InvariantCulture):throw new DemoException("Érvénytelen FastForward jobazonosító.");
+        if(id is null||id.Length is <1 or >64||!Regex.IsMatch(id,@"\A[A-Za-z0-9_-]+\z",RegexOptions.CultureInvariant))throw new DemoException("Érvénytelen FastForward műveletazonosító.");
+        return "--request-id "+id;
+    }
     public static string Action(string action,string name,int level=80,string? capital=null)=>action switch
     {
         "rename"=>"character rename "+CharacterName(name),
@@ -62,8 +69,8 @@ public static class NativeAdminCommands
         var target=f.Mode=="prepare"?WotlkCredentials.AccountName(name):CharacterName(name);
         var verb=preview?"preview":f.Mode=="prepare"?"reserve":"apply";
         var command=$"ff {verb} {target}"+(f.Mode=="prepare"?" --class "+f.ClassKey:"")+$" --level {f.Level.ToString(CultureInfo.InvariantCulture)} --gear {f.Gear} --role {role} --spec {spec}";
-        if(f.Gear=="pre-raid")command+=" --raid "+(f.Level==60?"mc":f.Level==70?"karazhan":"icc");
-        if(!preview)command+=" --request-id "+RequestKey(requestId);
+        if(f.Gear=="pre-raid")command+=" --raid "+(f.Level==60?"molten-core":f.Level==70?"karazhan":"icc");
+        if(!preview)command+=" --request-id "+FastForwardRequestKey(requestId);
         return command+" --format json";
     }
 }

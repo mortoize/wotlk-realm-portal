@@ -24,17 +24,16 @@ test('HungarianItemAndCharacterDataPreserveCanonicalWowTerms',async({page})=>{
 test('AdminSettingsSequentialSavesKeepOtherGroupsAndRefreshTheSnapshot',async({page})=>{
  await page.goto('/admin/login');await page.locator('[name=code]').fill('123456');await page.locator('form[action="/auth/demo-login"] button').click();await expect(page.locator('.portal[data-ready=true]')).toBeVisible();
  await page.locator('nav a[href="/admin/commerce"]').click();
- const pets=page.getByLabel('Pets',{exact:true}),skill=page.getByRole('combobox',{name:'Cél profession skill',exact:true});
- const originalPets=await pets.isChecked(),originalSkill=await skill.inputValue(),nextSkill=originalSkill==='375'?'450':'375';
+ const pets=page.getByLabel('Pets',{exact:true}),secondary=page.getByLabel('Secondary professions engedélyezése',{exact:true});
+ const originalPets=await pets.isChecked(),originalSecondary=await secondary.isChecked();
  const saved=()=>expect(page.getByRole('status')).toContainText('Dummy adminbeállítások mentve.');
  try{
   await pets.setChecked(!originalPets);await page.getByRole('button',{name:'Piaci szabály mentése',exact:true}).click();await saved();
-  await skill.selectOption(nextSkill);await page.getByRole('button',{name:'Profession és recipe szabályok mentése',exact:true}).click();await saved();
-  await page.reload();await expect(page.locator('.portal[data-ready=true]')).toBeVisible();await expect(pets).toBeChecked({checked:!originalPets});await expect(skill).toHaveValue(nextSkill);
-  await skill.selectOption('300');await page.getByRole('button',{name:'Profession és recipe szabályok mentése',exact:true}).click();await saved();
-  await page.reload();await expect(skill).toHaveValue('300');await expect(pets).toBeChecked({checked:!originalPets});
+  await secondary.setChecked(!originalSecondary);await page.getByRole('button',{name:'Profession és recipe szabályok mentése',exact:true}).click();await saved();
+  await page.reload();await expect(page.locator('.portal[data-ready=true]')).toBeVisible();await expect(pets).toBeChecked({checked:!originalPets});await expect(secondary).toBeChecked({checked:!originalSecondary});
+  await expect(page.getByRole('combobox',{name:'Cél profession skill',exact:true})).toHaveCount(0);await expect(page.locator('main')).toContainText('450 / 450 · Grand Master');
  }finally{
   await page.goto('/admin/commerce');await expect(page.locator('.portal[data-ready=true]')).toBeVisible();await pets.setChecked(originalPets);await page.getByRole('button',{name:'Piaci szabály mentése',exact:true}).click();await saved();
-  await page.reload();await expect(page.locator('.portal[data-ready=true]')).toBeVisible();await skill.selectOption(originalSkill);await page.getByRole('button',{name:'Profession és recipe szabályok mentése',exact:true}).click();await saved();
+  await secondary.setChecked(originalSecondary);await page.getByRole('button',{name:'Profession és recipe szabályok mentése',exact:true}).click();await saved();
  }
 });

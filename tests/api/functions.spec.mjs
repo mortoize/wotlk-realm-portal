@@ -118,8 +118,8 @@ test('catalog eligibility, native ownership, FF and profession constraints', asy
   expect((await quote(request,{kind:'trade',productId:'T04'})).ok()).toBe(true);
   expect((await quote(request,{productId:'D01',characterId:'f1'})).status()).toBe(403);
   expect((await quote(request,{kind:'ff',characterId:null,fastForward:{mode:'prepare',classKey:'druid',level:60,gear:'heroic',spec:'Feral Bear'}})).status()).toBe(400);
-  expect((await quote(request,{kind:'profession',profession:{key:'blacksmith',rank:450}})).status()).toBe(400);
-  expect((await quote(request,{kind:'recipes',characterId:'m1',profession:{key:'enchanting',rank:450}})).status()).toBe(400);
+  expect((await quote(request,{kind:'profession',profession:{key:'blacksmith',rank:450}})).status()).toBe(409);
+  expect((await quote(request,{kind:'recipes',characterId:'m1',profession:{key:'enchanting',rank:450}})).status()).toBe(409);
 });
 
 test('daily reward once, free recovery, unknown hold and admin reconciliation', async ({ request }) => {
@@ -171,17 +171,17 @@ test('recipe fulfillment charges once, and concurrent packages cannot reserve tw
   const fields={kind:'recipes',profession:{key:'alchemy',rank:450}};
   const first=await (await quote(request,fields)).json();
   const second=await (await quote(request,fields)).json();
-  expect(first.price).toBe('3');
+  expect(first.price).toBe('24');
   const reserved=await (await cmd(request,'ConfirmQuote',{quoteId:first.id})).json();
   expect((await cmd(request,'ConfirmQuote',{quoteId:second.id})).status()).toBe(409);
   const order=reserved.snapshot.orders[0];
   for(let i=0;i<2;i++){
     const result=await (await cmd(request,'ResolveOrder',{quoteId:order.id,value:'success'})).json();
-    expect(result.snapshot.wallet).toEqual({total:'21',held:'0',available:'21'});
-    expect(result.snapshot.characters.find(c=>c.id==='p1').professions.find(p=>p.key==='alchemy')).toEqual({key:'alchemy',name:'Alchemy',rank:450,knownRecipes:5,secondary:false,maxRank:450,recipes:null});
+    expect(result.snapshot.wallet).toEqual({total:'0',held:'0',available:'0'});
+    expect(result.snapshot.characters.find(c=>c.id==='p1').professions.find(p=>p.key==='alchemy')).toEqual({key:'alchemy',name:'Alchemy',rank:450,knownRecipes:26,secondary:false,maxRank:450,recipes:null});
     expect(result.snapshot.ledger.filter(l=>l.reference===order.id)).toHaveLength(1);
   }
-  expect((await quote(request,fields)).status()).toBe(400);
+  expect((await quote(request,fields)).status()).toBe(409);
 });
 
 test('public Armory pages, filters and ranks globally without private fields',async({request})=>{
@@ -203,4 +203,20 @@ test('public character and item projections include equipment and resolve unknow
  const item=await (await request.get(`${url}/items/A17`,{headers})).json();expect(item).toMatchObject({id:'A17',name:'Frostwarden Main Hand',appearanceItemId:40402});
  expect((await request.get(`${url}/armory/test/p1`,{headers})).status()).toBe(404);
  expect((await request.get(`${url}/items/not-an-item`,{headers})).status()).toBe(404);
+});
+
+
+test('NativeStoreRoutesRequireIdentityAndDummyCannotClaimNativeCatalogSupport',async({request})=>{
+ const service={'X-Portal-Service-Key':headers['X-Portal-Service-Key']};
+ expect((await request.get(url+'/store?realm=lady')).status()).toBe(401);
+ expect((await request.get(url+'/store?realm=lady',{headers:service})).status()).toBe(403);
+ for(const path of ['/store?realm=lady','/store/review?realm=lady','/store/admin/lady','/store/sets?realm=lady','/store/sets?realm=lady&admin=true'])expect((await request.get(url+path,{headers:admin})).status()).toBe(501);
+ for(const operation of ['preview','set-preview','set-save','set-delete','ff-import'])expect((await request.post(url+'/store/admin/lady/'+operation,{headers:admin,data:{}})).status()).toBe(501);
+ expect((await request.post(url+'/store/admin/lady/policy',{headers:admin,data:{enabled:true,defaultPrice:'1',triumphPrice:'0',frostPrice:'0',revision:0}})).status()).toBe(501);
+});
+
+
+test('DummyStoreRejectsRareAndUncommonProductsWhileEpicAndLegendaryRemainPurchasable',async({request})=>{
+ for(const productId of ['D03','D04'])expect((await quote(request,{productId})).status()).toBe(400);
+ for(const productId of ['D01','D05'])expect((await quote(request,{productId})).status()).toBe(200);
 });

@@ -1,0 +1,10 @@
+<div class="profession-summary">
+ <dl>
+  <div><dt>Profession</dt><dd>@Details.Profession</dd></div>
+  <div><dt>Skill</dt><dd>@Details.BeforeSkill → @Details.AfterSkill / @Details.AfterMax</dd></div>
+  <div><dt>@L["Új recipes"]</dt><dd>@Details.NewRecipes</dd></div>
+  <div><dt>Specialization</dt><dd>@(Details.Specialization??L["Jelenlegi specialization megőrzése"])</dd></div>
+ </dl>
+ <ProfessionRecipeChanges Additions="Details.Additions" Excluded="Details.Excluded"/>
+</div>
+@code{[Parameter,EditorRequired]public ProfessionQuoteDetails Details{get;set;}=default!;}

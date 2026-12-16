@@ -14,10 +14,10 @@ public partial class ServicesPage
  private readonly CancellationTokenSource lifetime=new();
  private CancellationTokenSource? price;
  private Task? polling;
- private static readonly Dictionary<string,string> choices=new(){["ff"]="Karakter LVLUP · FastForward",["recipes"]="Minden hiányzó recept",["profession"]="Szakmahúzás minden recepttel",["rename"]="Névváltoztatás",["customize"]="Kinézet megváltoztatása",["race"]="Race Change",["faction"]="Faction Change",["dm"]="Dungeon Master hozzáférés",["pb"]="Playerbots hozzáférés"};
+ private static readonly Dictionary<string,string> choices=new(){["ff"]="Karakter LVLUP · FastForward",["recipes"]="Hiányzó recipe csomag",["profession"]="Profession boost",["rename"]="Névváltoztatás",["customize"]="Kinézet megváltoztatása",["race"]="Race Change",["faction"]="Faction Change",["dm"]="Dungeon Master hozzáférés",["pb"]="Playerbots hozzáférés"};
  private IEnumerable<KeyValuePair<string,string>> Choices=>choices.Where(c=>catalog?.Services.Any(s=>s.Kind==c.Key)==true);
  private string? Unavailable=>catalog?.Services.FirstOrDefault(x=>x.Kind==kind) is {Available:true}?null:catalog?.Services.FirstOrDefault(x=>x.Kind==kind)?.Reason??"Ez a szolgáltatás jelenleg nem érhető el.";
- private string? BlockReason=>kind is "dm" or "pb"||kind=="ff"&&ff?.Mode=="prepare"?null:Session.Selected is not {} c?"Válassz karaktert.":c.Online?"Ehhez a művelethez lépj ki a karakterrel a játékból.":c.IsBot?"Ez a művelet játékoskarakterhez használható.":c.PendingServiceFlags!=0?"A karakteren már várakozik karakterváltoztatás. Előbb fejezd be a játékban.":null;
+ private string? BlockReason=>kind is "dm" or "pb"||kind=="ff"&&ff?.Mode=="prepare"?null:Session.Selected is not {} c?"Válassz karaktert.":c.Online&&kind is not ("profession" or "recipes")?"Ehhez a művelethez lépj ki a karakterrel a játékból.":c.IsBot?"Ez a művelet játékoskarakterhez használható.":c.PendingServiceFlags!=0?"A karakteren már várakozik karakterváltoztatás. Előbb fejezd be a játékban.":null;
  protected override async Task OnAfterRenderAsync(bool first)
  {
   if(first)polling=Poll();
@@ -37,7 +37,7 @@ public partial class ServicesPage
  private void ClearPrice(){price?.Cancel();lastPrice="";Session.ClearQuote();}
  private void KindChanged(ChangeEventArgs e){kind=e.Value?.ToString()??"ff";ClearPrice();}
  private void SelectFastForward(FastForwardOptions options){ff=options;ClearPrice();}
- private void SelectProfession(ProfessionOptions options){profession=options;ClearPrice();}
+ private void SelectProfession(ProfessionOptions? options){profession=options;ClearPrice();}
  private async Task ReloadCatalog()
  {
   if(Session.Actor is null)return;var realm=Session.RealmId;catalogError=false;

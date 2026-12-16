@@ -54,21 +54,21 @@ public sealed record LedgerLine(string Label, string Amount, string Reference, D
 /// <summary>FastForward's supported request profile.</summary>
 public sealed record FastForwardOptions(string Mode, string ClassKey, int Level, string Gear, string Spec);
 /// <summary>Profession/recipe product selection.</summary>
-public sealed record ProfessionOptions(string Key, int Rank);
+public sealed record ProfessionOptions(string Key, int Rank=450,string Recipes="all",string? Specialization=null);
 /// <summary>Typed UI quote request; it never contains SOAP or SQL text.</summary>
 public sealed record AdminActionOptions(string Action,int Level=80,string Reason="",string TargetAccount="");
 public sealed record QuoteRequest(string Kind, string RealmId, string? CharacterId, string? ProductId = null, FastForwardOptions? FastForward = null, ProfessionOptions? Profession = null, AdminActionOptions? AdminAction = null);
 /// <summary>A frozen, expiring, account-scoped quote.</summary>
-public sealed record QuoteInfo(string Id, string Kind, string Name, string RealmId, string? CharacterId, string Target, int Revision, string Price, DateTimeOffset ExpiresAt, string[] Details, QuoteRequest Request);
+public sealed record QuoteInfo(string Id, string Kind, string Name, string RealmId, string? CharacterId, string Target, int Revision, string Price, DateTimeOffset ExpiresAt, string[] Details, QuoteRequest Request,ProfessionQuoteDetails? Profession=null);
 /// <summary>Dummy fulfillment states are distinct from native receipts.</summary>
-public sealed record OrderInfo(string Id, string Name, string Target, string RealmId, string Price, string Status, string QuoteId, DateTimeOffset CreatedAt, string Note);
+public sealed record OrderInfo(string Id, string Name, string Target, string RealmId, string Price, string Status, string QuoteId, DateTimeOffset CreatedAt, string Note,bool? CanCancel=null);
 /// <summary>Provider availability is explicit; only Dummy executes.</summary>
 public sealed record ProviderInfo(string Id, string Name, bool Enabled, string Status, string Environment="sandbox", string ClientId="", bool HasCredentials=false, string WebhookId="", bool HasWebhookSecret=false);
 /// <summary>Admin-only realm configuration; no credential values are returned.</summary>
 public sealed record RealmSettings(string Id, string Name, string SoapHost, int SoapPort, bool Enabled, string Username="",bool HasCredentials=false);
 public sealed record RealmCredentialUpdate(string RealmId,string Password);
 /// <summary>Admin configuration. Dummy is in memory; Native persists its private portal journal.</summary>
-public sealed record AdminSettings(RealmSettings[] Realms, Dictionary<string, string> Prices, Dictionary<string, bool> Services, ProviderInfo[] Providers, bool AutomaticRewards, string ClaimExpiry, string TradeFee, int ListingHours, string Theme, string ThemeManifest, int Revision=1,string PortalTitle="",bool RegistrationEnabled=true, PortalPolicies? Policies=null, PaymentCatalogSettings? Payments=null,WelcomeSettings? Welcome=null);
+public sealed record AdminSettings(RealmSettings[] Realms, Dictionary<string, string> Prices, Dictionary<string, bool> Services, ProviderInfo[] Providers, bool AutomaticRewards, string ClaimExpiry, string TradeFee, int ListingHours, string Theme, string ThemeManifest, int Revision=1,string PortalTitle="",bool RegistrationEnabled=true, PortalPolicies? Policies=null, PaymentCatalogSettings? Payments=null,WelcomeSettings? Welcome=null,ProfessionPolicy? Professions=null);
 public sealed record PortalPolicies(string RewardTimeZone="UTC", int RewardResetHour=0, int UnstuckCooldownMinutes=1440, bool StoreWeapons=true, bool StoreArmor=true, bool StorePets=true, bool StoreMounts=true, bool TradeEpicItems=true, bool TradeGold=true, bool TradeCharacters=true, int ProfessionTargetSkill=450, bool IncludeSecondaryProfessions=true, bool IncludeDiscoveryRecipes=true, bool ShowArmoryBots=false, int DailyRewardAmount=1);
 public sealed record ProviderCredentialUpdate(string ProviderId,string Secret="",bool Clear=false,string WebhookSecret="",bool ClearWebhook=false);
 /// <summary>Administrator audit projection.</summary>
@@ -81,7 +81,7 @@ public sealed record PlayerServiceInfo(string Kind, bool Available, string Reaso
 public sealed record PortalSnapshot(PortalActor Account, RealmInfo[] Realms, CharacterInfo[] Characters, ProductInfo[] Products, TradeOffer[] Offers, WalletInfo Wallet, RewardInfo Reward, OrderInfo[] Orders, LedgerLine[] Ledger, string CatalogVersion, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AdminSnapshot? Admin = null, string DefaultTheme = "dalaran", PortalRuntime? Runtime = null, PlayerServiceInfo[]? PlayerServices = null);
 /// <summary>Typed portal commands. Native supports only explicitly implemented operations.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<DemoOperation>))]
-public enum DemoOperation { TopUp, SetActivity, ClaimReward, ConfirmQuote, ResolveOrder, Unstuck, SaveSettings, CharacterAction, PreviewTransfer, ValidateTheme, ActivateTheme, ResetDemo, SaveSupportNote, RefreshServiceOrder, CancelServiceOrder, SettleServiceOrder }
+public enum DemoOperation { TopUp, SetActivity, ClaimReward, ConfirmQuote, ResolveOrder, Unstuck, SaveSettings, CharacterAction, PreviewTransfer, ValidateTheme, ActivateTheme, ResetDemo, SaveSupportNote, RefreshServiceOrder, CancelServiceOrder, SettleServiceOrder,CancelNativeOperation }
 /// <summary>Typed operation payload; account authority is revalidated by Functions.</summary>
 public sealed record CommandRequest(string RequestId, DemoOperation Operation, string? RealmId = null, string? CharacterId = null, string? Value = null, string? QuoteId = null, string? Amount = null, string? Reason = null, int? Level = null, FastForwardOptions? FastForward = null, AdminSettings? Settings = null, int? ExpectedRevision = null, RealmCredentialUpdate[]? Credentials=null, ProviderCredentialUpdate[]? ProviderCredentials=null);
 /// <summary>Updated state from the selected backend after a command.</summary>

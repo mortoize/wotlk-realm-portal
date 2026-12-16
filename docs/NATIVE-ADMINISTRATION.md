@@ -26,7 +26,7 @@ Minden kérés accounttal együtt egyedi azonosítót és tartós nyugtát kap. 
 
 Globális GM szerkesztheti a szolgáltatáskatalógust, egész SHARD-árakat, Store/Trade szabályokat, providerállapotot, napi jutalomszabályt, előkészített realmeket, portálnevet, regisztráció engedélyezését, beépített sablont és supportmegjegyzést. A beállítás mentése verzióellenőrzött; párhuzamos admin módosítása 409-et ad. A realmre szóló GM csak saját realmje karaktereit és műveleteit kezelheti; globális konfigurációt nem menthet. A jogot minden kérés újra ellenőrzi.
 
-A szolgáltatások árazása/engedélyezése előkészítő konfiguráció. A fizetős játékosszolgáltatások, Store/Trade, aktivitási jutalmazás, recept- és szakmaszolgáltatás még nem teljesít natív játékműveletet. A saját MySQL SHARD-wallet és payment ledger működik: Dummy, PayPal és Stripe konfigurálható, saját merchantadatokkal. Részletek: [Payments](PAYMENTS.md). A theme-manifest ellenőrizhető/tárolható, tetszőleges külső kódot vagy assetet nem tölt be.
+A fizetős játékosszolgáltatások és a [Store](STORE.md) már tartós SHARD-foglalással és ellenőrzött natív teljesítéssel működnek. A realm szerinti Store-katalógust és árazást saját realmjében a GM is kezelheti; globális kategóriaszabályt csak a globális GM menthet. Trade, aktivitási jutalmazás, recept- és szakmaszolgáltatás még nem teljesít natív játékműveletet. A saját MySQL SHARD-wallet és payment ledger működik: Dummy, PayPal és Stripe konfigurálható, saját merchantadatokkal. Részletek: [Payments](PAYMENTS.md). A theme-manifest ellenőrizhető/tárolható, tetszőleges külső kódot vagy assetet nem tölt be.
 
 ## Privát üzemeltetési konfiguráció
 
@@ -60,3 +60,14 @@ A közös `CharacterActionRules` szabály a gomboknál és a végrehajtás előt
 A játékos saját Unstuckja ingyenes, ellenőrzi a tulajdonost, botbesorolást, offline állapotot, revisiont és adminból állítható cooldown-t. Az ismételt kérés ugyanazt a nyugtát adja. A SOAP teleport után halott célnál `revive` fut; offline esetben az AzerothCore `OfflineResurrect` törli a corpse-ot és beállítja az `AT_LOGIN_RESURRECT` (0x800, a saját core Player.h enumja szerint) jelzőt. A tényleges feltámadás a következő játékbeli belépéskor teljesül. Bizonytalan kimenetnél nincs vak újraküldés; részleges siker külön naplózott állapot.
 
 FastForward: nyolc önálló level/gear ár, Prepare és Apply azonos profilárral; 60/Heroic nincs. A régi egyetlen `ff` beállítás csak kompatibilitási migrációs alap, az új adminfelület a mátrixot szerkeszti. A hiányzó Race Change, Faction Change, Character Transfer és Account Merge ár és szolgáltatáskapcsoló is megjelent; Native játékosoldali teljesítésüket ez nem aktiválja. A korábbi nullaáras éles konfigurációból nem keletkezik önkényes pozitív ár.
+
+
+## Profession API1 and source freshness (0.4.0-RC1 candidate)
+
+The existing two portal services support the deployed profession module without native code/image/schema changes. [Native contract, activation and limits](PROFESSION-EXECUTOR-CONTRACT.md). Player boost targets450/450, trainer/all and native specializations; recipes-all requires existing450/450. Online requests apply on next human login. Explicit admin profession policy opt-in is required; upgrades preserve prices and do not silently enable sales. Admin character operations are uncharged.
+
+Apply reviewed portal-only migrations `20261216085231_NativeProfessionServices` and `20261216090642_StoreSourceFreshness` after backing up the own database/keys. They add policy/receipt context, cancellation/worker lease and source-fingerprint fields; no native tables. Normal runtime keeps `PortalData:ApplyMigrations=false`. Existing own-DB CRUD and native world SELECT grants suffice (including `world.updates`); no profession fulfillment SQL writes.
+
+Two bounded workers live inside Functions: native receipt reconciliation (never redispatch) and Store source refresh. Store source fingerprints cover sorted world update names/hashes, Spell/ItemExtendedCost/AreaTable/Map DBC bytes and importer version. After a native data change, an existing indexed catalog becomes nonpurchasable while rebuilt; activation, rules, overrides and set definitions survive. Item and set dispatch recheck source freshness. Initial catalog creation still uses the admin refresh. Missing source access fails closed. Keep matching read-only DBC media mounted; never mount the Docker socket.
+
+Upgrade only the Web and Functions images on the existing stack/network; no third service, Service Bus or worldserver restart is required. Keep database/key volumes and native image locks. Unknown receipts retain holds; no_changes releases without debit; only committed completion debits. Dummy mode remains synthetic.

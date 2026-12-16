@@ -46,7 +46,7 @@ public sealed class NativeAdministrationTests
     {
         Assert.Equal("ff reserve TITANIC --class hunter --level 70 --gear heroic --role dd --spec beast-mastery --request-id portal-request01 --format json",NativeAdminCommands.FastForward("titanic",new("prepare","hunter",70,"heroic","Beast Mastery"),false,"portal-request01"));
         Assert.Equal("ff preview Mortoize --level 80 --gear pre-raid --role tank --spec blood --raid icc --format json",NativeAdminCommands.FastForward("Mortoize",new("apply","death-knight",80,"pre-raid","Blood tank"),true,"preview01"));
-        Assert.Equal("ff apply Testdruid --level 60 --gear pre-raid --role tank --spec bear --raid mc --request-id request02 --format json",NativeAdminCommands.FastForward("Testdruid",new("apply","druid",60,"pre-raid","Feral Bear"),false,"request02"));
+        Assert.Equal("ff apply Testdruid --level 60 --gear pre-raid --role tank --spec bear --raid molten-core --request-id request02 --format json",NativeAdminCommands.FastForward("Testdruid",new("apply","druid",60,"pre-raid","Feral Bear"),false,"request02"));
     }
 
     [Fact]

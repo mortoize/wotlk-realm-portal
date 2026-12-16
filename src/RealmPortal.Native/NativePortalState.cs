@@ -13,7 +13,7 @@ public sealed class NativePortalDocument
     public List<NativeAudit> Audit { get; set; } = [];
 }
 public sealed record NativeAudit(string RealmId,AuditLine Line);
-public sealed record NativeReceipt(string ActorId,string RequestId,string Hash,string RealmId,string? CharacterId,string Action,string Reason,string Status,string Message,DateTimeOffset At,string? NativeJobId=null);
+public sealed record NativeReceipt(string ActorId,string RequestId,string Hash,string RealmId,string? CharacterId,string Action,string Reason,string Status,string Message,DateTimeOffset At,string? NativeJobId=null,string? Context=null);
 
 /// <summary>Portal persistence boundary and secret protection; the configured store owns durability.</summary>
 public sealed class NativePortalState
