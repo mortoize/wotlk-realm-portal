@@ -9,13 +9,13 @@ public sealed partial class MySqlStore
  public async Task<StorePolicyPreview> PreviewAsync(string realm,StorePolicy policy,CancellationToken token)
  {
   StorePricing.Validate(policy);await using var db=Context();var rows=await EligibleRows(db).Where(x=>x.RealmId==realm).ToArrayAsync(token);
-  foreach(var row in rows)Apply(row,policy);var included=rows.Where(x=>x.Included&&!x.Disabled&&State(x)=="approved").ToArray();
-  return new(rows.Length,included.Length,included.Count(x=>x.Price is not null),rows.OrderByDescending(x=>x.Included).ThenBy(x=>x.Name).Take(12).Select(x=>new StoreReviewProduct(Product(x),State(x),x.PriceOverride,x.Disabled,x.SourceEvidence)).ToArray());
+  foreach(var row in rows)Apply(row,policy);var included=rows.Where(x=>x.Included&&!x.Disabled&&State(x)=="approved"&&x.Price is not null).ToArray();
+  return new(rows.Length,included.Length,included.Count(x=>x.Price is not null),included.OrderBy(x=>x.Name).Take(12).Select(x=>new StoreReviewProduct(Product(x),State(x),x.PriceOverride,x.Disabled,x.SourceEvidence)).ToArray());
  }
  public async Task<(StorePolicy Policy,string Version,Dictionary<int,PortalStoreItemRow> Items)> ItemsAsync(string realm,int[] ids,CancellationToken token)
  {
   if(ids.Length>2000)throw new DemoException("Túl sok Store-tétel.");await using var db=Context();await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,token);
-  var p=await db.StorePolicies.AsNoTracking().SingleOrDefaultAsync(x=>x.RealmId==realm,token);var rows=await db.StoreItems.AsNoTracking().Where(x=>x.RealmId==realm&&ids.Contains(x.ItemId)).ToDictionaryAsync(x=>x.ItemId,token);await tx.CommitAsync(token);return(Policy(p),p?.CatalogVersion??"",rows);
+  var p=await db.StorePolicies.AsNoTracking().SingleOrDefaultAsync(x=>x.RealmId==realm,token);var rows=await db.StoreItems.AsNoTracking().Where(x=>x.RealmId==realm&&ids.Contains(x.ItemId)).ToDictionaryAsync(x=>x.ItemId,token);foreach(var row in rows.Values)Apply(row,Policy(p));await tx.CommitAsync(token);return(Policy(p),p?.CatalogVersion??"",rows);
  }
  public static StoreSetDefinition Set(PortalStoreSetRow row)=>JsonSerializer.Deserialize<StoreSetDefinition>(row.DefinitionJson)??throw new InvalidDataException("Invalid Store set.");
  public async Task<(StoreSetDefinition[] Rows,int Total,int Page,int Pages)> SetsAsync(StoreQuery request,bool admin,CancellationToken token)

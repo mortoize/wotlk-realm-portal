@@ -2,6 +2,7 @@
 
 ## 0.3.0-RC1 · candidate
 
+- Make Store catalogs fully rule-driven for admin and player; exclude unknown/disallowed sources before count/paging, use base-price fallback, add deterministic iLvl steps and compact lists with lazy item tooltips.
 - Configure Store inclusion by quality, iLvl, category/AH subtype, proven acquisition sources and item/map criteria; ordered exact price rules and item overrides. Epic+ remains the default; TEST/QA/obsolete/internal items remain prohibited.
 - Add FF read-only gear import, manually editable realm item sets and one-price bundle purchases with complete multi-mail verification.
 - Add the ninth portal migration for indexed Store rules/source projections and persistent item sets; retain existing prices and settings during upgrade.

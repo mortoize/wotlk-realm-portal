@@ -20,7 +20,7 @@ public interface IPortalStore
 }
 
 public sealed record StoreOrigin(string Kind,int MapId=0,string Label="",int Triumph=0,int Frost=0,string Copper="0",bool OtherCost=false);
-public sealed record StoreRule(string Id,string Name,bool Enabled=true,bool Include=true,string[]? Categories=null,string[]? Taxa=null,int[]? Qualities=null,int MinItemLevel=0,int MaxItemLevel=999,string[]? Sources=null,int[]? MapIds=null,int[]? ItemIds=null,string[]? Slots=null,string PriceMode="inherit",string Value="0");
+public sealed record StoreRule(string Id,string Name,bool Enabled=true,bool Include=true,string[]? Categories=null,string[]? Taxa=null,int[]? Qualities=null,int MinItemLevel=0,int MaxItemLevel=999,string[]? Sources=null,int[]? MapIds=null,int[]? ItemIds=null,string[]? Slots=null,string PriceMode="inherit",string Value="0",int ReferenceItemLevel=200,int ItemLevelStep=13);
 public sealed record StorePolicyPreview(int Candidates,int Included,int Priced,StoreReviewProduct[] Examples);
 public sealed record StoreSetLine(int ItemId,int Quantity=1,string Slot="");
 public sealed record StoreSetDefinition(string Id,string Name,int Revision=0,bool Enabled=false,string? PriceOverride=null,string ClassKey="all",string Spec="",string Origin="",StoreSetLine[]? Lines=null);

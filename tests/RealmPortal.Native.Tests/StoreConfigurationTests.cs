@@ -41,12 +41,42 @@ public sealed class StoreConfigurationTests
   Assert.Equal("400",Decide(Item,Rule with{PriceMode="ilvl",Value="2"}).Price);
   Assert.Null(Decide(Item,Rule with{PriceMode="fixed",Value="0"}).Price);
  }
- [Fact]public void NewSourceRulesRequireEvidenceAndLegacyPolicyRemainsCompatible()
+ [Fact]public void MissingAutomaticOriginIsExcludedEvenWithLegacyPolicyAndManualEvidence()
  {
-  Assert.False(Decide(Item with{Origins=null},Rule).Included);
-  Assert.Equal("5",StoreRuleEngine.Evaluate(Item with{Origins=null},new(DefaultPrice:"5")).Price);
-  Assert.True(StoreRuleEngine.Evaluate(Item,new(Rules:[Rule with{Sources=["manual"]}]),evidence:"Verified alternate source").Included);
-  Assert.True(StoreRuleEngine.Evaluate(Item,new(Rules:[Rule]),evidence:"Verified alternate source").Included);
+  var unknown=Item with{Origins=null};
+  Assert.False(StoreRuleEngine.Evaluate(unknown,new(DefaultPrice:"5")).Included);
+  Assert.False(StoreRuleEngine.Evaluate(unknown,new(DefaultPrice:"5",Rules:[Rule]),"7","Verified alternate source").Included);
+  Assert.False(StoreRuleEngine.Evaluate(Item,new(DefaultPrice:"5",Rules:[Rule with{Sources=["manual"]}]),evidence:"Verified alternate source").Included);
+  Assert.True(StoreRuleEngine.Evaluate(Item,new(DefaultPrice:"5",Rules:[Rule])).Included);
+ }
+ [Fact]public void AutomaticEmblemPriceUsesSpecificReachableCostsBeforeBaseFallback()
+ {
+  var policy=new StorePolicy(DefaultPrice:"10",TriumphPrice:"2",FrostPrice:"5");
+  var emblem=Item with{Origins=[new("vendor",Triumph:50),new("vendor",Frost:30)]};
+  Assert.Equal("100",StoreRuleEngine.Evaluate(emblem,policy).Price);
+  Assert.Equal("10",StoreRuleEngine.Evaluate(Item,policy).Price);
+  Assert.Equal("10",StoreRuleEngine.Evaluate(emblem,policy with{TriumphPrice="0",FrostPrice="0"}).Price);
+  Assert.Equal("10",StoreRuleEngine.Evaluate(emblem with{Origins=[new("vendor",Triumph:50,OtherCost:true)]},policy).Price);
+  Assert.False(StoreRuleEngine.Evaluate(emblem,policy with{Rules=[Rule with{Sources=["raid"],PriceMode="inherit"}]}).Included);
+ }
+ [Theory][InlineData("fixed")][InlineData("ilvl")][InlineData("vendor")][InlineData("eot")][InlineData("eof")]
+ public void EveryUnavailablePricingReferenceFallsBackToConfiguredBase(string mode)
+ {
+  var rule=Rule with{PriceMode=mode,Value="0"};var policy=new StorePolicy(DefaultPrice:"9007199254740993",Rules:[rule]);
+  Assert.Equal("9007199254740993",StoreRuleEngine.Evaluate(Item,policy).Price);
+  if(mode is "vendor" or "eot" or "eof")Assert.Equal("9007199254740993",StoreRuleEngine.Evaluate(Item,policy with{Rules=[rule with{Value="2"}]}).Price);
+ }
+ [Theory][InlineData(0,"10")][InlineData(199,"10")][InlineData(200,"10")][InlineData(201,"13")][InlineData(213,"13")][InlineData(214,"16")][InlineData(226,"16")]
+ public void ItemLevelStepsUseConfiguredReferenceAndRoundUpAtBoundaries(int level,string expected)
+ {
+  var policy=new StorePolicy(DefaultPrice:"10",Rules:[Rule with{PriceMode="ilvl-step",Value="3",ReferenceItemLevel=200,ItemLevelStep=13}]);
+  Assert.Equal(expected,StoreRuleEngine.Evaluate(Item with{ItemLevel=level},policy).Price);
+ }
+ [Fact]public void ActiveCatalogRequiresPositiveFallbackAndOversizedCalculationUsesBase()
+ {
+  Assert.Throws<DemoException>(()=>StorePricing.Validate(new StorePolicy(Enabled:true)));
+  foreach(var rule in new[]{Rule with{ItemLevelStep=0},Rule with{ReferenceItemLevel=-1}})Assert.Throws<DemoException>(()=>StorePricing.Validate(new StorePolicy(Rules:[rule])));
+  Assert.Equal("10",StoreRuleEngine.Evaluate(Item,new(DefaultPrice:"10",Rules:[Rule with{PriceMode="ilvl",Value=new string('9',60)}])).Price);
  }
  [Fact]public void HostileRulesAndUnboundedCriteriaFailWithValidationErrors()
  {

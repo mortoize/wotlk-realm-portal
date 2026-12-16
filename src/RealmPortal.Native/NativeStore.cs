@@ -67,7 +67,7 @@ public sealed partial class NativeBackend : IPortalStore
   var status=await StoreCatalog.ItemAsync(query.RealmId,0,token);
   if(!status.Policy.Enabled||!options.EnableAdminActions)return new([],0,1,query.PageSize,1,status.Version,false);
   var owner=query.CharacterId is null?null:await StoreCharacter(actor,realm,query.CharacterId,token);
-  var data=await StoreCatalog.PageAsync(query,false,owner?.Character.Level,owner?.ClassId,token);var enabled=data.Policy.Enabled&&options.EnableAdminActions;
+  var data=await StoreCatalog.PageAsync(query,false,owner?.Character.Level,owner?.ClassId,token,StoreTaxonomy.Categories.Where(x=>StoreCategory(settings,x)).ToArray());var enabled=data.Policy.Enabled&&options.EnableAdminActions;
   if(!enabled)return new([],0,1,query.PageSize,1,data.Version,false);
   var rows=data.Rows.Select(row=>
   {
@@ -82,7 +82,7 @@ public sealed partial class NativeBackend : IPortalStore
  }
  public async Task<StoreReviewPage> GetStoreReviewAsync(PortalActor actor,StoreQuery query,CancellationToken token=default)
  {
-  actor=await GetSessionAsync(actor,token);await AdminRealm(actor,query.RealmId,token);var data=await StoreCatalog.PageAsync(query,true,null,null,token);
+  actor=await GetSessionAsync(actor,token);await AdminRealm(actor,query.RealmId,token);var(_,settings)=await StoreRealm(query.RealmId,token);var data=await StoreCatalog.PageAsync(query,true,null,null,token,StoreTaxonomy.Categories.Where(x=>StoreCategory(settings,x)).ToArray());
   return new(data.Rows.Select(x=>new StoreReviewProduct(MySqlStore.Product(x),MySqlStore.State(x),x.PriceOverride,x.Disabled,x.SourceEvidence)).ToArray(),data.Total,data.Page,query.PageSize,data.Pages);
  }
  public async Task<StoreAdministration> RefreshStoreAsync(PortalActor actor,string realm,int expectedRevision,CancellationToken token=default)

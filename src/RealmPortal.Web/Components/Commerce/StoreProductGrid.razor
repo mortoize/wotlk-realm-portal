@@ -1,12 +1,12 @@
-<table class="auction-table native-store-grid" aria-busy="@Loading">
- <caption class="auction-caption">@L["Store · itemek"]</caption>
- <thead><tr><th>@L["Tárgy / forrás"]</th><th>@L["Szint / iLvl"]</th><th>@L["Ár"]</th><th>@L["Művelet"]</th></tr></thead>
+<table class="auction-table native-store-grid store-compact-grid" aria-busy="@Loading">
+ <caption class="visually-hidden">@L["Store · itemek"]</caption>
+ <thead><tr><th>@L["Tárgy"]</th><th>iLvl</th><th>@L["Ár"]</th><th>@L["Művelet"]</th></tr></thead>
  <tbody>
  @if(Loading){<tr><td colspan="4" role="status">@L["Katalógus betöltése…"]</td></tr>}
  else if(Rows.Count==0){<tr><td colspan="4"><h2>@L["Nincs megfelelő találat"]</h2><p>@L["Módosítsd a keresést, kategóriát vagy a szűrőket."]</p></td></tr>}
  else{foreach(var product in Rows){<tr @key="product.ItemId" class="@(Selected==product.ItemId?"store-selected":null)">
- <td data-label="@L["Tárgy / forrás"]"><span class="store-item-name"><ItemIcon AppearanceItemId="product.ItemId" Category="@product.Category"/><a class="@("rarity-"+product.Quality)" href="@($"/items/{RealmId}-{product.ItemId}")">@product.Name</a></span><span class="auction-meta">@CatalogRules.Quality(product.Quality) · @product.Slot · @product.Binding</span><span class="auction-meta">@product.Source</span></td>
- <td data-label="@L["Szint / iLvl"]">@product.RequiredLevel / @product.ItemLevel</td><td data-label="@L["Ár"]" class="auction-price">@(product.Price is {} amount?amount+" SHARD":L["Árazásra vár"])</td>
+ <td><StoreItemLink Product="product" RealmId="@RealmId"/></td>
+ <td class="store-ilvl">@product.ItemLevel</td><td class="auction-price">@product.Price <span class="store-currency">SHARD</span></td>
  <td data-label="@L["Művelet"]"><button @onclick="()=>OnSelect.InvokeAsync(product)" aria-pressed="@((Selected==product.ItemId).ToString().ToLowerInvariant())" aria-label="@(product.Name+" · "+L["Kiválasztás"])">@L["Kiválasztás"]</button></td>
  </tr>}}
  </tbody>

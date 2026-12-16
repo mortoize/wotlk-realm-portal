@@ -10,21 +10,21 @@
 else{
  @if(message.Length>0){<p role="@(failed?"alert":"status")" class="@(failed?"notice":"notification")">@L.Text(message)</p>}
  <div class="actions"><button @onclick="Reload" disabled="@busy">@L["Adatok frissítése"]</button><button @onclick="RefreshCatalog" disabled="@(busy||settings is null)">@L["Katalógus frissítése"]</button><a href="/store">@L["Store böngészése"]</a></div>
- <p class="note">@L["A frissítés a realm forrásadatait olvassa. Az új katalógus ellenőrzésig szünetel; nem ír játékadatot."]</p>
+ <p class="note">@L["A kínálat és az árak automatikusan követik a mentett szabályokat. A frissítés megőrzi a Store bekapcsolt állapotát."]</p>
  @if(settings is {} data){
- <p class="small">@L.Format("{0} összesen · {1} bevonva · {2} árazatlan",data.Total,data.Included,data.Unpriced) · @(data.RefreshedAt?.ToString("g")??"—") UTC</p>
+ <p class="small">@L.Format("{0} elérhető item",data.Included) · @(data.RefreshedAt?.ToString("g")??"—") UTC</p>
  <div class="actions store-tabs" role="group" aria-label="@L["Store kezelése"]">@foreach(var item in tabs){<button class="@(tab==item.Key?"primary":null)" aria-pressed="@((tab==item.Key).ToString().ToLowerInvariant())" @onclick="()=>ChangeTab(item.Key)">@L[item.Value]</button>}</div>
  @if(tab=="rules"){
   <StorePolicyBasics Policy="data.Policy" Busy="busy" OnSave="SavePolicy"/>
   <div class="store-editor-columns"><StoreRuleList Rules="Rules" Selected="@rule?.Id" Busy="busy" OnNew="NewRule" OnEdit="EditRule" OnMove="MoveRule"/>
   @if(rule is {} r){<StoreRuleEditor Rule="r" Busy="busy" OnSave="SaveRule" OnPreview="PreviewRule" OnDelete="DeleteRule"/>}</div>
-  @if(policyPreview is {} p){<section class="section" aria-label="@L["Szabályelőnézet"]"><h2>@L["Szabályelőnézet"]</h2><p role="status">@L.Format("{0} jelölt · {1} bevonva · {2} árazva",p.Candidates,p.Included,p.Priced)</p><p class="note">@L["Az előnézet nem ment módosítást."]</p><StoreReviewGrid Rows="p.Examples" RealmId="@realm" OnEdit="Edit"/></section>}
+  @if(policyPreview is {} p){<section class="section" aria-label="@L["Szabályelőnézet"]"><h2>@L["Szabályelőnézet"]</h2><p role="status">@L.Format("{0} jelölt · {1} bevonva · {2} árazva",p.Candidates,p.Included,p.Priced)</p><p class="note">@L["Az előnézet nem ment módosítást."]</p><StoreReviewGrid Rows="p.Examples" RealmId="@realm"/></section>}
  }
  else if(tab=="catalog"){
-  <div class="auction-layout"><AuctionCategoryTree Selected="@query.Taxon" OnChange="Taxon"/><div class="auction-main"><StoreFilters Query="query" Admin="true" OnChange="Filter"/><label>@L["Állapot"]<select value="@query.State" @onchange="State">@foreach(var state in states){<option value="@state.Key">@L[state.Value]</option>}</select></label>
-  <StoreReviewGrid Rows="@(review?.Rows??[])" RealmId="@realm" Loading="busy" OnEdit="Edit"/>
+  <div class="auction-layout"><AuctionCategoryTree Selected="@query.Taxon" OnChange="Taxon"/><div class="auction-main"><StoreFilters Query="query" Admin="true" Qualities="AllowedQualities" OnChange="Filter"/>
+  <StoreReviewGrid Rows="@(review?.Rows??[])" RealmId="@realm" Loading="busy"/>
   <div class="row between auction-pagination"><button disabled="@(busy||review is null||review.Page<=1)" @onclick="()=>LoadReview(review!.Page-1)">@L["Előző oldal"]</button><span>@L.Format("{0}/{1}. oldal",review?.Page??1,review?.Pages??1)</span><button disabled="@(busy||review is null||review.Page>=review.Pages)" @onclick="()=>LoadReview(review!.Page+1)">@L["Következő oldal"]</button></div>
-  @if(editing is {} item){<section class="section store-item-editor"><h2>@item.Product.Name · @item.Product.ItemId</h2><div class="fields"><label>@L["Tételes ár (üres: árszabály)"]<input @bind="priceOverride" inputmode="numeric" maxlength="60"/></label><label class="check"><input type="checkbox" @bind="disabled"/>@L["Letiltva"]</label></div><label>@L["Igazolt alternatív Pre-ICC forrás"]<textarea @bind="evidence" rows="3" maxlength="1000"></textarea></label><p class="note">@L["Ez a forrásleírás a játékosok számára is látható."] @L["Csak ellenőrzött alternatív beszerzési utat adj meg. A megjegyzés és a változtatás a műveleti naplóba kerül."]</p><button class="primary" @onclick="SaveItem" disabled="busy">@L["Tétel mentése"]</button></section>}
+
   </div></div>
  }
  else{

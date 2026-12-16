@@ -1693,6 +1693,17 @@
     "A szettek még nem érhetők el.": "Item sets are not available yet.",
     "Érvénytelen FF-import.": "Invalid FF import.",
     "Pre-ICC Weapon, Armor, Container, Mount és Companion. Böngéssz AH-kategóriák és itemszettek között.": "Pre-ICC Weapon, Armor, Container, Mount and Companion. Browse AH categories and item sets.",
-    "Store · itemek": "Store · Items"
+    "Store · itemek": "Store · Items",
+    "Automatikus emblemár, egyébként alapár": "Automatic emblem price, otherwise base price",
+    "Az automatikus ár az igazolt emblemköltségből számol. Ha nincs használható referencia, az alapár érvényes. Aktív Store-hoz pozitív alapár szükséges.": "Automatic pricing uses verified emblem costs. Without a usable reference, the base price applies. An active Store requires a positive base price.",
+    "Az itemadatok nem tölthetők be. Mutass rá újra, vagy nyisd meg a részleteket.": "Item data could not load. Hover again or open the details.",
+    "Ha a számításnak nincs használható eredménye, az alapár érvényes. Vendor-árnál és iLvl-lépcsőknél felfelé kerekítünk.": "If the calculation has no usable result, the base price applies. Vendor and iLvl steps round up.",
+    "Itemadatok betöltése…": "Loading item data…",
+    "Referencia iLvl": "Reference iLvl",
+    "iLvl egy lépcsőben": "iLvl per step",
+    "iLvl-lépcsők az alapár felett": "iLvl steps above base price",
+    "{0} elérhető item": "{0} available items",
+    "A katalógus a mentett szabályok szerint frissült. A Store újra bekapcsolható.": "Catalog refreshed using the saved rules. The Store can be enabled again.",
+    "A kínálat és az árak automatikusan követik a mentett szabályokat. A frissítés megőrzi a Store bekapcsolt állapotát.": "Catalog and prices automatically follow saved rules. Refresh preserves the Store activation setting."
   }
 }

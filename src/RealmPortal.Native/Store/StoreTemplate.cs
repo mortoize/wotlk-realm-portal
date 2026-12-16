@@ -25,21 +25,20 @@ public static class StorePricing
  }
  public static StorePolicy Validate(StorePolicy policy)
  {
-  if(policy is null)throw new DemoException("Érvénytelen Store-szabály.");Amount(policy.DefaultPrice);Amount(policy.TriumphPrice);Amount(policy.FrostPrice);StoreRuleEngine.Validate(policy);
+  if(policy is null)throw new DemoException("Érvénytelen Store-szabály.");Amount(policy.DefaultPrice,!policy.Enabled);Amount(policy.TriumphPrice);Amount(policy.FrostPrice);StoreRuleEngine.Validate(policy);
   return policy;
  }
  public static string? Price(StoreTemplate item,StorePolicy policy,string? manual=null)
  {
   if(manual is not null)return Amount(manual,false);
   var possible=new List<BigInteger>();
-  if(policy.DefaultPrice!="0")possible.Add(BigInteger.Parse(Amount(policy.DefaultPrice),CultureInfo.InvariantCulture));
   foreach(var cost in item.Costs.Where(x=>!x.OtherItems&&(x.Triumph>0||x.Frost>0)))
   {
    if(cost.Triumph>0&&policy.TriumphPrice=="0"||cost.Frost>0&&policy.FrostPrice=="0")continue;
    possible.Add(cost.Triumph*BigInteger.Parse(Amount(policy.TriumphPrice),CultureInfo.InvariantCulture)+cost.Frost*BigInteger.Parse(Amount(policy.FrostPrice),CultureInfo.InvariantCulture));
   }
-  if(possible.Count==0)return null;
-  var value=possible.Min().ToString(CultureInfo.InvariantCulture);return value.Length<=60?value:throw new DemoException("A kiszámított ár túl nagy.");
+  if(possible.Count==0)return policy.DefaultPrice=="0"?null:Amount(policy.DefaultPrice,false);
+  var value=possible.Min().ToString(CultureInfo.InvariantCulture);return value.Length<=60?value:policy.DefaultPrice=="0"?null:Amount(policy.DefaultPrice,false);
  }
  public static StoreQuery Validate(StoreQuery q,bool admin=false)
  {

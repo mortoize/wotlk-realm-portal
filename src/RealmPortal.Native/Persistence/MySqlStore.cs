@@ -11,42 +11,45 @@ public sealed partial class MySqlStore(PortalDataOptions options)
  private PortalDbContext Context()=>new(new DbContextOptionsBuilder<PortalDbContext>().UseMySql(options.ConnectionString,new MySqlServerVersion(Version.Parse(options.ServerVersion))).Options);
  private static StorePolicy Policy(PortalStorePolicyRow? row)=>JsonSerializer.Deserialize<StorePolicy>(row?.PolicyJson??"{}")! with{Revision=row?.Revision??0};
  public static StoreTemplate Template(PortalStoreItemRow row)=>JsonSerializer.Deserialize<StoreTemplate>(row.TemplateJson)??throw new InvalidDataException("Invalid store template.");
- public static string State(PortalStoreItemRow row)=>row.SourceEvidence.Length>0?"approved":row.State;
+ public static string State(PortalStoreItemRow row)=>row.State;
  public static bool Eligible(PortalStoreItemRow row){var t=Template(row);return StoreContentRules.Safe(row.Quality,row.Name,t.Flags,t.FlagsExtra);}
  public static StoreProduct Product(PortalStoreItemRow row,bool enabled=true)
  {
-  var template=Template(row);var permitted=Eligible(row);
+  var template=Template(row);var permitted=Eligible(row)&&template.Origins is {Length:>0};
   var reason=!permitted||row.Disabled?"Ez a tétel jelenleg nem vásárolható.":!enabled?"A Store jelenleg szünetel.":!row.Included?"A tételre nem illeszkedik engedélyező Store-szabály.":State(row)!="approved"?"A Pre-ICC eredet még nem igazolt.":row.Price is null?"A tétel árazásra vár.":"";
-  return new(row.ItemId,row.Name,row.Category,row.Slot,row.Quality,row.ItemLevel,row.RequiredLevel,template.BindingName,row.SourceEvidence.Length>0?row.SourceEvidence:row.Source,row.Price,reason.Length==0,reason,template.LearnSpellId,StoreTaxonomy.Key(row.Category,row.Subclass),row.PriceRule,template.Origins);
+  return new(row.ItemId,row.Name,row.Category,row.Slot,row.Quality,row.ItemLevel,row.RequiredLevel,template.BindingName,row.Source,row.Price,reason.Length==0,reason,template.LearnSpellId,StoreTaxonomy.Key(row.Category,row.Subclass),row.PriceRule,template.Origins);
  }
  // Filter before count/sort/page, including catalogs imported before this policy existed.
- private static IQueryable<PortalStoreItemRow> EligibleRows(PortalDbContext db)=>db.StoreItems.FromSqlInterpolated($"SELECT * FROM portal_store_items WHERE Quality BETWEEN 0 AND 7 AND NOT (LOWER(Name) REGEXP {StoreContentRules.TestNamePattern}) AND (COALESCE(JSON_EXTRACT(TemplateJson,'$.Flags'),0) & 16)=0 AND (COALESCE(JSON_EXTRACT(TemplateJson,'$.FlagsExtra'),0) & 2048)=0").AsNoTracking();
+ private static IQueryable<PortalStoreItemRow> EligibleRows(PortalDbContext db)=>db.StoreItems.FromSqlInterpolated($"SELECT * FROM portal_store_items WHERE Quality BETWEEN 0 AND 7 AND NOT (LOWER(Name) REGEXP {StoreContentRules.TestNamePattern}) AND JSON_TYPE(JSON_EXTRACT(TemplateJson,'$.Origins'))='ARRAY' AND JSON_LENGTH(JSON_EXTRACT(TemplateJson,'$.Origins'))>0 AND (COALESCE(JSON_EXTRACT(TemplateJson,'$.Flags'),0) & 16)=0 AND (COALESCE(JSON_EXTRACT(TemplateJson,'$.FlagsExtra'),0) & 2048)=0").AsNoTracking();
  public async Task<(StorePolicy Policy,string Version,PortalStoreItemRow? Item)> ItemAsync(string realm,int id,CancellationToken token)
  {
   await using var db=Context();await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,token);
   var p=await db.StorePolicies.AsNoTracking().SingleOrDefaultAsync(x=>x.RealmId==realm,token);var item=await db.StoreItems.AsNoTracking().SingleOrDefaultAsync(x=>x.RealmId==realm&&x.ItemId==id,token);
+  if(item is not null)Apply(item,Policy(p));
   await tx.CommitAsync(token);return(Policy(p),p?.CatalogVersion??"",item);
  }
  private static IQueryable<PortalStoreItemRow> Filter(PortalDbContext db,StoreQuery q,bool admin,StorePolicy policy)
  {
   var rows=EligibleRows(db).Where(x=>x.RealmId==q.RealmId);
-  if(!admin){var qualities=StoreRuleEngine.Qualities(policy);var categories=StoreRuleEngine.Rules(policy).Where(x=>x.Enabled&&x.Include).SelectMany(x=>x.Categories??["weapon","armor","mount","companion"]).Select(StoreTaxonomy.Canonical).Distinct().ToArray();rows=rows.Where(x=>qualities.Contains(x.Quality)&&(categories.Contains(x.Category)||x.Category=="pet"&&categories.Contains("companion")));}
-  if(!admin)rows=rows.Where(x=>x.Included&&!x.Disabled&&(x.State=="approved"||x.SourceEvidence!=""));
-  else rows=q.State switch{"approved"=>rows.Where(x=>x.State=="approved"||x.SourceEvidence!=""),"excluded"=>rows.Where(x=>x.State=="excluded"&&x.SourceEvidence==""),"review"=>rows.Where(x=>x.State=="review"&&x.SourceEvidence==""),"unpriced"=>rows.Where(x=>x.Price==null),"included"=>rows.Where(x=>x.Included),"omitted"=>rows.Where(x=>!x.Included),_=>rows};
+  var qualities=StoreRuleEngine.Qualities(policy);var categories=StoreRuleEngine.Rules(policy).Where(x=>x.Enabled&&x.Include).SelectMany(x=>x.Categories??["weapon","armor","mount","companion"]).Select(StoreTaxonomy.Canonical).Distinct().ToArray();
+  rows=rows.Where(x=>qualities.Contains(x.Quality)&&(categories.Contains(x.Category)||x.Category=="pet"&&categories.Contains("companion"))&&x.Included&&!x.Disabled&&x.State=="approved"&&x.Price!=null);
+  // Retired review filters cannot expose the internal source index to either audience.
+  if(q.State is "excluded" or "review" or "unpriced" or "omitted")rows=rows.Where(x=>false);
   if(q.Category!="all")rows=rows.Where(x=>x.Category==q.Category||q.Category=="companion"&&x.Category=="pet");
   if(q.Taxon!="all"){var t=StoreTaxonomy.Taxa.Single(x=>x.Key==q.Taxon);rows=rows.Where(x=>(x.Category==t.Category||t.Category=="companion"&&x.Category=="pet")&&(t.Subclass<0||x.Subclass==t.Subclass));}
-  if(q.Source!="all"){var mask=StoreTaxonomy.Mask(q.Source);rows=rows.Where(x=>(x.SourceMask&mask)!=0||q.Source=="manual"&&x.SourceEvidence!="");}
+  if(q.Source!="all"){var mask=StoreTaxonomy.Mask(q.Source);rows=rows.Where(x=>(x.SourceMask&mask)!=0);}
   if(q.Quality is {} quality)rows=rows.Where(x=>x.Quality==quality);
   if(q.Slot!="all")rows=rows.Where(x=>x.Slot==q.Slot);
   if(q.MinItemLevel is {} min)rows=rows.Where(x=>x.ItemLevel>=min);
   if(q.MaxItemLevel is {} max)rows=rows.Where(x=>x.ItemLevel<=max);
-  if(q.Search.Length>0){var text=q.Search.ToLowerInvariant();var exact=int.TryParse(text,out var id)?id:0;rows=rows.Where(x=>x.ItemId==exact||x.Name.ToLower().Contains(text)||x.Source.ToLower().Contains(text)||x.SourceEvidence.ToLower().Contains(text));}
+  if(q.Search.Length>0){var text=q.Search.ToLowerInvariant();var exact=int.TryParse(text,out var id)?id:0;rows=rows.Where(x=>x.ItemId==exact||x.Name.ToLower().Contains(text)||x.Source.ToLower().Contains(text));}
   return rows;
  }
- public async Task<(PortalStoreItemRow[] Rows,int Total,int Page,int Pages,StorePolicy Policy,string Version)> PageAsync(StoreQuery request,bool admin,int? level,int? classId,CancellationToken token)
+ public async Task<(PortalStoreItemRow[] Rows,int Total,int Page,int Pages,StorePolicy Policy,string Version)> PageAsync(StoreQuery request,bool admin,int? level,int? classId,CancellationToken token,string[]? allowedCategories=null)
  {
   var q=StorePricing.Validate(request,admin);await using var db=Context();await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,token);
   var policy=await db.StorePolicies.AsNoTracking().SingleOrDefaultAsync(x=>x.RealmId==q.RealmId,token);var rows=Filter(db,q,admin,Policy(policy));
+  if(allowedCategories is not null)rows=rows.Where(x=>allowedCategories.Contains(x.Category)||x.Category=="pet"&&allowedCategories.Contains("companion"));
   // Class filtering uses the stored native mask, not a browser's asserted class.
   if(q.Usable)
   {
@@ -68,8 +71,8 @@ public sealed partial class MySqlStore(PortalDataOptions options)
  {
   await using var db=Context();await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,token);
   var p=await db.StorePolicies.AsNoTracking().SingleOrDefaultAsync(x=>x.RealmId==realm,token);var rows=EligibleRows(db).Where(x=>x.RealmId==realm);
-  var total=await rows.CountAsync(token);var approved=await rows.CountAsync(x=>x.State=="approved"||x.SourceEvidence!="",token);var excluded=await rows.CountAsync(x=>x.State=="excluded"&&x.SourceEvidence=="",token);var unpriced=await rows.CountAsync(x=>x.Price==null,token);var included=await rows.CountAsync(x=>x.Included&&!x.Disabled&&(x.State=="approved"||x.SourceEvidence!=""),token);await tx.CommitAsync(token);
-  return new(Policy(p),p?.CatalogVersion??"",p?.RefreshedTicks is {} ticks?new DateTimeOffset(ticks,TimeSpan.Zero):null,total,approved,excluded,total-approved-excluded,unpriced,included);
+  var candidates=await db.StoreItems.AsNoTracking().CountAsync(x=>x.RealmId==realm,token);var total=await Filter(db,new(realm),true,Policy(p)).CountAsync(token);await tx.CommitAsync(token);
+  return new(Policy(p),p?.CatalogVersion??"",p?.RefreshedTicks is {} ticks?new DateTimeOffset(ticks,TimeSpan.Zero):null,total,total,candidates-total,0,0,total);
  }
  private static async Task Lock(PortalDbContext db,CancellationToken token)
  {
@@ -87,7 +90,7 @@ public sealed partial class MySqlStore(PortalDataOptions options)
  {
   var template=Template(row);var result=StoreRuleEngine.Evaluate(template,policy,row.PriceOverride,row.SourceEvidence);
   row.Included=result.Included;row.Price=result.Price;row.PriceRule=result.RuleName;row.Subclass=template.Subclass;
-  row.SourceMask=(template.Origins??[]).Aggregate(0,(mask,o)=>mask|StoreTaxonomy.Mask(o.Kind)|(o.Triumph>0?StoreTaxonomy.Mask("eot"):0)|(o.Frost>0?StoreTaxonomy.Mask("eof"):0));if(row.SourceEvidence.Length>0)row.SourceMask|=StoreTaxonomy.Mask("manual");
+  row.SourceMask=(template.Origins??[]).Aggregate(0,(mask,o)=>mask|StoreTaxonomy.Mask(o.Kind)|(o.Triumph>0?StoreTaxonomy.Mask("eot"):0)|(o.Frost>0?StoreTaxonomy.Mask("eof"):0));
  }
  public async Task ReplaceAsync(string realm,int expected,PortalStoreItemRow[] imported,string actor,long now,CancellationToken token)
  {
@@ -100,7 +103,7 @@ public sealed partial class MySqlStore(PortalDataOptions options)
    if(previous.TryGetValue(row.ItemId,out var old)){row.Disabled=old.Disabled;row.PriceOverride=old.PriceOverride;if(SameTemplate(Template(old),Template(row))&&old.Source==row.Source&&old.State==row.State)row.SourceEvidence=old.SourceEvidence;}
    Apply(row,Policy(p));
   }
-  await db.StoreItems.Where(x=>x.RealmId==realm).ExecuteDeleteAsync(token);db.StoreItems.AddRange(imported);p.CatalogVersion=Guid.NewGuid().ToString("N");p.RefreshedTicks=now;p.PolicyJson=JsonSerializer.Serialize(Policy(p) with{Enabled=false,Revision=0});
+  await db.StoreItems.Where(x=>x.RealmId==realm).ExecuteDeleteAsync(token);db.StoreItems.AddRange(imported);p.CatalogVersion=Guid.NewGuid().ToString("N");p.RefreshedTicks=now;p.PolicyJson=JsonSerializer.Serialize(Policy(p) with{Revision=0});
   db.Audit.Add(new(){RealmId=realm,Actor=actor,Action="Store:Refresh",Reason="",Result=$"{imported.Length} · {p.CatalogVersion}",AtTicks=now});await db.SaveChangesAsync(token);await tx.CommitAsync(token);
  }
  public async Task SavePolicyAsync(string realm,StorePolicy policy,string actor,long now,CancellationToken token)

@@ -1693,6 +1693,17 @@
     "A szettek még nem érhetők el.": "A szettek még nem érhetők el.",
     "Érvénytelen FF-import.": "Érvénytelen FF-import.",
     "Pre-ICC Weapon, Armor, Container, Mount és Companion. Böngéssz AH-kategóriák és itemszettek között.": "Pre-ICC Weapon, Armor, Container, Mount és Companion. Böngéssz AH-kategóriák és itemszettek között.",
-    "Store · itemek": "Store · Items"
+    "Store · itemek": "Store · Items",
+    "Automatikus emblemár, egyébként alapár": "Automatikus emblemár, egyébként alapár",
+    "Az automatikus ár az igazolt emblemköltségből számol. Ha nincs használható referencia, az alapár érvényes. Aktív Store-hoz pozitív alapár szükséges.": "Az automatikus ár az igazolt emblemköltségből számol. Ha nincs használható referencia, az alapár érvényes. Aktív Store-hoz pozitív alapár szükséges.",
+    "Az itemadatok nem tölthetők be. Mutass rá újra, vagy nyisd meg a részleteket.": "Az itemadatok nem tölthetők be. Mutass rá újra, vagy nyisd meg a részleteket.",
+    "Ha a számításnak nincs használható eredménye, az alapár érvényes. Vendor-árnál és iLvl-lépcsőknél felfelé kerekítünk.": "Ha a számításnak nincs használható eredménye, az alapár érvényes. Vendor-árnál és iLvl-lépcsőknél felfelé kerekítünk.",
+    "Itemadatok betöltése…": "Itemadatok betöltése…",
+    "Referencia iLvl": "Referencia iLvl",
+    "iLvl egy lépcsőben": "iLvl egy lépcsőben",
+    "iLvl-lépcsők az alapár felett": "iLvl-lépcsők az alapár felett",
+    "{0} elérhető item": "{0} elérhető item",
+    "A katalógus a mentett szabályok szerint frissült. A Store újra bekapcsolható.": "A katalógus a mentett szabályok szerint frissült. A Store újra bekapcsolható.",
+    "A kínálat és az árak automatikusan követik a mentett szabályokat. A frissítés megőrzi a Store bekapcsolt állapotát.": "A kínálat és az árak automatikusan követik a mentett szabályokat. A frissítés megőrzi a Store bekapcsolt állapotát."
   }
 }

@@ -1693,6 +1693,17 @@
     "A szettek még nem érhetők el.": "Itemsets sind noch nicht verfügbar.",
     "Érvénytelen FF-import.": "Ungültiger FF-Import.",
     "Pre-ICC Weapon, Armor, Container, Mount és Companion. Böngéssz AH-kategóriák és itemszettek között.": "Pre-ICC Weapon, Armor, Container, Mount und Companion. Durchsuche AH-Kategorien und Itemsets.",
-    "Store · itemek": "Store · Items"
+    "Store · itemek": "Store · Items",
+    "Automatikus emblemár, egyébként alapár": "Automatischer Emblem-Preis, sonst Basispreis",
+    "Az automatikus ár az igazolt emblemköltségből számol. Ha nincs használható referencia, az alapár érvényes. Aktív Store-hoz pozitív alapár szükséges.": "Die automatische Berechnung nutzt belegte Emblem-Kosten. Ohne nutzbare Referenz gilt der Basispreis. Ein aktiver Store benötigt einen positiven Basispreis.",
+    "Az itemadatok nem tölthetők be. Mutass rá újra, vagy nyisd meg a részleteket.": "Itemdaten konnten nicht geladen werden. Erneut darauf zeigen oder die Details öffnen.",
+    "Ha a számításnak nincs használható eredménye, az alapár érvényes. Vendor-árnál és iLvl-lépcsőknél felfelé kerekítünk.": "Ohne nutzbares Berechnungsergebnis gilt der Basispreis. Vendor-Preise und iLvl-Stufen werden aufgerundet.",
+    "Itemadatok betöltése…": "Itemdaten werden geladen…",
+    "Referencia iLvl": "Referenz-iLvl",
+    "iLvl egy lépcsőben": "iLvl pro Stufe",
+    "iLvl-lépcsők az alapár felett": "iLvl-Stufen über dem Basispreis",
+    "{0} elérhető item": "{0} verfügbare Items",
+    "A katalógus a mentett szabályok szerint frissült. A Store újra bekapcsolható.": "Der Katalog wurde anhand der gespeicherten Regeln aktualisiert. Der Store kann wieder aktiviert werden.",
+    "A kínálat és az árak automatikusan követik a mentett szabályokat. A frissítés megőrzi a Store bekapcsolt állapotát.": "Angebot und Preise folgen automatisch den gespeicherten Regeln. Eine Aktualisierung behält den Aktivierungsstatus des Store bei."
   }
 }

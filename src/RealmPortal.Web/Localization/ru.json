@@ -1693,6 +1693,17 @@
     "A szettek még nem érhetők el.": "Наборы items пока недоступны.",
     "Érvénytelen FF-import.": "Некорректный импорт FF.",
     "Pre-ICC Weapon, Armor, Container, Mount és Companion. Böngéssz AH-kategóriák és itemszettek között.": "Pre-ICC Weapon, Armor, Container, Mount и Companion. Категории AH и наборы items.",
-    "Store · itemek": "Store · Items"
+    "Store · itemek": "Store · Items",
+    "Automatikus emblemár, egyébként alapár": "Автоматическая цена по эмблемам, иначе базовая",
+    "Az automatikus ár az igazolt emblemköltségből számol. Ha nincs használható referencia, az alapár érvényes. Aktív Store-hoz pozitív alapár szükséges.": "Автоматическая цена использует подтверждённую стоимость в эмблемах. Без подходящих данных действует базовая цена. Для активного Store она должна быть положительной.",
+    "Az itemadatok nem tölthetők be. Mutass rá újra, vagy nyisd meg a részleteket.": "Не удалось загрузить данные item. Наведите указатель снова или откройте подробности.",
+    "Ha a számításnak nincs használható eredménye, az alapár érvényes. Vendor-árnál és iLvl-lépcsőknél felfelé kerekítünk.": "Если расчёт не дал подходящего результата, действует базовая цена. Цены Vendor и шаги iLvl округляются вверх.",
+    "Itemadatok betöltése…": "Загрузка данных item…",
+    "Referencia iLvl": "Опорный iLvl",
+    "iLvl egy lépcsőben": "iLvl на шаг",
+    "iLvl-lépcsők az alapár felett": "Шаги iLvl сверх базовой цены",
+    "{0} elérhető item": "Доступно items: {0}",
+    "A katalógus a mentett szabályok szerint frissült. A Store újra bekapcsolható.": "Каталог обновлён по сохранённым правилам. Store можно включить снова.",
+    "A kínálat és az árak automatikusan követik a mentett szabályokat. A frissítés megőrzi a Store bekapcsolt állapotát.": "Каталог и цены автоматически следуют сохранённым правилам. Обновление сохраняет настройку активности Store."
   }
 }

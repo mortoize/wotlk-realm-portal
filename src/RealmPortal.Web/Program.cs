@@ -44,6 +44,7 @@ builder.Services.AddScoped<IPortalProfiles>(sp=>(IPortalProfiles)sp.GetRequiredS
 builder.Services.AddSingleton<LocalMedia>();
 builder.Services.AddSingleton<TranslationCatalog>();
 builder.Services.AddScoped<UiText>();
+builder.Services.AddScoped<ItemPreviewCache>();
 builder.Services.AddScoped<PortalSession>();
 var app = builder.Build();
 app.UseForwardedHeaders();
