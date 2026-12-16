@@ -42,7 +42,7 @@ Use the existing host's authenticated MySQL backup procedure; do not put SQL pas
 
 5. Check health/readiness, welcome, public Armory, signed-in layout and admin authorization. Confirm the native container IDs/start times, config hashes, keys, mail/profiles, audit and data remain as expected. Test actual game/service/provider behavior only with an explicitly chosen test account/action.
 
-The seven current EF migrations are `InitialPortalData`, `CharacterPoliciesPayments`, `AccountSecurityAndMail`, `ConfigurableDailyReward`, `AccountProfiles`, `PlayerServiceOrders` and `WelcomePage`. Their identifiers and code are in `src/RealmPortal.Native/Persistence/Migrations`. The initial schema and later add-only columns/tables must not be confused with native importer migrations.
+The nine current EF migrations are `InitialPortalData`, `CharacterPoliciesPayments`, `AccountSecurityAndMail`, `ConfigurableDailyReward`, `AccountProfiles`, `PlayerServiceOrders`, `WelcomePage`, `NativeStoreCatalog` and `ConfigurableStoreRulesAndSets`. Their identifiers and code are in `src/RealmPortal.Native/Persistence/Migrations`. The initial schema and later add-only columns/tables must not be confused with native importer migrations.
 
 Functions restart ends its in-memory authentication sessions. Users sign in again; their accounts, factors, profiles, mail and business data remain persisted. Keep the restart's scope limited to these two portal services.
 
@@ -69,7 +69,7 @@ Do not delete volumes or rerun fresh-environment bootstrap/importer scripts to f
 
 ## Limitations
 
-- Native Store/Trade, gold exchange/account merge/character transfer commerce and profession/recipe bundle fulfillment are not connected. The profession executor is explicitly deferred to the separate native-module project; [handoff](PROFESSION-EXECUTOR-CONTRACT.md) is a proposal, not an installed command.
+- Native Trade, gold exchange/account merge/character transfer commerce and profession/recipe bundle fulfillment are not connected. The profession executor is explicitly deferred to the separate native-module project; [handoff](PROFESSION-EXECUTOR-CONTRACT.md) is a proposal, not an installed command.
 - Daily reward amount, timezone and claim policy are configurable; native automatic world-entry detection/reward processing is not complete. A portal login does not earn SHARD.
 - Dummy data/payment results are synthetic and reset with the Dummy backend. No live PayPal/Stripe purchase is asserted by automated tests; an operator must configure and verify the chosen provider/environment before enabling it.
 - Saved Armory Stats are the latest native saved snapshot, not live inspect. Rich talent/achievement names require matching DBC. No client data is distributed in the portal images/source.
@@ -78,3 +78,5 @@ Do not delete volumes or rerun fresh-environment bootstrap/importer scripts to f
 - The fresh full-stack example is configuration-validated against the published native image contracts. This portal release does not claim a new full-stack native client playtest, a real mail-provider delivery test or a paid service transaction on Monster.
 
 See [development verification](DEVELOPMENT.md) for isolated checks and the Release for the exact tested source and deployed image manifest.
+
+Store starts inactive and needs reviewed source import/pricing; ambiguous native mail delivery requires manual settlement. Read [Store operations and exact read permissions](STORE.md).

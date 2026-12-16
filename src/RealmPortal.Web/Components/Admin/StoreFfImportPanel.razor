@@ -1,0 +1,13 @@
+<details class="section store-ff-import"><summary>@L["Importálás FastForwardból"]</summary><p class="note">@L["A csak olvasó FF geartervből ItemID-k és darabszámok kerülnek a szerkeszthető szettbe."]</p><label>@L["Import forrása"]<select @bind="mode"><option value="preview">@L["Karakter gear-előnézete"]</option><option value="job">@L["Korábbi FF job"]</option></select></label>
+ @if(mode=="preview"){<CharacterSearch RealmId="@RealmId" Current="character" OnSelected="Selected"/>@if(character is {} c){<p>@c.Name · @CatalogRules.Classes[c.ClassKey] · @c.Level</p><div class="fields-pair"><label>@L["Célszint"]<select @bind="level" @bind:after="LevelChanged">@foreach(var n in new[]{60,70,80}){<option value="@n" disabled="@(n<c.Level)">@n</option>}</select></label><label>@L["Gearkészlet"]<select @bind="gear"><option value="normal">Normal</option><option value="heroic" disabled="@(level==60)">Heroic</option><option value="pre-raid">Pre-raid</option></select></label><label>@L["Specializáció"]<select @bind="spec">@foreach(var s in CatalogRules.Specs[c.ClassKey]){<option>@s</option>}</select></label></div>}}
+ else{<label>@L["FF job ID"]<input @bind="jobId" @bind:event="oninput" inputmode="numeric" maxlength="20"/></label>}
+ <button type="button" disabled="@(Busy||mode=="preview"&&character is null||mode=="job"&&(!ulong.TryParse(jobId,out var jobNumber)||jobNumber==0))" @onclick="Import">@L["FF gearterv importálása"]</button>
+</details>
+@code{
+ [Parameter]public string RealmId{get;set;}="";[Parameter]public bool Busy{get;set;}[Parameter]public EventCallback<StoreFfImport> OnImport{get;set;}
+ private string mode="preview",gear="normal",spec="",jobId="",realm="";private int level=80;private CharacterInfo? character;
+ protected override void OnParametersSet(){if(realm!=RealmId){realm=RealmId;character=null;jobId="";}}
+ private void Selected(CharacterInfo? c){character=c;if(c is not null){level=new[]{60,70,80}.FirstOrDefault(n=>n>=c.Level,80);spec=CatalogRules.Specs[c.ClassKey][0];}}
+ private void LevelChanged(){if(level==60&&gear=="heroic")gear="normal";}
+ private Task Import()=>OnImport.InvokeAsync(mode=="job"?new(JobId:jobId):new(character!.Id,new("apply",character.ClassKey,level,gear,spec)));
+}

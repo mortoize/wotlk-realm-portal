@@ -1,33 +1,5 @@
-import {Viewer,AssetManager,HttpDataSource,GameData,CharacterBuilder,ItemBuilder,AnimationId,blpToCanvas} from '@roboto_/wotlk-viewer-core';
-const iconAssets=new AssetManager(new HttpDataSource('/media/client'));
-const iconData=new GameData(iconAssets);
-const iconCache=new Map();
-let mediaStatus;
-export async function icon(image,itemId,category){
- const key=String(itemId);image.dataset.iconRequest=key;image.removeAttribute("data-media-icon");image.src="/icons/"+category+".svg";
- if(!itemId)return;
- mediaStatus??=fetch('/media/status').then(r=>r.json()).catch(()=>({ready:false}));
- if(!(await mediaStatus).ready)return;
- if(!iconCache.has(itemId))iconCache.set(itemId,(async()=>{
-  try{const item=(await iconData.items()).get(itemId);if(!item)return null;
-   const dbc=await iconAssets.loadDbc('ItemDisplayInfo');let path='';
-   for(let row=0;row<dbc.recordCount;row++)if(dbc.uint(row,0)===item.displayId){path=dbc.string(row,5);break;}
-   if(!path)return null;
-   const texture=await iconAssets.loadBlp(`Interface\\Icons\\${path}.blp`);
-   return blpToCanvas(texture).toDataURL();
-  }catch{return null;}
- })());
- const url=await iconCache.get(itemId);if(url&&image.isConnected&&image.dataset.iconRequest===key){image.src=url;image.dataset.mediaIcon='true';}
-}
+import {Viewer,AssetManager,HttpDataSource,GameData,CharacterBuilder,ItemBuilder,AnimationId} from '@roboto_/wotlk-viewer-core';
 const states=new WeakMap();
-export async function iconPath(image,path){
- const normalized=String(path??'').replaceAll('\\','/').replace(/\.blp$/i,'');const key='path:'+normalized;
- image.dataset.iconRequest=key;image.removeAttribute('data-media-icon');image.src='/icons/armor.svg';
- if(!/^Interface\/Icons\/[a-z0-9_ -]+$/i.test(normalized))return;
- mediaStatus??=fetch('/media/status').then(r=>r.json()).catch(()=>({ready:false}));if(!(await mediaStatus).ready)return;
- if(!iconCache.has(key))iconCache.set(key,(async()=>{try{return blpToCanvas(await iconAssets.loadBlp(normalized+'.blp')).toDataURL();}catch{return null;}})());
- const url=await iconCache.get(key);if(url&&image.isConnected&&image.dataset.iconRequest===key){image.src=url;image.dataset.mediaIcon='true';}
-}
 export async function mount(host, options){
   dispose(host);const state={disposed:false};states.set(host,state);
   try{

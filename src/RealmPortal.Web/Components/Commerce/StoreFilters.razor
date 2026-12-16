@@ -1,0 +1,25 @@
+<div class="auction-filters">
+ <label class="auction-wide">@L["Tárgy keresése"]<input type="search" value="@Query.Search" @oninput="SearchChanged" placeholder="@L["Név vagy forrás"]" maxlength="100"/></label>
+ @if(!Admin){<CharacterSelector EmptyMessage="Ezen a realmen még nincs karaktered. Hozz létre egyet a játékban a vásárláshoz."/>}
+ <label>@L["Minőség"]<select value="@(Query.Quality?.ToString()??"all")" @onchange="Quality"><option value="all">@L["Minden minőség"]</option>@foreach(var quality in (Qualities??new[]{4,5,6,7})){<option value="@quality">@CatalogRules.Quality(quality)</option>}</select></label>
+ <label>@L["Felszereléshely"]<select value="@Query.Slot" @onchange="SlotChanged"><option value="all">@L["Minden hely"]</option>@foreach(var slot in slots){<option>@slot</option>}</select></label>
+ <div class="fields-pair"><label>iLvl minimum<input type="number" min="0" max="999" value="@Query.MinItemLevel" @onchange="e=>Level(e,false)"/></label><label>iLvl maximum<input type="number" min="0" max="999" value="@Query.MaxItemLevel" @onchange="e=>Level(e,true)"/></label></div>
+ <label>@L["Beszerzési forrás"]<select value="@Query.Source" @onchange="SourceChanged"><option value="all">@L["Minden forrás"]</option>@foreach(var source in StoreTaxonomy.Sources.Where(x=>x!="manual")){<option value="@source">@StoreTaxonomy.SourceName(source)</option>}</select></label>
+ <label>@L["Rendezés"]<select value="@(Query.Sort+(Query.Descending?"Desc":"Asc"))" @onchange="Sort"><option value="nameAsc">@L["Név szerint"]</option><option value="priceAsc">@L["Ár növekvő"]</option><option value="priceDesc">@L["Ár csökkenő"]</option><option value="ilvlDesc">@L["iLvl csökkenő"]</option></select></label>
+ @if(!Admin){<label class="check"><input type="checkbox" checked="@Query.Usable" @onchange="e=>Change(Query with{Usable=e.Value is true})"/>@L["Csak szint/kaszt szerint használható"]</label>}
+ <button @onclick="()=>OnChange.InvokeAsync(new StoreQuery(Query.RealmId,CharacterId:Query.CharacterId))">@L["Szűrők törlése"]</button>
+</div>
+@code{
+ [Parameter]public bool Admin{get;set;}
+ [Parameter]public IEnumerable<int>? Qualities{get;set;}
+ [Parameter]public StoreQuery Query{get;set;}=new("");
+ [Parameter]public EventCallback<StoreQuery> OnChange{get;set;}
+ private static readonly string[] slots=["Head","Neck","Shoulder","Shirt","Chest","Waist","Legs","Feet","Wrist","Hands","Finger","Trinket","Back","One-Hand","Two-Hand","Main Hand","Off Hand","Shield","Held In Off-hand","Ranged","Relic","Tabard","Bag","Pet","Mount"];
+ private Task Change(StoreQuery value)=>OnChange.InvokeAsync(value with{Page=1});
+ private Task SearchChanged(ChangeEventArgs e)=>Change(Query with{Search=e.Value?.ToString()??""});
+ private Task SlotChanged(ChangeEventArgs e)=>Change(Query with{Slot=e.Value?.ToString()??"all"});
+ private Task SourceChanged(ChangeEventArgs e)=>Change(Query with{Source=e.Value?.ToString()??"all"});
+ private Task Quality(ChangeEventArgs e)=>Change(Query with{Quality=int.TryParse(e.Value?.ToString(),out var n)?n:null});
+ private Task Level(ChangeEventArgs e,bool max){int? value=int.TryParse(e.Value?.ToString(),out var n)?n:null;return Change(max?Query with{MaxItemLevel=value}:Query with{MinItemLevel=value});}
+ private Task Sort(ChangeEventArgs e){var value=e.Value?.ToString()??"nameAsc";return Change(Query with{Sort=value.Replace("Asc","").Replace("Desc",""),Descending=value.EndsWith("Desc",StringComparison.Ordinal)});}
+}

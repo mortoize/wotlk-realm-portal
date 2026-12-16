@@ -204,3 +204,19 @@ test('public character and item projections include equipment and resolve unknow
  expect((await request.get(`${url}/armory/test/p1`,{headers})).status()).toBe(404);
  expect((await request.get(`${url}/items/not-an-item`,{headers})).status()).toBe(404);
 });
+
+
+test('NativeStoreRoutesRequireIdentityAndDummyCannotClaimNativeCatalogSupport',async({request})=>{
+ const service={'X-Portal-Service-Key':headers['X-Portal-Service-Key']};
+ expect((await request.get(url+'/store?realm=lady')).status()).toBe(401);
+ expect((await request.get(url+'/store?realm=lady',{headers:service})).status()).toBe(403);
+ for(const path of ['/store?realm=lady','/store/review?realm=lady','/store/admin/lady','/store/sets?realm=lady','/store/sets?realm=lady&admin=true'])expect((await request.get(url+path,{headers:admin})).status()).toBe(501);
+ for(const operation of ['preview','set-preview','set-save','set-delete','ff-import'])expect((await request.post(url+'/store/admin/lady/'+operation,{headers:admin,data:{}})).status()).toBe(501);
+ expect((await request.post(url+'/store/admin/lady/policy',{headers:admin,data:{enabled:true,defaultPrice:'1',triumphPrice:'0',frostPrice:'0',revision:0}})).status()).toBe(501);
+});
+
+
+test('DummyStoreRejectsRareAndUncommonProductsWhileEpicAndLegendaryRemainPurchasable',async({request})=>{
+ for(const productId of ['D03','D04'])expect((await quote(request,{productId})).status()).toBe(400);
+ for(const productId of ['D01','D05'])expect((await quote(request,{productId})).status()).toBe(200);
+});

@@ -35,6 +35,8 @@ docker compose exec functions dotnet RealmPortal.Functions.dll --setup-token
 docker compose exec functions dotnet RealmPortal.Functions.dll --migrate-portal
 ```
 
+The current Store editor requires nine portal migrations (21 tables), matching `Map.dbc` as well as the existing Store DBC files, and a source refresh on upgrade from the initial catalog. Read [Store](STORE.md) before resuming an existing active offer. Sets/rules live in the portal database; no native image rebuild is needed.
+
 Those maintenance commands use that container's configuration and privileges. See [installation](INSTALLATION.md) for a separate migration identity; the normal portal SQL user need not have DDL rights. `--recover-admin ACCOUNT` is the documented local operator recovery command and resets that account's TOTP; use it only as described in [security setup](SECURITY-SETUP.md).
 
 Web healthcheck invokes its `/health` process-liveness endpoint. Functions healthcheck invokes `/api/v1/health`, also liveness. Web `/health/ready` additionally calls the backend status path. A healthy process is not proof of completed setup or an online realm. The example uses Compose `service_healthy` dependencies for process startup, then explicit readiness/setup checks.

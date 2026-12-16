@@ -23,6 +23,7 @@ public sealed class PortalServiceOrderRow
     public string Kind { get; set; } = "";
     public string? CharacterId { get; set; }
     public string Target { get; set; } = "";
+    public string? DisplayName {get;set;}
     public string Price { get; set; } = "0";
     public string Status { get; set; } = "held";
     public string Message { get; set; } = "";
