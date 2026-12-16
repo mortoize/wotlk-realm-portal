@@ -151,3 +151,13 @@ test('StoreIconsStayLazyBoundedAndIndependentOfThe3DViewer',async({page,request}
  await page.evaluate(()=>iconModule.icon(iconProbes[0],100000,'armor'));await expect.poll(()=>counts.get(base+'/media/client/Interface/Icons/INV_Store_0.blp')).toBe(2);await expect.poll(()=>page.evaluate(()=>iconProbes[0].dataset.mediaIcon)).toBe('true');
  const before=[...counts.values()].reduce((a,b)=>a+b,0);await page.evaluate(()=>{for(let i=0;i<200;i++){const image=document.createElement('img');image.style.cssText='position:absolute;top:50000px';document.body.append(image);iconModule.icon(image,100000+i,'armor');iconModule.release(image);image.remove();}iconProbes.forEach(image=>iconModule.release(image));iconHost.remove();});await page.waitForTimeout(100);expect([...counts.values()].reduce((a,b)=>a+b,0)).toBe(before);
 }));
+
+
+test('StoreTooltipRarityTitlesStayReadableOnTheDarkCardInEveryTheme',async({page,request})=>fixture(request,async({base,state})=>{
+ state.policy={defaultPrice:'12',triumphPrice:'1',frostPrice:'2',rules:[{id:'bags',name:'Herb Bags',enabled:true,include:true,categories:['container'],qualities:[2],minItemLevel:0,maxItemLevel:999,sources:['eot'],priceMode:'fixed',value:'9'}]};
+ await adminLogin(page,base);await page.getByRole('button',{name:'Katalógus',exact:true}).click();const link=page.locator('.store-review-grid .store-item-anchor').first();await expect(link).toContainText('Fixture Herb Bag');await mkdir(captures,{recursive:true});
+ for(const theme of ['dalaran','chronicle','icecrown']){
+  await page.locator('.header-appearance select').selectOption(theme);
+  for(const width of [1440,390]){await page.setViewportSize({width,height:1000});await link.scrollIntoViewIfNeeded();await link.focus();await expect(page.getByRole('tooltip')).toBeVisible();const ratios=await page.getByRole('tooltip').evaluate(tip=>{const title=tip.querySelector('strong'),card=tip.querySelector('.item-tooltip'),original=title.className;const lum=value=>{const rgb=value.match(/[0-9.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4;});return rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722;};const bg=lum(getComputedStyle(card).backgroundColor),ratios=[];for(let quality=0;quality<8;quality++){title.className='rarity-'+quality;const fg=lum(getComputedStyle(title).color);ratios.push((Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05));}title.className=original;return ratios;});expect(ratios.every(x=>x>=4.5)).toBe(true);await fit(page);await page.screenshot({path:`${captures}/tooltip-uncommon-${theme}-${width}.png`,fullPage:true,animations:'disabled'});await page.keyboard.press('Escape');await link.blur();}
+ }
+},true));
