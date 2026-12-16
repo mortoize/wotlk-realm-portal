@@ -5,20 +5,27 @@
 @inject IPortalStore Store
 @inject IPortalStoreEditor Editor
 <PageTitle>Store · RealmPortal Admin</PageTitle>
-<PageHeading Title="Store" Description="@L["Realm szerinti kínálat, árszabályok és itemszettek."]"/>
+<PageHeading Title="Store" Description="@(EditingRule?rule!.Name:L["Realm szerinti kínálat, árszabályok és itemszettek."])"/>
 @if(!Session.IsNative){<p class="notice">@L["A mintakatalógus a Store, Trade és szakmák beállításainál látható."]</p><a href="/admin/commerce">@L["Store, Trade és szakmák"]</a>}
 else{
  @if(message.Length>0){<p role="@(failed?"alert":"status")" class="@(failed?"notice":"notification")">@L.Text(message)</p>}
+ @if(!EditingRule){
  <div class="actions"><button @onclick="Reload" disabled="@busy">@L["Adatok frissítése"]</button><button @onclick="RefreshCatalog" disabled="@(busy||settings is null)">@L["Katalógus frissítése"]</button><a href="/store">@L["Store böngészése"]</a></div>
  <p class="note">@L["A kínálat és az árak automatikusan követik a mentett szabályokat. A frissítés megőrzi a Store bekapcsolt állapotát."]</p>
+ }
  @if(settings is {} data){
- <p class="small">@L.Format("{0} elérhető item",data.Included) · @(data.RefreshedAt?.ToString("g")??"—") UTC</p>
+ @if(!EditingRule){<p class="small">@L.Format("{0} elérhető item",data.Included) · @(data.RefreshedAt?.ToString("g")??"—") UTC</p>}
  <div class="actions store-tabs" role="group" aria-label="@L["Store kezelése"]">@foreach(var item in tabs){<button class="@(tab==item.Key?"primary":null)" aria-pressed="@((tab==item.Key).ToString().ToLowerInvariant())" @onclick="()=>ChangeTab(item.Key)">@L[item.Value]</button>}</div>
  @if(tab=="rules"){
-  <StorePolicyBasics Policy="data.Policy" Busy="busy" OnSave="SavePolicy"/>
-  <div class="store-editor-columns"><StoreRuleList Rules="Rules" Selected="@rule?.Id" Busy="busy" OnNew="NewRule" OnEdit="EditRule" OnMove="MoveRule"/>
-  @if(rule is {} r){<StoreRuleEditor Rule="r" Busy="busy" OnSave="SaveRule" OnPreview="PreviewRule" OnDelete="DeleteRule"/>}</div>
-  @if(policyPreview is {} p){<section class="section" aria-label="@L["Szabályelőnézet"]"><h2>@L["Szabályelőnézet"]</h2><p role="status">@L.Format("{0} jelölt · {1} bevonva · {2} árazva",p.Candidates,p.Included,p.Priced)</p><p class="note">@L["Az előnézet nem ment módosítást."]</p><StoreReviewGrid Rows="p.Examples" RealmId="@realm"/></section>}
+  @if(rule is null){
+   <details class="store-base-prices" open><summary>@L["Store árak és elérhetőség"]</summary><StorePolicyBasics Policy="data.Policy" Busy="busy" OnSave="SavePolicy"/></details>
+   <StoreRuleList Rules="Rules" Selected="@rule?.Id" Busy="busy" OnNew="NewRule" OnEdit="EditRule" OnMove="MoveRule"/>
+  }else{
+   <div class="actions"><button @onclick="BackToRules" disabled="@busy">@L["Vissza a szabálylistához"]</button><button @onclick="Reload" disabled="@busy">@L["Adatok frissítése"]</button></div>
+   <StoreRuleEditor Rule="rule" Busy="busy" OnSave="SaveRule" OnChange="DraftChanged" PreviewBusy="previewBusy" PreviewFailed="@(previewError.Length>0)" PreviewReady="@(policyPreview is not null)" FallbackPrice="@data.Policy.DefaultPrice" OnDelete="DeleteRule">
+    <StorePricePreview Data="policyPreview" RealmId="@realm" Loading="previewBusy" Error="@previewError" OnRetry="RetryPreview"/>
+   </StoreRuleEditor>
+  }
  }
  else if(tab=="catalog"){
   <div class="auction-layout"><AuctionCategoryTree Selected="@query.Taxon" OnChange="Taxon"/><div class="auction-main"><StoreFilters Query="query" Admin="true" Qualities="AllowedQualities" OnChange="Filter"/>

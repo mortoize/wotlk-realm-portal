@@ -1786,6 +1786,24 @@
     "Cél account neve vagy ID": "Nombre o ID del account de destino",
     "Végrehajtó account neve vagy ID": "Nombre o ID del account ejecutor",
     "Ismeretlen vagy törölt karakter": "Personaje desconocido o eliminado",
-    "Ismeretlen account": "Account desconocido"
+    "Ismeretlen account": "Account desconocido",
+    "Tervezett ár": "Precio propuesto",
+    "{0} item explicit fix árat használ.": "{0} items usan un precio fijo explícito.",
+    "Normal referenciaár (SHARD)": "Precio de referencia Normal (SHARD)",
+    "A referencia iLvl 1–999, a Heroic felár 0–1000% lehet.": "El iLvl de referencia debe ser 1–999 y el recargo Heroic 0–1000%.",
+    "Az azonosítók és az árparaméterek mezőiben egész számokat adj meg.": "Introduce números enteros para identificadores y parámetros de precio.",
+    "Heroic felár (%)": "Recargo Heroic (%)",
+    "Az árelőnézet nem érhető el. Próbáld újra.": "La vista previa de precios no está disponible. Inténtalo de nuevo.",
+    "Az ár az iLvl arányával és a Heroic felárral változik. A végén egészre kerekítünk, minimum 1 SHARD-ra.": "El precio escala con el iLvl y el recargo Heroic. Se redondea una vez al final, con un mínimo de 1 SHARD.",
+    "Árelőnézet betöltése…": "Cargando vista previa de precios…",
+    "{0} olcsóbb · {1} drágább · {2} változatlan": "{0} más baratos · {1} más caros · {2} sin cambios",
+    "Korábbi ár": "Precio anterior",
+    "Érvénytelen referencia szerinti árazás.": "Precio de referencia no válido.",
+    "Referencia iLvl-hez arányos ár": "Precio por iLvl de referencia",
+    "{0} újonnan bevonva · {1} kikerül a kínálatból": "{0} añadidos · {1} retirados del catálogo",
+    "Kínálati feltételek": "Condiciones del catálogo",
+    "Vissza a szabálylistához": "Volver a las reglas",
+    "Szabályadatok": "Detalles de la regla",
+    "Ez az item a karakter faction/race feltételei miatt nem vásárolható.": "No puedes comprar este objeto por los requisitos de faction/race del personaje."
   }
 }

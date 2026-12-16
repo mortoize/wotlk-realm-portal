@@ -1786,6 +1786,24 @@
     "Cél account neve vagy ID": "Target account name or ID",
     "Végrehajtó account neve vagy ID": "Executor account name or ID",
     "Ismeretlen vagy törölt karakter": "Unknown or deleted character",
-    "Ismeretlen account": "Unknown account"
+    "Ismeretlen account": "Unknown account",
+    "Tervezett ár": "Proposed price",
+    "{0} item explicit fix árat használ.": "{0} items use an explicit fixed price.",
+    "Normal referenciaár (SHARD)": "Normal reference price (SHARD)",
+    "A referencia iLvl 1–999, a Heroic felár 0–1000% lehet.": "Reference iLvl must be 1–999 and Heroic surcharge 0–1000%.",
+    "Az azonosítók és az árparaméterek mezőiben egész számokat adj meg.": "Enter whole numbers for identifiers and price parameters.",
+    "Heroic felár (%)": "Heroic surcharge (%)",
+    "Az árelőnézet nem érhető el. Próbáld újra.": "Price preview is unavailable. Try again.",
+    "Az ár az iLvl arányával és a Heroic felárral változik. A végén egészre kerekítünk, minimum 1 SHARD-ra.": "The price scales with iLvl and the Heroic surcharge. Round once at the end, with a minimum of 1 SHARD.",
+    "Árelőnézet betöltése…": "Loading price preview…",
+    "{0} olcsóbb · {1} drágább · {2} változatlan": "{0} cheaper · {1} more expensive · {2} unchanged",
+    "Korábbi ár": "Previous price",
+    "Érvénytelen referencia szerinti árazás.": "Invalid reference pricing.",
+    "Referencia iLvl-hez arányos ár": "Price relative to reference iLvl",
+    "{0} újonnan bevonva · {1} kikerül a kínálatból": "{0} added · {1} removed from the catalog",
+    "Kínálati feltételek": "Catalog conditions",
+    "Vissza a szabálylistához": "Back to rules",
+    "Szabályadatok": "Rule details",
+    "Ez az item a karakter faction/race feltételei miatt nem vásárolható.": "This item cannot be purchased because of the character’s faction/race requirements."
   }
 }

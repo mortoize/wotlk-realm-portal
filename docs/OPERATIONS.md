@@ -92,4 +92,4 @@ Two bounded workers live inside Functions: native receipt reconciliation (never 
 
 Upgrade only the Web and Functions images on the existing stack/network; no third service, Service Bus or worldserver restart is required. Keep database/key volumes and native image locks. Unknown receipts retain holds; no_changes releases without debit; only committed completion debits. Dummy mode remains synthetic.
 
-For table-specific native reader grants, add only `GRANT SELECT ON <world-db>.updates TO <portal-reader>` using the existing host-bound identity. Schema-wide world SELECT already covers it. This is a read permission, not a native schema/data migration.
+For table-specific native reader grants, add only `GRANT SELECT ON <world-db>.updates TO <portal-reader>` and, for source adapter v2, `GRANT SELECT ON <world-db>.instance_template TO <portal-reader>` using the existing host-bound identity. Schema-wide world SELECT already covers it. This is a read permission, not a native schema/data migration.

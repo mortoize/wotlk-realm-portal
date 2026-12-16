@@ -7,7 +7,10 @@ public partial class AdminStore
  private StoreAdministration? settings;private StoreReviewPage? review;
  private StoreRule? rule;private StorePolicyPreview? policyPreview;private StoreSetPage? sets;private StoreSetDefinition? setDraft;private StoreSetProduct? setPreview;
  private StoreQuery query=new("");private string realm="",message="",tab="rules",setSearch="";
+ private bool previewBusy;private string previewError="";private StoreRule? lastPreviewDraft;private CancellationTokenSource? priceRequest;private long priceGeneration;
  private bool busy,failed;private long generation;private readonly CancellationTokenSource lifetime=new();private CancellationTokenSource? request;
+ private bool EditingRule=>tab=="rules"&&rule is not null;
+ private void BackToRules(){ClearPricePreview();rule=null;}
  private int[] AllowedQualities=>Rules.Where(x=>x.Enabled&&x.Include).SelectMany(x=>x.Qualities??[4,5,6,7]).Distinct().Order().ToArray();
  private StoreRule[] Rules=>settings?.Policy.Rules??[StoreTaxonomy.DefaultRule];
  protected override async Task OnAfterRenderAsync(bool first)
@@ -15,17 +18,28 @@ public partial class AdminStore
   if(!Session.IsNative||Session.Actor is null||realm==Session.RealmId)return;
   realm=Session.RealmId;settings=null;review=null;rule=null;sets=null;setDraft=null;setPreview=null;policyPreview=null;query=new(realm);setSearch="";await Reload();
  }
- private Task Reload()=>Run((r,t)=>Store.GetStoreAdministrationAsync(Session.Actor!,r,t),value=>{settings=value;rule=null;policyPreview=null;},"",()=>ChangeTab(tab));
- private Task RefreshCatalog(){var rev=settings!.Policy.Revision;return Run((r,t)=>Store.RefreshStoreAsync(Session.Actor!,r,rev,t),v=>{settings=v;review=null;sets=null;policyPreview=null;},"A katalógus a mentett szabályok szerint frissült. A Store újra bekapcsolható.");}
- private Task SavePolicy(StorePolicy input)=>Run((r,t)=>Store.SaveStorePolicyAsync(Session.Actor!,r,input,t),v=>{settings=v;rule=null;policyPreview=null;},"A Store beállításai mentve.");
- private void NewRule(){rule=new(Guid.NewGuid().ToString("N"),"",Categories:["weapon","armor","mount","companion"],Sources:StoreTaxonomy.Sources);policyPreview=null;}
- private void EditRule(StoreRule value){rule=value;policyPreview=null;}
+ private Task Reload(){ClearPricePreview();return Run((r,t)=>Store.GetStoreAdministrationAsync(Session.Actor!,r,t),value=>{settings=value;rule=null;policyPreview=null;},"",()=>ChangeTab(tab));}
+ private Task RefreshCatalog(){ClearPricePreview();var rev=settings!.Policy.Revision;return Run((r,t)=>Store.RefreshStoreAsync(Session.Actor!,r,rev,t),v=>{settings=v;rule=null;review=null;sets=null;policyPreview=null;},"A katalógus a mentett szabályok szerint frissült. A Store újra bekapcsolható.");}
+ private Task SavePolicy(StorePolicy input){ClearPricePreview();return Run((r,t)=>Store.SaveStorePolicyAsync(Session.Actor!,r,input,t),v=>{settings=v;rule=null;policyPreview=null;},"A Store beállításai mentve.");}
+ private void NewRule(){ClearPricePreview();rule=new(Guid.NewGuid().ToString("N"),"",Categories:["weapon","armor"],Sources:StoreTaxonomy.Sources,PriceMode:"relative-ilvl",Value:settings?.Policy.DefaultPrice is { } p&&p!="0"?p:"10");}
+ private void EditRule(StoreRule value){ClearPricePreview();rule=value;}
  private StorePolicy WithRule(StoreRule value)=>settings!.Policy with{Rules=Rules.Any(x=>x.Id==value.Id)?Rules.Select(x=>x.Id==value.Id?value:x).ToArray():Rules.Append(value).ToArray()};
  private Task SaveRule(StoreRule value)=>SavePolicy(WithRule(value));
- private Task PreviewRule(StoreRule value){var input=WithRule(value);return Run((r,t)=>Editor.PreviewStorePolicyAsync(Session.Actor!,r,input,t),v=>policyPreview=v);}
+ private void ClearPricePreview(){priceRequest?.Cancel();priceRequest=null;priceGeneration++;previewBusy=false;policyPreview=null;previewError="";lastPreviewDraft=null;}
+ private Task RetryPreview()=>DraftChanged(lastPreviewDraft);
+ private async Task DraftChanged(StoreRule? draft)
+ {
+  ClearPricePreview();lastPreviewDraft=draft;if(draft is null||Session.Actor is not {} actor||settings is null)return;
+  var current=CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);priceRequest=current;var token=current.Token;var version=priceGeneration;var target=realm;var selected=rule?.Id;var input=WithRule(draft);previewBusy=true;StateHasChanged();
+  try{await Task.Delay(300,token);var value=await Editor.PreviewStorePolicyAsync(actor,target,input,token);if(!token.IsCancellationRequested&&version==priceGeneration&&target==realm&&target==Session.RealmId&&selected==rule?.Id)policyPreview=value;}
+  catch(OperationCanceledException)when(token.IsCancellationRequested){}
+  catch(Exception e)when(e is HttpRequestException or TaskCanceledException or DemoException){if(!token.IsCancellationRequested&&version==priceGeneration){previewError=e is DemoException d?d.Message:"Az árelőnézet nem érhető el. Próbáld újra.";if(e is DemoException{StatusCode:401})Session.RequireAuthentication();}}
+  finally{if(ReferenceEquals(priceRequest,current)){priceRequest=null;previewBusy=false;}current.Dispose();if(!lifetime.IsCancellationRequested)StateHasChanged();}
+ }
+
  private Task DeleteRule()=>SavePolicy(settings!.Policy with{Rules=Rules.Where(x=>x.Id!=rule!.Id).ToArray()});
  private Task MoveRule((string Id,int Delta) move){var list=Rules.ToList();var from=list.FindIndex(x=>x.Id==move.Id);var to=from+move.Delta;if(from<0||to<0||to>=list.Count)return Task.CompletedTask;(list[from],list[to])=(list[to],list[from]);return SavePolicy(settings!.Policy with{Rules=list.ToArray()});}
- private Task ChangeTab(string value){tab=value;return value switch{"catalog"=>LoadReview(1),"sets"=>LoadSets(1),_=>Task.CompletedTask};}
+ private Task ChangeTab(string value){if(value!="rules")ClearPricePreview();tab=value;return value switch{"catalog"=>LoadReview(1),"sets"=>LoadSets(1),_=>Task.CompletedTask};}
  private Task Filter(StoreQuery value){var delay=query.Search!=value.Search?250:0;query=value with{RealmId=realm,Page=1};return LoadReview(1,delay);}
  private Task Taxon(string value)=>Filter(query with{Taxon=value,Category="all"});
  private Task LoadReview(int page,int delay=0){var q=query with{Page=page};return Run(async(_,t)=>{if(delay>0)await Task.Delay(delay,t);return await Store.GetStoreReviewAsync(Session.Actor!,q,t);},v=>{review=v;query=q with{Page=v.Page};});}
@@ -46,5 +60,5 @@ public partial class AdminStore
   finally{if(ReferenceEquals(request,current)){request=null;busy=false;}current.Dispose();if(!lifetime.IsCancellationRequested)StateHasChanged();}
   if(done&&version==generation&&after is not null){var saved=message;await after();if(!failed)message=saved;}
  }
- public override ValueTask DisposeAsync(){lifetime.Cancel();request?.Cancel();lifetime.Dispose();return base.DisposeAsync();}
+ public override ValueTask DisposeAsync(){lifetime.Cancel();request?.Cancel();priceRequest?.Cancel();lifetime.Dispose();return base.DisposeAsync();}
 }

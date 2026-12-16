@@ -3,7 +3,7 @@
 @inject Microsoft.JSInterop.IJSRuntime JS
 <span class="store-item-preview" @onmouseenter="Open" @onmouseleave="Leave" @onfocusin="Open" @onfocusout="Leave" @onkeydown="HandleKey">
  <a @ref="anchor" class="store-item-anchor rarity-@Product.Quality" href="@($"/items/{Key}")" aria-describedby="@(open?tipId:null)">
-  <ItemIcon AppearanceItemId="Product.ItemId" Category="@Product.Category"/><span>@Product.Name</span>
+  <ItemIcon AppearanceItemId="Product.ItemId" Category="@Product.Category"/><span>@Product.Name @if(Product.IsHeroic){<small> · Heroic</small>}@if(Product.Faction.Length>0){<small> · @Product.Faction</small>}</span>
  </a>
  @if(open){<span @ref="tooltip" id="@tipId" class="store-item-popover" role="tooltip" @onmouseenter="KeepOpen" @onmouseleave="Leave">
   @if(item is not null){<ItemTooltip Item="item" AcquisitionSource="@Product.Source"/>}

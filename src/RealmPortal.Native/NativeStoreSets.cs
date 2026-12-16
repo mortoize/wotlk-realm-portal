@@ -9,7 +9,7 @@ public sealed partial class NativeBackend:IPortalStoreEditor
 {
  private sealed record StoreSetContext(string Catalog,int PolicyRevision,StoreSetDefinition Set,string[] Hashes,StoreStack[] Stacks);
  public async Task<StorePolicyPreview> PreviewStorePolicyAsync(PortalActor actor,string realm,StorePolicy policy,CancellationToken token=default)
- {actor=await GetSessionAsync(actor,token);await AdminRealm(actor,realm,token);return await StoreCatalog.PreviewAsync(realm,policy,token);}
+ {actor=await GetSessionAsync(actor,token);await AdminRealm(actor,realm,token);var settings=(await portalState.ReadConfiguration(token)).Settings;return await StoreCatalog.PreviewAsync(realm,policy,token,StoreTaxonomy.Categories.Where(x=>StoreCategory(settings,x)).ToArray());}
  public async Task<StoreSetProduct> PreviewStoreSetAsync(PortalActor actor,string realm,StoreSetDefinition input,CancellationToken token=default)
  {
   actor=await GetSessionAsync(actor,token);await AdminRealm(actor,realm,token);StoreSetRules.Validate(input);var(_,settings)=await StoreRealm(realm,token);var data=await StoreCatalog.ItemsAsync(realm,input.Lines!.Select(x=>x.ItemId).Distinct().ToArray(),token);return SetProduct(input,data.Items,data.Policy,data.Version,settings,null,true);

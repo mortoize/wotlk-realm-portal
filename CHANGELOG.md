@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0-RC3 · sprint release
+
+- Integrate the accepted native Store, rule-based pricing/FF sets, profession API1, Store/journal corrections and reference iLvl/Heroic/faction eligibility work into main with preserved history.
+- Publish an integrated RC image pair and verified source/checksum manifests. No additional behavior, migration or native game code/image change beyond the accepted candidates.
+
+## 0.5.0-RC2 · candidate
+
+- Complete ToC source proof through native faction-gated loot references: exact positive player-team conditions are attainable, with AND/OR branch checks. Unknown, contradictory, negative and complex gates remain unproven; source/ICC restrictions still apply. The read-only Monster check exposed this missing link before acceptance.
+- Display canonical Alliance/Horde restrictions in Store rows, set members and shared item tooltips. Enforce native FlagsExtra faction bits and AllowableRace for every category at player listing/quote/dispatch, including sets; selecting a different character clears the old quote.
+- Advance the source fingerprint to rebuild the catalog. No native game data/schema/code/image change or portal migration.
+
+## 0.5.0-RC1 · candidate
+
+- Add exact relative iLvl pricing around a configurable reference(default200), Heroic surcharge(default20%), one final whole-SHARD rounding and minimum1. Preserve legacy modes, source gates, overrides and set unit-price aggregation.
+- Add focused admin editing with bounded automatic before/after preview before explicit save, stale-response/error handling, numeric precision, five locales and Heroic grid/shared-tooltip labels.
+- Resolve known ToC scripted NPC/cache sources and exclude ICC raid transport contexts672/673 while preserving IC Dungeon transports712/713. Fingerprint the instance script contract; table-specific readers need SELECT on world.instance_template. Native code/schema/data and portal migrations are unchanged.
+
 ## 0.4.0-RC2 · candidate
 
 - Fix player Store loading against the current character_spell(guid,spell,specMask) schema; share the known-spell reader with Armory and preserve spells across spec masks. Failed loads show retry without false empty results or pagination.
