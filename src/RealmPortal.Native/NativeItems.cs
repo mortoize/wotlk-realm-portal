@@ -15,7 +15,7 @@ public sealed partial class NativeBackend
         if(row.GetInt32("armor")>0)stats.Add(new("Armor",row.GetInt32("armor").ToString(CultureInfo.InvariantCulture)));
         var sockets=new List<string>();for(var i=1;i<=3;i++){var color=row.GetInt32("socketColor_"+i);if(color!=0)sockets.Add(color switch{1=>"Meta",2=>"Red",4=>"Yellow",8=>"Blue",_=>"Prismatic"});}
         var category=row.GetInt32("class")==2?"weapon":inventory is 14 or 22?"shield":slot is 1 or 10 or 11 or 12 or 13?"jewelry":"armor";
-        return new(realm.Id+"-"+id,id,row.GetString("name"),row.GetInt32("Quality"),slot>=0?SlotNames[slot]:"Item",slot,row.GetInt32("ItemLevel"),row.GetInt32("RequiredLevel"),row.GetInt32("bonding") switch{1=>"Binds when picked up",2=>"Binds when equipped",3=>"Binds when used",4 or 5=>"Quest Item",_=>"Not bound"},"",category,id,stats.ToArray(),sockets.ToArray(),"",row.GetString("description"),false,(Convert.ToUInt32(row["Flags"],CultureInfo.InvariantCulture)&8)!=0);
+        return new(realm.Id+"-"+id,id,row.GetString("name"),row.GetInt32("Quality"),slot>=0?SlotNames[slot]:"Item",slot,row.GetInt32("ItemLevel"),row.GetInt32("RequiredLevel"),row.GetInt32("bonding") switch{1=>"Binds when picked up",2=>"Binds when equipped",3=>"Binds when used",4 or 5=>"Quest Item",_=>"Not bound"},"",category,id,stats.ToArray(),sockets.ToArray(),"",row.GetString("description"),false,(Convert.ToUInt32(row["Flags"],CultureInfo.InvariantCulture)&8)!=0,Store.StoreFaction.Label(Convert.ToUInt32(row["FlagsExtra"],CultureInfo.InvariantCulture),Convert.ToInt64(row["AllowableRace"],CultureInfo.InvariantCulture)));
     }
     private async Task<Dictionary<int,ItemInfo>> Items(NativeRealm realm,IEnumerable<int> itemIds,CancellationToken token)
     {

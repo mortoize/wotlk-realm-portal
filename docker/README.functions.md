@@ -40,6 +40,6 @@ Upgrade only the Web and Functions images on the existing stack/network; no thir
 
 Current character spell reads use guid/spell/specMask. The admin journal has bounded, authorized current identity resolution and server-side actor/character/current-owner filters before paging. No migration or additional native write permission; update the same two portal services. See [operation log](../docs/OPERATION-LOG.md) and [Store](../docs/STORE.md).
 
-## Reference pricing candidate0.5.0-RC1
+## Reference pricing candidate0.5.0-RC2
 
 Functions owns exact reference-iLvl/Heroic calculation, read-only bounded before/after preview and revision-checked bulk pricing. Source adapter v2 resolves verified ToC scripts and ICC transport context; table-specific native readers need SELECT on world.instance_template. No native code/schema/data migration or portal EF migration. See docs/STORE.md and docs/STORE-REFERENCE-PRICING-VERIFICATION.md.

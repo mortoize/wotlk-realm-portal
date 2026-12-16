@@ -1803,6 +1803,7 @@
     "{0} újonnan bevonva · {1} kikerül a kínálatból": "{0} neu aufgenommen · {1} aus dem Angebot entfernt",
     "Kínálati feltételek": "Angebotsbedingungen",
     "Vissza a szabálylistához": "Zurück zur Regelliste",
-    "Szabályadatok": "Regeldetails"
+    "Szabályadatok": "Regeldetails",
+    "Ez az item a karakter faction/race feltételei miatt nem vásárolható.": "Dieser Gegenstand kann wegen der faction/race-Voraussetzungen des Charakters nicht gekauft werden."
   }
 }

@@ -1,6 +1,6 @@
 # Store-árazás: iLvl-referencia és Heroic felár
 
-Állapot: 2026-12-16-án elfogadott terv, megvalósítva a0.5.0-RC1 jelöltben. Ellenőrzések: [verification](../STORE-REFERENCE-PRICING-VERIFICATION.md). A natív szerverkód változatlan.
+Állapot: 2026-12-16-án elfogadott terv, megvalósítva a0.5.0-RC2 jelöltben. Ellenőrzések: [verification](../STORE-REFERENCE-PRICING-VERIFICATION.md). A natív szerverkód változatlan.
 
 ## Ellenőrzött kiindulás
 
@@ -70,6 +70,8 @@ Két konkrét eltérés került elő az elemzésben:
 
 A megoldás portáloldali forrásadapter és a meglévő natív SQL/DBC/script-szerződés olvasása. A cél instance/NPC/cache/difficulty szintű, verziózott forrásleírás, nem kézi ItemID-engedélylista. Scriptelt lootból sem válhat minden nem spawnolt NPC vagy chest automatikusan gyökérforrássá. Új forrás csak bizonyított, a natív verzióval egyező kontextussal vehető be; ismeretlen eset kimarad. AzerothCore/modul kódot itt továbbra sem módosítunk.
 
+A megvalósítás éles ellenőrzése feltárta a ToC reference-loot lánc faction-feltételeit is: a35216/35269 creature loot1/2 referenciáján type6, player target0, team469/67 szerepel. E pontos pozitív team-feltétel teljesíthető, ezért a portal fel tudja oldani; az ElseGroup ágak VAGY, egy ág sorai ÉS kapcsolatot jelentenek. Ellentmondó team, ismeretlen/reference/negatív vagy összetett feltétel továbbra sem igazolt. Ez nem eredetforrás: a scriptelt instance/difficulty/loot lánc és az ICC-kizárás továbbra is szükséges, az item race/class korlátozása is megmarad. A javítás külön0.5.0-RC2 image-jelöltet kapott.
+
 Az iLvl-ár és a Heroic felár kizárólag a bevételi szabályok után alkalmazható. Jó ár nem tesz engedélyezetté tiltott ICC/TEST/internal itemet. A forráskorrekció hatása külön szerepel az előnézetben, hogy az árváltozás és a kínálatváltozás elkülönüljön.
 
 ## Admin és player UI terve
@@ -112,3 +114,5 @@ A felsorolt ellenőrzések a megvalósítás elfogadási terve; a konkrét bizon
 ## UI direction contract
 
 Mode: Operate; extension, seed: none (pinned). THESIS: the admin can see the exact effect of reference-based prices before saving. OWN-WORLD: incumbent Dalaran/Icecrown/Chronicle surfaces, controls and tables. STORY: choose realm/rule, edit reference and Heroic surcharge, inspect bounded automatic before/after preview, save once. FIRST VIEWPORT: compact focused rule editing with pricing first; rule selection/global settings return through a back action. FORM: small price-fields and price-preview components, stable input state and backend-owned calculations. No new visual system or assets.
+
+A felhasználó pontosítása alapján az Alliance/Horde korlátozás a meglévő StoreItemLink sorban, szett-tagoknál és ItemTooltipban jelenik meg; külön grid-oszlop és szűrő nem kell. A Functions a natív FlagsExtra és AllowableRace metszetét érvényesíti minden itemkategóriánál, ajánlatnál és kiküldés előtt. A karakterváltás a meglévő szülőkomponensben törli az előző ajánlatot; a megjelenítő komponensek továbbra is csak paramétert kapnak.

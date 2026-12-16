@@ -117,7 +117,9 @@ Player catalog eligibility and Armory share the known-spell SQL reader for the d
 A catalog load failure shows retry without a false0-result grid/empty-search explanation or pagination. Existing rules, prices, activation and checkout safeguards remain authoritative. The fix is Web/Functions only; native server code/tables are unchanged.
 
 
-## Reference prices and Heroic variants (0.5.0-RC1)
+## Reference prices and Heroic variants (0.5.0-RC2)
+
+ToC source roots also traverse the native faction-gated loot references. Only exact positive player-team conditions (type6, target0, team469/67, other values0, SourceId0) in creature/gameobject/reference loot are proven attainable. An ElseGroup branch is AND; branches are OR. Contradictory teams in one branch and unknown/negative/complex conditions remain blocked. This proves conditional acquisition, never creates a source or removes item race/class requirements or ICC exclusions.
 
 Select a rule in Admin → Store → Rules and prices. The focused editor puts its pricing fields first, discloses metadata/catalog conditions, shows the automatic before/after effect and only then offers Save. Back returns to the rule list. Editing never persists by itself. Preview cancels obsolete requests, detects revision conflicts, hides stale results on errors and returns at most12 examples with cheaper/dearer/unchanged/added/removed totals. Global category switches also apply.
 
@@ -130,3 +132,5 @@ Eligibility still precedes pricing. Source adapter v2 maps ICC raid transports67
 Table-specific native readers need SELECT on each used world's instance_template in addition to the prior tables/updates. Schema-wide world SELECT already covers it. This is a reader permission, not a native data/schema migration. No portal EF migration is added. Source refresh and policy save bulk-rebuild their respective own-DB projections with revision/audit protection. Stale, unstarted quotes cannot dispatch with different pricing; dispatched/ambiguous orders keep their frozen amounts and existing proof/hold handling.
 
 For rollback, restore the prior policy through a revision-checked own-DAL update and the prior portal image pins. Preserve orders/wallet/security data; a normal code rollback is not permission to restore the complete SQL dump over newer transactions. Source fingerprints will be rebuilt for the selected importer version. Full acceptance evidence: [reference pricing verification](STORE-REFERENCE-PRICING-VERIFICATION.md).
+
+Store rows, set members and the shared item tooltip show canonical Alliance/Horde restrictions from native FlagsExtra Horde-only0x1/Alliance-only0x2 and AllowableRace. All native player categories enforce their intersection for the selected character before listing an actionable offer, quoting and dispatching, including set members. An opposite-team item remains inspectable with a reason; it cannot start a purchase. Switching characters clears the prior selection/quote. Contradictory flags and unsupported races fail closed. Native item hashes bind these restrictions; no native data changes.

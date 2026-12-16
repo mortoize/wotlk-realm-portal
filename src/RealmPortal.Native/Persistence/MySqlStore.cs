@@ -17,7 +17,7 @@ public sealed partial class MySqlStore(PortalDataOptions options)
  {
   var template=Template(row);var permitted=Eligible(row)&&template.Origins is {Length:>0};
   var reason=!permitted||row.Disabled?"Ez a tétel jelenleg nem vásárolható.":!enabled?"A Store jelenleg szünetel.":!row.Included?"A tételre nem illeszkedik engedélyező Store-szabály.":State(row)!="approved"?"A Pre-ICC eredet még nem igazolt.":row.Price is null?"A tétel árazásra vár.":"";
-  return new(row.ItemId,row.Name,row.Category,row.Slot,row.Quality,row.ItemLevel,row.RequiredLevel,template.BindingName,row.Source,row.Price,reason.Length==0,reason,template.LearnSpellId,StoreTaxonomy.Key(row.Category,row.Subclass),row.PriceRule,template.Origins,template.IsHeroic);
+  return new(row.ItemId,row.Name,row.Category,row.Slot,row.Quality,row.ItemLevel,row.RequiredLevel,template.BindingName,row.Source,row.Price,reason.Length==0,reason,template.LearnSpellId,StoreTaxonomy.Key(row.Category,row.Subclass),row.PriceRule,template.Origins,template.IsHeroic,template.Faction);
  }
  // Filter before count/sort/page, including catalogs imported before this policy existed.
  private static IQueryable<PortalStoreItemRow> EligibleRows(PortalDbContext db)=>db.StoreItems.FromSqlInterpolated($"SELECT * FROM portal_store_items WHERE Quality BETWEEN 0 AND 7 AND NOT (LOWER(Name) REGEXP {StoreContentRules.TestNamePattern}) AND JSON_TYPE(JSON_EXTRACT(TemplateJson,'$.Origins'))='ARRAY' AND JSON_LENGTH(JSON_EXTRACT(TemplateJson,'$.Origins'))>0 AND (COALESCE(JSON_EXTRACT(TemplateJson,'$.Flags'),0) & 16)=0 AND (COALESCE(JSON_EXTRACT(TemplateJson,'$.FlagsExtra'),0) & 2048)=0").AsNoTracking();

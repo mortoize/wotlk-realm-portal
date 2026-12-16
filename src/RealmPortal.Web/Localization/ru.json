@@ -1803,6 +1803,7 @@
     "{0} újonnan bevonva · {1} kikerül a kínálatból": "Добавлено: {0} · Удалено из каталога: {1}",
     "Kínálati feltételek": "Условия каталога",
     "Vissza a szabálylistához": "Назад к списку правил",
-    "Szabályadatok": "Параметры правила"
+    "Szabályadatok": "Параметры правила",
+    "Ez az item a karakter faction/race feltételei miatt nem vásárolható.": "Этот предмет нельзя купить из-за требований к faction/race персонажа."
   }
 }

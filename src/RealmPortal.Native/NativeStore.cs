@@ -49,6 +49,7 @@ public sealed partial class NativeBackend : IPortalStore
  {
   if(owner is null)return "Válassz saját célkaraktert.";
   if(owner.Character.Online)return "A vásárlás előtt lépj ki ezzel a karakterrel a játékból.";
+  if(!StoreFaction.Allows(template.FlagsExtra,template.Races,owner.Race))return "Ez az item a karakter faction/race feltételei miatt nem vásárolható.";
   if(template.MaxCount>0&&owner.Items.GetValueOrDefault(template.ItemId)>=template.MaxCount)return "Ebből a Unique itemből már elérted a korlátot.";
   if(template.Category is "mount" or "pet" or "companion")
   {
@@ -132,18 +133,18 @@ public sealed partial class NativeBackend : IPortalStore
  private async Task<ServiceOutcome> DispatchStore(PortalActor actor,PortalServiceOrderRow order,QuoteInfo quote,string frozen,CancellationToken token)
  {
   var context=JsonSerializer.Deserialize<StorePurchaseContext>(frozen)??throw new InvalidDataException("Invalid store order.");
-  NativeRealm realm;
+  NativeRealm realm;StoreTemplate template;
   try
   {
    var current=await StoreRealm(order.RealmId,token);realm=current.Realm;var row=await StoreCatalog.ItemAsync(order.RealmId,context.ItemId,token);
    await RequireStoreSource(realm,token,true);
    if(row.Item is null||!row.Policy.Enabled||!options.EnableAdminActions||row.Policy.Revision!=context.PolicyRevision||row.Version!=context.Catalog||row.Item.Price!=quote.Price||row.Item.Disabled||MySqlStore.State(row.Item)!="approved"||MySqlStore.Template(row.Item).Fingerprint!=context.TemplateHash||!StoreCategory(current.Settings,row.Item.Category)||!MySqlStore.Eligible(row.Item)||!row.Item.Included)return new("failed","A Store beállítása megváltozott; nem indult kézbesítés. A SHARD-foglalás felszabadult.");
-   await ValidateStoreLiveTemplate(realm,MySqlStore.Template(row.Item),token);
+   template=MySqlStore.Template(row.Item);await ValidateStoreLiveTemplate(realm,template,token);
   }
   catch(DemoException e){return new("failed",e.Message+" A SHARD-foglalás felszabadult.");}
   var owner=await StoreCharacter(actor,realm,order.CharacterId,token);
   if(owner.Character.Online||owner.Character.Revision!=quote.Revision)return new("failed","A karakter állapota megváltozott; nem indult kézbesítés. A SHARD-foglalás felszabadult.");
-  if(context.MaxCount>0&&owner.Items.GetValueOrDefault(context.ItemId)>=context.MaxCount||context.LearnSpellId>0&&owner.Spells.Contains((uint)context.LearnSpellId))return new("failed","A karakter már rendelkezik a megvásárolni kívánt tartalommal. A SHARD-foglalás felszabadult.");
+  var eligibility=StoreEligibility(template,owner);if(eligibility.Length>0)return new("failed",eligibility+" A SHARD-foglalás felszabadult.");
   // The parser accepts a numeric GUID, so a concurrent rename cannot redirect the parcel.
   if(!uint.TryParse(order.CharacterId,NumberStyles.None,CultureInfo.InvariantCulture,out var guid)||guid==0)throw new InvalidDataException("Invalid store recipient.");
   await Soap(realm,$"send items {guid} \"{MailSubject(order)}\" \"{MailBody(order,context)}\" {context.ItemId}:1",token);

@@ -25,8 +25,7 @@ public sealed class StoreImporter(Func<CancellationToken,Task<MySqlConnection>> 
   static long L(MySqlDataReader row,string column)=>Convert.ToInt64(row[column],CultureInfo.InvariantCulture);
   void Rule(string target,string[] dependencies,string proof,bool excluded=false,RealmPortal.Contracts.StoreOrigin? origin=null)=>rules.Add(new(target,dependencies,proof,excluded,origin));
   RealmPortal.Contracts.StoreOrigin MapOrigin(int map){map=StoreScriptSources.ContextMap(map);var m=metadata.Maps.GetValueOrDefault(map);return new(metadata.Maps.ContainsKey(map)?m.Type switch{0=>"world",1=>"dungeon",2=>"raid",3 or 4=>"pvp",_=>"other"}:"other",map,string.IsNullOrEmpty(m.Name)?"Map "+map:m.Name);}
-  var conditions=new HashSet<(int Type,int Group,int Entry)>();
-  await Rows($"SELECT DISTINCT SourceTypeOrReferenceId,SourceGroup,SourceEntry FROM {db}.conditions WHERE SourceTypeOrReferenceId>0",r=>conditions.Add((N(r,"SourceTypeOrReferenceId"),N(r,"SourceGroup"),N(r,"SourceEntry"))));
+  var conditions=await StoreLootConditions.ReadUnprovenAsync(connection,transaction,world,token);
   string[] Guards(int type,int group,int entry)=>conditions.Contains((type,group,entry))?["review-condition:"+type+":"+group+":"+entry]:[];
   await Rows($"SELECT entry,name,class,subclass,Quality,InventoryType,ItemLevel,RequiredLevel,AllowableClass,AllowableRace,RequiredSkill,RequiredSkillRank,requiredspell,RequiredReputationFaction,RequiredReputationRank,maxcount,stackable,bonding,startquest,spellid_1,spellid_2,spellid_3,spellid_4,spellid_5,spelltrigger_1,spelltrigger_2,spelltrigger_3,spelltrigger_4,spelltrigger_5,Flags,FlagsExtra,BuyPrice,BuyCount FROM {db}.item_template ORDER BY entry",r=>
   {

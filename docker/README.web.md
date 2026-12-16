@@ -32,6 +32,6 @@ Upgrade only the Web and Functions images on the existing stack/network; no thir
 
 Current character spell reads use guid/spell/specMask. The admin journal has bounded, authorized current identity resolution and server-side actor/character/current-owner filters before paging. No migration or additional native write permission; update the same two portal services. See [operation log](../docs/OPERATION-LOG.md) and [Store](../docs/STORE.md).
 
-## Reference pricing candidate0.5.0-RC1
+## Reference pricing candidate0.5.0-RC2
 
 The focused Store rule editor places reference-iLvl/Heroic fields first, automatic before/after preview next, and explicit save last. Five locales, three templates and shared Heroic item tooltips use the typed Functions contract. Browser-side catalog or money calculation is not introduced. See docs/STORE.md and docs/STORE-REFERENCE-PRICING-VERIFICATION.md.

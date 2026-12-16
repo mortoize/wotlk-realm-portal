@@ -6,7 +6,7 @@ namespace RealmPortal.Native.Store;
 
 public static class StoreSourceVersion
 {
-    public const string ImporterVersion="store-source-20261216-v2-contexts";
+    public const string ImporterVersion="store-source-20261216-v3-team-loot";
     public static string Fingerprint(IEnumerable<(string Name,string Hash)> updates,IEnumerable<(string Name,string Hash)> files)=>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new
         {

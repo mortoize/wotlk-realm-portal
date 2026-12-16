@@ -40,7 +40,7 @@ public sealed record TalentBuild(string Name, string Distribution, bool Active,i
 public sealed record CharacterAchievement(int Id,string Name,string Description,int Points,int CategoryId,string Category,DateTimeOffset? CompletedAt,string Icon="");
 public sealed record ArmoryCharacter(ArmoryHero Hero, CharacterAppearance Appearance, EquipmentSlotInfo[] Equipment, CharacterStat[] Stats, ProfessionInfo[] Professions, TalentBuild[] Talents, DateTimeOffset UpdatedAt, bool Synthetic = true,CharacterAchievement[]? Achievements=null);
 public sealed record ItemStat(string Name, string Value);
-public sealed record ItemInfo(string Id, int ItemId, string Name, int Quality, string Slot, int EquipmentSlot, int ItemLevel, int RequiredLevel, string Binding, string Source, string Icon, int AppearanceItemId, ItemStat[] Stats, string[] Sockets, string Enchant, string Description, bool Synthetic = true, bool IsHeroic = false);
+public sealed record ItemInfo(string Id, int ItemId, string Name, int Quality, string Slot, int EquipmentSlot, int ItemLevel, int RequiredLevel, string Binding, string Source, string Icon, int AppearanceItemId, ItemStat[] Stats, string[] Sockets, string Enchant, string Description, bool Synthetic = true, bool IsHeroic = false,string Faction="");
 /// <summary>A synthetic Store product, not a real ItemID.</summary>
 public sealed record ProductInfo(string Id, string Name, string Category, string Slot, int Quality, int? ItemLevel, int RequiredLevel, string Source, string Price, string[] Classes, bool Eligible = true, int AppearanceItemId = 0);
 /// <summary>A synthetic, already eligible marketplace listing.</summary>

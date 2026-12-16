@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0-RC2 · candidate
+
+- Complete ToC source proof through native faction-gated loot references: exact positive player-team conditions are attainable, with AND/OR branch checks. Unknown, contradictory, negative and complex gates remain unproven; source/ICC restrictions still apply. The read-only Monster check exposed this missing link before acceptance.
+- Display canonical Alliance/Horde restrictions in Store rows, set members and shared item tooltips. Enforce native FlagsExtra faction bits and AllowableRace for every category at player listing/quote/dispatch, including sets; selecting a different character clears the old quote.
+- Advance the source fingerprint to rebuild the catalog. No native game data/schema/code/image change or portal migration.
+
 ## 0.5.0-RC1 · candidate
 
 - Add exact relative iLvl pricing around a configurable reference(default200), Heroic surcharge(default20%), one final whole-SHARD rounding and minimum1. Preserve legacy modes, source gates, overrides and set unit-price aggregation.
