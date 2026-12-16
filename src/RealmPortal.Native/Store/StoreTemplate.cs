@@ -8,7 +8,7 @@ using RealmPortal.Contracts;
 namespace RealmPortal.Native.Store;
 
 public sealed record StoreVendorCost(int Triumph,int Frost,bool OtherItems);
-public sealed record StoreTemplate(int ItemId,string Name,int Class,int Subclass,int Quality,int InventoryType,int ItemLevel,int RequiredLevel,long Classes,long Races,int RequiredSkill,int RequiredSkillRank,int RequiredSpell,int ReputationFaction,int ReputationRank,int MaxCount,int Stack,int Binding,int LearnSpellId,string Category,StoreVendorCost[] Costs,string NativeHash="")
+public sealed record StoreTemplate(int ItemId,string Name,int Class,int Subclass,int Quality,int InventoryType,int ItemLevel,int RequiredLevel,long Classes,long Races,int RequiredSkill,int RequiredSkillRank,int RequiredSpell,int ReputationFaction,int ReputationRank,int MaxCount,int Stack,int Binding,int LearnSpellId,string Category,StoreVendorCost[] Costs,string NativeHash="",uint Flags=0,uint FlagsExtra=0)
 {
  public string Slot=>InventoryType switch{1=>"Head",2=>"Neck",3=>"Shoulder",4=>"Shirt",5 or 20=>"Chest",6=>"Waist",7=>"Legs",8=>"Feet",9=>"Wrist",10=>"Hands",11=>"Finger",12=>"Trinket",13=>"One-Hand",14=>"Shield",15 or 25 or 26=>"Ranged",16=>"Back",17=>"Two-Hand",19=>"Tabard",21=>"Main Hand",22=>"Off Hand",23=>"Held In Off-hand",28=>"Relic",_=>Category=="mount"?"Mount":"Pet"};
  public string BindingName=>Binding switch{1=>"BoP",2=>"BoE",3=>"BoU",4 or 5=>"Quest",_=>"Not bound"};

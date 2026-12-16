@@ -14,7 +14,7 @@ Reimport preserves item disable/price overrides. A manually documented source su
 
 ## What Pre-ICC means here
 
-All equipment qualities are retained: weapon, armor/accessories and item-based pet/mount products. Consumables, gems, enchants, glyphs, materials and recipe items are not Store products, but may be acquisition prerequisites.
+Only Epic and higher qualities (4–7) are retained: weapon, armor/accessories and item-based pet/mount products. TEST/QA/debug/unused/placeholder/deprecated item names and native Deprecated (0x10) or Internal (extra0x800) flags are excluded. Name matching uses token boundaries, so Hatestrike, Contest and Testament are not false positives. These restrictions apply to pet/mount products too and cannot be waived with manual source evidence. Consumables, gems, enchants, glyphs, materials and recipe items are not Store products, but may be acquisition prerequisites.
 
 The initial source preset excludes map 631 (Icecrown Citadel) and post-ICC map 724 (Ruby Sanctum). Earlier raids, old content and 3.3 five-man dungeons are eligible. Item level is not an exclusion rule. Source alternatives are OR; prerequisites within one alternative are AND. A valid earlier source can admit an item that also drops in ICC. A vendor outside ICC cannot admit an item that requires an ICC-only token.
 
@@ -55,3 +55,5 @@ docker exec YOUR_FUNCTIONS_CONTAINER dotnet /home/site/wwwroot/RealmPortal.Funct
 ```
 
 This does not test a real purchase. See [operations](OPERATIONS.md) for private backups, migration and targeted two-container replacement. Native core/modules/images are separate products and require no rebuild for this Store implementation.
+
+Existing imported rows are filtered before SQL count/paging; quote creation and dispatch revalidate eligibility. An operator metadata-only upgrade can add Flags/FlagsExtra to existing portal template JSON without resetting catalog/prices/activation. Bump the Store policy revision and audit this change so previous quotes must be refreshed. No schema migration or native SQL write is needed.

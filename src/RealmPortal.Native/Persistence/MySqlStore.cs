@@ -12,7 +12,15 @@ public sealed class MySqlStore(PortalDataOptions options)
  private static StorePolicy Policy(PortalStorePolicyRow? row)=>JsonSerializer.Deserialize<StorePolicy>(row?.PolicyJson??"{}")! with{Revision=row?.Revision??0};
  public static StoreTemplate Template(PortalStoreItemRow row)=>JsonSerializer.Deserialize<StoreTemplate>(row.TemplateJson)??throw new InvalidDataException("Invalid store template.");
  public static string State(PortalStoreItemRow row)=>row.SourceEvidence.Length>0?"approved":row.State;
- public static StoreProduct Product(PortalStoreItemRow row,bool enabled=true)=>new(row.ItemId,row.Name,row.Category,row.Slot,row.Quality,row.ItemLevel,row.RequiredLevel,Template(row).BindingName,row.SourceEvidence.Length>0?row.SourceEvidence:row.Source,row.Price,enabled&&!row.Disabled&&row.Price is not null&&State(row)=="approved",!enabled?"A Store jelenleg szünetel.":row.Disabled?"Ez a tétel jelenleg nem vásárolható.":State(row)!="approved"?"A Pre-ICC eredet még nem igazolt.":row.Price is null?"A tétel árazásra vár.":"",Template(row).LearnSpellId);
+ public static bool Eligible(PortalStoreItemRow row){var t=Template(row);return StoreContentRules.Allows(row.Quality,row.Name,t.Flags,t.FlagsExtra);}
+ public static StoreProduct Product(PortalStoreItemRow row,bool enabled=true)
+ {
+  var template=Template(row);var permitted=Eligible(row);
+  var reason=!permitted||row.Disabled?"Ez a tétel jelenleg nem vásárolható.":!enabled?"A Store jelenleg szünetel.":State(row)!="approved"?"A Pre-ICC eredet még nem igazolt.":row.Price is null?"A tétel árazásra vár.":"";
+  return new(row.ItemId,row.Name,row.Category,row.Slot,row.Quality,row.ItemLevel,row.RequiredLevel,template.BindingName,row.SourceEvidence.Length>0?row.SourceEvidence:row.Source,row.Price,reason.Length==0,reason,template.LearnSpellId);
+ }
+ // Filter before count/sort/page, including catalogs imported before this policy existed.
+ private static IQueryable<PortalStoreItemRow> EligibleRows(PortalDbContext db)=>db.StoreItems.FromSqlInterpolated($"SELECT * FROM portal_store_items WHERE Quality BETWEEN 4 AND 7 AND NOT (LOWER(Name) REGEXP {StoreContentRules.TestNamePattern}) AND (COALESCE(JSON_EXTRACT(TemplateJson,'$.Flags'),0) & 16)=0 AND (COALESCE(JSON_EXTRACT(TemplateJson,'$.FlagsExtra'),0) & 2048)=0").AsNoTracking();
  public async Task<(StorePolicy Policy,string Version,PortalStoreItemRow? Item)> ItemAsync(string realm,int id,CancellationToken token)
  {
   await using var db=Context();await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,token);
@@ -21,7 +29,7 @@ public sealed class MySqlStore(PortalDataOptions options)
  }
  private static IQueryable<PortalStoreItemRow> Filter(PortalDbContext db,StoreQuery q,bool admin)
  {
-  var rows=db.StoreItems.AsNoTracking().Where(x=>x.RealmId==q.RealmId);
+  var rows=EligibleRows(db).Where(x=>x.RealmId==q.RealmId);
   if(!admin)rows=rows.Where(x=>!x.Disabled&&(x.State=="approved"||x.SourceEvidence!=""));
   else rows=q.State switch{"approved"=>rows.Where(x=>x.State=="approved"||x.SourceEvidence!=""),"excluded"=>rows.Where(x=>x.State=="excluded"&&x.SourceEvidence==""),"review"=>rows.Where(x=>x.State=="review"&&x.SourceEvidence==""),"unpriced"=>rows.Where(x=>x.Price==null),_=>rows};
   if(q.Category!="all")rows=rows.Where(x=>x.Category==q.Category);
@@ -56,7 +64,7 @@ public sealed class MySqlStore(PortalDataOptions options)
  public async Task<StoreAdministration> AdministrationAsync(string realm,CancellationToken token)
  {
   await using var db=Context();await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,token);
-  var p=await db.StorePolicies.AsNoTracking().SingleOrDefaultAsync(x=>x.RealmId==realm,token);var rows=db.StoreItems.AsNoTracking().Where(x=>x.RealmId==realm);
+  var p=await db.StorePolicies.AsNoTracking().SingleOrDefaultAsync(x=>x.RealmId==realm,token);var rows=EligibleRows(db).Where(x=>x.RealmId==realm);
   var total=await rows.CountAsync(token);var approved=await rows.CountAsync(x=>x.State=="approved"||x.SourceEvidence!="",token);var excluded=await rows.CountAsync(x=>x.State=="excluded"&&x.SourceEvidence=="",token);var unpriced=await rows.CountAsync(x=>x.Price==null,token);await tx.CommitAsync(token);
   return new(Policy(p),p?.CatalogVersion??"",p?.RefreshedTicks is {} ticks?new DateTimeOffset(ticks,TimeSpan.Zero):null,total,approved,excluded,total-approved-excluded,unpriced);
  }
@@ -74,11 +82,12 @@ public sealed class MySqlStore(PortalDataOptions options)
  public async Task ReplaceAsync(string realm,int expected,PortalStoreItemRow[] imported,string actor,long now,CancellationToken token)
  {
   if(imported.Length>50000||imported.Any(x=>x.RealmId!=realm)||imported.Select(x=>x.ItemId).Distinct().Count()!=imported.Length)throw new InvalidDataException("Invalid imported store catalog.");
+  imported=imported.Where(Eligible).ToArray();
   await using var db=Context();await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted,token);await Lock(db,token);var p=await Edit(db,realm,expected,token);
   var previous=await db.StoreItems.AsNoTracking().Where(x=>x.RealmId==realm).ToDictionaryAsync(x=>x.ItemId,token);
   foreach(var row in imported)
   {
-   if(previous.TryGetValue(row.ItemId,out var old)){row.Disabled=old.Disabled;row.PriceOverride=old.PriceOverride;if(old.TemplateJson==row.TemplateJson&&old.Source==row.Source&&old.State==row.State)row.SourceEvidence=old.SourceEvidence;}
+   if(previous.TryGetValue(row.ItemId,out var old)){row.Disabled=old.Disabled;row.PriceOverride=old.PriceOverride;if(Template(old).Fingerprint==Template(row).Fingerprint&&old.Source==row.Source&&old.State==row.State)row.SourceEvidence=old.SourceEvidence;}
    row.Price=StorePricing.Price(Template(row),Policy(p),row.PriceOverride);
   }
   await db.StoreItems.Where(x=>x.RealmId==realm).ExecuteDeleteAsync(token);db.StoreItems.AddRange(imported);p.CatalogVersion=Guid.NewGuid().ToString("N");p.RefreshedTicks=now;p.PolicyJson=JsonSerializer.Serialize(Policy(p) with{Enabled=false,Revision=0});
@@ -99,6 +108,7 @@ public sealed class MySqlStore(PortalDataOptions options)
   if(update.PriceOverride is not null)StorePricing.Amount(update.PriceOverride,false);
   await using var db=Context();await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted,token);await Lock(db,token);var p=await Edit(db,realm,update.ExpectedRevision,token);
   var row=await db.StoreItems.SingleOrDefaultAsync(x=>x.RealmId==realm&&x.ItemId==update.ItemId,token)??throw new DemoException("A Store-tétel nem található.",404);
+  if(!Eligible(row))throw new DemoException("Ez a tétel jelenleg nem vásárolható.",409);
   row.PriceOverride=update.PriceOverride;row.Disabled=update.Disabled;row.SourceEvidence=(update.SourceEvidence??"").Trim();row.Price=StorePricing.Price(Template(row),Policy(p),row.PriceOverride);
   db.Audit.Add(new(){RealmId=realm,Actor=actor,Action="Store:Item:"+update.ItemId,Reason=row.SourceEvidence,Result="Revision "+p.Revision,AtTicks=now});await db.SaveChangesAsync(token);await tx.CommitAsync(token);
  }

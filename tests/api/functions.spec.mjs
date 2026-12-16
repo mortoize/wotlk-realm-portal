@@ -213,3 +213,9 @@ test('NativeStoreRoutesRequireIdentityAndDummyCannotClaimNativeCatalogSupport',a
  for(const path of ['/store?realm=lady','/store/review?realm=lady','/store/admin/lady'])expect((await request.get(url+path,{headers:admin})).status()).toBe(501);
  expect((await request.post(url+'/store/admin/lady/policy',{headers:admin,data:{enabled:true,defaultPrice:'1',triumphPrice:'0',frostPrice:'0',revision:0}})).status()).toBe(501);
 });
+
+
+test('DummyStoreRejectsRareAndUncommonProductsWhileEpicAndLegendaryRemainPurchasable',async({request})=>{
+ for(const productId of ['D03','D04'])expect((await quote(request,{productId})).status()).toBe(400);
+ for(const productId of ['D01','D05'])expect((await quote(request,{productId})).status()).toBe(200);
+});

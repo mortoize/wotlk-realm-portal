@@ -2,6 +2,8 @@
 
 ## 0.3.0-RC1 · candidate
 
+- Restrict Store products to Epic+ (all categories) and exclude TEST/QA/obsolete/internal items, including old imports and quotes.
+
 - Add native realm-source Store import and an indexed EF/MySQL catalog with conservative Pre-ICC review.
 - Add admin import/review, activation, whole-SHARD base/emblem pricing and item overrides with revision checks/audit.
 - Connect automatic item quotes and offline-character purchases to durable SHARD holds and verified native GM mail delivery; uncertain dispatch is never resent.

@@ -27,12 +27,12 @@ public sealed class StoreImporter(Func<CancellationToken,Task<MySqlConnection>> 
   var conditions=new HashSet<(int Type,int Group,int Entry)>();
   await Rows($"SELECT DISTINCT SourceTypeOrReferenceId,SourceGroup,SourceEntry FROM {db}.conditions WHERE SourceTypeOrReferenceId>0",r=>conditions.Add((N(r,"SourceTypeOrReferenceId"),N(r,"SourceGroup"),N(r,"SourceEntry"))));
   string[] Guards(int type,int group,int entry)=>conditions.Contains((type,group,entry))?["review-condition:"+type+":"+group+":"+entry]:[];
-  await Rows($"SELECT entry,name,class,subclass,Quality,InventoryType,ItemLevel,RequiredLevel,AllowableClass,AllowableRace,RequiredSkill,RequiredSkillRank,requiredspell,RequiredReputationFaction,RequiredReputationRank,maxcount,stackable,bonding,startquest,spellid_1,spellid_2,spellid_3,spellid_4,spellid_5,spelltrigger_1,spelltrigger_2,spelltrigger_3,spelltrigger_4,spelltrigger_5 FROM {db}.item_template ORDER BY entry",r=>
+  await Rows($"SELECT entry,name,class,subclass,Quality,InventoryType,ItemLevel,RequiredLevel,AllowableClass,AllowableRace,RequiredSkill,RequiredSkillRank,requiredspell,RequiredReputationFaction,RequiredReputationRank,maxcount,stackable,bonding,startquest,spellid_1,spellid_2,spellid_3,spellid_4,spellid_5,spelltrigger_1,spelltrigger_2,spelltrigger_3,spelltrigger_4,spelltrigger_5,Flags,FlagsExtra FROM {db}.item_template ORDER BY entry",r=>
   {
    var id=N(r,"entry");var cls=N(r,"class");var sub=N(r,"subclass");var inventory=N(r,"InventoryType");
    var spells=Enumerable.Range(1,5).Select(x=>N(r,"spellid_"+x)).ToArray();var triggers=Enumerable.Range(1,5).Select(x=>N(r,"spelltrigger_"+x)).ToArray();
    var category=cls==2&&inventory>0?"weapon":cls==4&&inventory>0?"armor":cls==15&&sub==2?"pet":cls==15&&sub==5?"mount":"";
-   items[id]=new(new(id,r.GetString("name"),cls,sub,N(r,"Quality"),inventory,N(r,"ItemLevel"),N(r,"RequiredLevel"),L(r,"AllowableClass"),L(r,"AllowableRace"),N(r,"RequiredSkill"),N(r,"RequiredSkillRank"),N(r,"requiredspell"),N(r,"RequiredReputationFaction"),N(r,"RequiredReputationRank"),N(r,"maxcount"),N(r,"stackable"),N(r,"bonding"),metadata.Learned(spells,triggers),category,[],NativeHash(r)),N(r,"startquest"),spells,triggers);
+   items[id]=new(new(id,r.GetString("name"),cls,sub,N(r,"Quality"),inventory,N(r,"ItemLevel"),N(r,"RequiredLevel"),L(r,"AllowableClass"),L(r,"AllowableRace"),N(r,"RequiredSkill"),N(r,"RequiredSkillRank"),N(r,"requiredspell"),N(r,"RequiredReputationFaction"),N(r,"RequiredReputationRank"),N(r,"maxcount"),N(r,"stackable"),N(r,"bonding"),metadata.Learned(spells,triggers),category,[],NativeHash(r),Convert.ToUInt32(r["Flags"],CultureInfo.InvariantCulture),Convert.ToUInt32(r["FlagsExtra"],CultureInfo.InvariantCulture)),N(r,"startquest"),spells,triggers);
   });
   if(items.Count>200000)throw new InvalidDataException("The realm item catalog is too large.");
   var creatureTemplates=new Dictionary<int,(int Loot,int Pick,int Skin,int[] Difficulty)>();
@@ -129,7 +129,7 @@ public sealed class StoreImporter(Func<CancellationToken,Task<MySqlConnection>> 
    }
   }
   await transaction.CommitAsync(token);var resolved=StoreSources.Resolve(rules);
-  return items.Values.Where(x=>x.Template.Category.Length>0).Select(x=>
+  return items.Values.Where(x=>x.Template.Category.Length>0&&RealmPortal.Contracts.StoreContentRules.Allows(x.Template.Quality,x.Template.Name,x.Template.Flags,x.Template.FlagsExtra)).Select(x=>
   {
    var template=x.Template with{Costs=costs.GetValueOrDefault(x.Template.ItemId)?.Distinct().OrderBy(c=>c.Triumph).ThenBy(c=>c.Frost).ThenBy(c=>c.OtherItems).ToArray()??[]};
    var proof=resolved.GetValueOrDefault("item:"+template.ItemId,new("review","A Pre-ICC eredet még nem igazolt."));
