@@ -397,3 +397,5 @@ html,body{margin:0;min-height:100%;background:#f5f2f8}body{font-family:'Segoe UI
 @media(max-width:700px){.portal .store-policy-form{grid-template-columns:minmax(0,1fr)}}
 
 .portal[data-template] .store-taxonomy{display:block}.portal .store-taxonomy button{color:var(--rp-ink);background:transparent;border:1px solid transparent}.portal .store-taxonomy button[aria-pressed=true]{color:var(--rp-ink);background:var(--rp-soft);border-color:var(--rp-accent)}.portal .store-taxonomy button:hover:not(:disabled){color:var(--rp-ink);background:var(--rp-soft)}
+
+.portal .store-taxonomy summary,.portal .store-ff-import>summary,.portal .store-rule-editor details>summary{display:list-item;list-style:disclosure-closed inside;cursor:pointer;min-height:44px;line-height:1.5;padding-block:12px}.portal .store-taxonomy details[open]>summary,.portal .store-ff-import[open]>summary,.portal .store-rule-editor details[open]>summary{list-style-type:disclosure-open}

@@ -9,7 +9,7 @@ AdminStore owns realm, versioned policy/rules, query, selected draft/set and req
 THESIS: An AH category tree and explicit ordered rules make the published offer and exact price explainable before changing it.
 OWN-WORLD: Reuse three current template tokens, native controls, rarity colors, item links, shell, footer and focus rings. DESIGN.md/.impeccable/design.json unchanged.
 STORY: Choose realm, edit ordered match/price rules, preview effects, save; browse categorized results and override one item; import an FF gear plan or manually compose a set, validate lines/price and enable; player selects a complete set and confirms one quoted price.
-FIRST VIEWPORT: Store title, realm context and compact catalog status, then three task tabs. Active Rules view shows ordered rules with match summaries and an editor; Catalog view shows an AH tree beside searchable paged results. Mobile tree collapses and controls/rows stack without clipping.
+FIRST VIEWPORT: Store title, realm context and compact catalog status, then three task tabs. Active Rules view shows ordered rules with match summaries and an editor; Catalog view shows an AH tree beside searchable paged results. Mobile tree stacks and its subtype branches collapse and controls/rows stack without clipping.
 FORM: seed: none (pinned), “Legyen kategorizálva, ahogy például az AH-ban”; inherited operating identity, no comp-led image generation.
 FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
 
