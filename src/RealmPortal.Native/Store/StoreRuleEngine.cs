@@ -13,8 +13,8 @@ public static class StoreRuleEngine
   var rules=Rules(policy);if(rules.Any(x=>x is null)||rules.Length>100||rules.Select(x=>x.Id).Distinct().Count()!=rules.Length)throw new DemoException("Legfeljebb 100, egyedi azonosítójú Store-szabály adható meg.");
   foreach(var r in rules)
   {
-   if(string.IsNullOrWhiteSpace(r.Id)||r.Id.Length>64||string.IsNullOrWhiteSpace(r.Name)||r.Name.Length>120||r.MinItemLevel<0||r.MaxItemLevel>999||r.MinItemLevel>r.MaxItemLevel||r.ReferenceItemLevel is <0 or >999||r.ItemLevelStep is <1 or >999||r.Categories is {Length:0}||r.Categories?.Any(x=>!StoreTaxonomy.Categories.Contains(StoreTaxonomy.Canonical(x)))==true||r.Qualities is {Length:0}||r.Qualities?.Any(x=>x is <0 or >7)==true||r.Sources is {Length:0}||r.Sources?.Any(x=>!StoreTaxonomy.Sources.Contains(x))==true||r.Taxa?.Any(x=>!StoreTaxonomy.Taxa.Any(t=>t.Key==x))==true||r.MapIds is {Length:>150}||r.MapIds?.Any(x=>x<0)==true||r.ItemIds is {Length:>200}||r.ItemIds?.Any(x=>x<1)==true||r.Slots is {Length:>30}||r.Slots?.Any(x=>string.IsNullOrWhiteSpace(x)||x.Length>32)==true||r.PriceMode is not ("inherit" or "fixed" or "ilvl" or "vendor" or "eot" or "eof" or "ilvl-step"))throw new DemoException("Érvénytelen Store-szabály.");
-   StorePricing.Amount(r.Value);
+   if(string.IsNullOrWhiteSpace(r.Id)||r.Id.Length>64||string.IsNullOrWhiteSpace(r.Name)||r.Name.Length>120||r.MinItemLevel<0||r.MaxItemLevel>999||r.MinItemLevel>r.MaxItemLevel||r.ReferenceItemLevel is <0 or >999||r.ItemLevelStep is <1 or >999||r.Categories is {Length:0}||r.Categories?.Any(x=>!StoreTaxonomy.Categories.Contains(StoreTaxonomy.Canonical(x)))==true||r.Qualities is {Length:0}||r.Qualities?.Any(x=>x is <0 or >7)==true||r.Sources is {Length:0}||r.Sources?.Any(x=>!StoreTaxonomy.Sources.Contains(x))==true||r.Taxa?.Any(x=>!StoreTaxonomy.Taxa.Any(t=>t.Key==x))==true||r.MapIds is {Length:>150}||r.MapIds?.Any(x=>x<0)==true||r.ItemIds is {Length:>200}||r.ItemIds?.Any(x=>x<1)==true||r.Slots is {Length:>30}||r.Slots?.Any(x=>string.IsNullOrWhiteSpace(x)||x.Length>32)==true||r.PriceMode is not ("inherit" or "fixed" or "ilvl" or "vendor" or "eot" or "eof" or "ilvl-step" or "relative-ilvl"))throw new DemoException("Érvénytelen Store-szabály.");
+   StorePricing.Amount(r.Value);if(r.Include&&r.PriceMode==StoreRelativePricing.Mode)StoreRelativePricing.Validate(r);
   }
  }
  public static StoreDecision Evaluate(StoreTemplate t,StorePolicy policy,string? manual=null,string evidence="")
@@ -32,6 +32,7 @@ public static class StoreRuleEngine
    BigInteger value=BigInteger.Parse(r.Value,CultureInfo.InvariantCulture);string? amount=null;
    if(r.PriceMode=="inherit"){var scoped=t with{Costs=eligible.Where(x=>x.Triumph>0||x.Frost>0).Select(x=>new StoreVendorCost(x.Triumph,x.Frost,x.OtherCost)).ToArray()};amount=StorePricing.Price(scoped,policy);}
    else if(r.PriceMode=="fixed")amount=value>0?value.ToString(CultureInfo.InvariantCulture):null;
+   else if(r.PriceMode==StoreRelativePricing.Mode)amount=StoreRelativePricing.Price(r,t.ItemLevel,t.IsHeroic);
    else if(r.PriceMode=="ilvl-step")amount=(BigInteger.Parse(policy.DefaultPrice,CultureInfo.InvariantCulture)+Ceil(Math.Max(0,t.ItemLevel-r.ReferenceItemLevel),r.ItemLevelStep)*value).ToString(CultureInfo.InvariantCulture);
    else if(r.PriceMode=="ilvl")amount=value>0?(value*Math.Max(1,t.ItemLevel)).ToString(CultureInfo.InvariantCulture):null;
    else if(value>0)

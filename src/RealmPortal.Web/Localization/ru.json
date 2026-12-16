@@ -1786,6 +1786,23 @@
     "Cél account neve vagy ID": "Имя или ID account цели",
     "Végrehajtó account neve vagy ID": "Имя или ID account исполнителя",
     "Ismeretlen vagy törölt karakter": "Неизвестный или удалённый персонаж",
-    "Ismeretlen account": "Неизвестный account"
+    "Ismeretlen account": "Неизвестный account",
+    "Tervezett ár": "Предлагаемая цена",
+    "{0} item explicit fix árat használ.": "Явная фиксированная цена задана для {0} items.",
+    "Normal referenciaár (SHARD)": "Опорная цена Normal (SHARD)",
+    "A referencia iLvl 1–999, a Heroic felár 0–1000% lehet.": "Опорный iLvl: 1–999; надбавка Heroic: 0–1000%.",
+    "Az azonosítók és az árparaméterek mezőiben egész számokat adj meg.": "Введите целые числа для идентификаторов и параметров цены.",
+    "Heroic felár (%)": "Надбавка Heroic (%)",
+    "Az árelőnézet nem érhető el. Próbáld újra.": "Предварительный просмотр цен недоступен. Повторите попытку.",
+    "Az ár az iLvl arányával és a Heroic felárral változik. A végén egészre kerekítünk, minimum 1 SHARD-ra.": "Цена зависит от iLvl и надбавки Heroic. Округление один раз в конце, минимум 1 SHARD.",
+    "Árelőnézet betöltése…": "Загрузка предварительных цен…",
+    "{0} olcsóbb · {1} drágább · {2} változatlan": "Дешевле: {0} · Дороже: {1} · Без изменений: {2}",
+    "Korábbi ár": "Прежняя цена",
+    "Érvénytelen referencia szerinti árazás.": "Некорректная опорная цена.",
+    "Referencia iLvl-hez arányos ár": "Цена относительно опорного iLvl",
+    "{0} újonnan bevonva · {1} kikerül a kínálatból": "Добавлено: {0} · Удалено из каталога: {1}",
+    "Kínálati feltételek": "Условия каталога",
+    "Vissza a szabálylistához": "Назад к списку правил",
+    "Szabályadatok": "Параметры правила"
   }
 }

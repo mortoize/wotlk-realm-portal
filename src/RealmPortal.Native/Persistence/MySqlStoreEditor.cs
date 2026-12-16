@@ -6,11 +6,21 @@ using RealmPortal.Native.Store;
 namespace RealmPortal.Native.Persistence;
 public sealed partial class MySqlStore
 {
- public async Task<StorePolicyPreview> PreviewAsync(string realm,StorePolicy policy,CancellationToken token)
+ public async Task<StorePolicyPreview> PreviewAsync(string realm,StorePolicy policy,CancellationToken token,string[]? allowedCategories=null)
  {
-  StorePricing.Validate(policy);await using var db=Context();var rows=await EligibleRows(db).Where(x=>x.RealmId==realm).ToArrayAsync(token);
-  foreach(var row in rows)Apply(row,policy);var included=rows.Where(x=>x.Included&&!x.Disabled&&State(x)=="approved"&&x.Price is not null).ToArray();
-  return new(rows.Length,included.Length,included.Count(x=>x.Price is not null),included.OrderBy(x=>x.Name).Take(12).Select(x=>new StoreReviewProduct(Product(x),State(x),x.PriceOverride,x.Disabled,x.SourceEvidence)).ToArray());
+  StorePricing.Validate(policy);await using var db=Context();await using var snapshot=await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,token);
+  var saved=await db.StorePolicies.AsNoTracking().SingleOrDefaultAsync(x=>x.RealmId==realm,token);
+  if((saved?.Revision??0)!=policy.Revision)throw new DemoException("A Store beállítása időközben változott. Frissítsd a nézetet.",409);
+  var candidates=EligibleRows(db).Where(x=>x.RealmId==realm);if(allowedCategories is not null)candidates=candidates.Where(x=>allowedCategories.Contains(x.Category)||x.Category=="pet"&&allowedCategories.Contains("companion"));
+  var rows=await candidates.ToArrayAsync(token);
+  static bool Offered(PortalStoreItemRow row)=>row.Included&&!row.Disabled&&State(row)=="approved"&&row.Price is not null;
+  var before=rows.Where(Offered).ToDictionary(x=>x.ItemId,x=>x.Price!);
+  foreach(var row in rows)Apply(row,policy);var included=rows.Where(Offered).ToArray();var after=included.Select(x=>x.ItemId).ToHashSet();
+  var common=included.Where(x=>before.ContainsKey(x.ItemId)).ToArray();
+  int Compare(PortalStoreItemRow row)=>System.Numerics.BigInteger.Parse(row.Price!,System.Globalization.CultureInfo.InvariantCulture).CompareTo(System.Numerics.BigInteger.Parse(before[row.ItemId],System.Globalization.CultureInfo.InvariantCulture));
+  var changes=included.OrderByDescending(x=>!before.TryGetValue(x.ItemId,out var previous)||previous!=x.Price).ThenByDescending(x=>Template(x).IsHeroic).ThenBy(x=>x.ItemLevel).ThenBy(x=>x.ItemId).Take(12).Select(x=>new StorePriceChange(Product(x),before.GetValueOrDefault(x.ItemId))).ToArray();
+  await snapshot.CommitAsync(token);
+  return new(rows.Length,included.Length,included.Length,included.OrderBy(x=>x.Name).Take(12).Select(x=>new StoreReviewProduct(Product(x),State(x),x.PriceOverride,x.Disabled,x.SourceEvidence)).ToArray(),common.Count(x=>Compare(x)>0),common.Count(x=>Compare(x)<0),common.Count(x=>Compare(x)==0),included.Count(x=>!before.ContainsKey(x.ItemId)),before.Keys.Count(id=>!after.Contains(id)),included.Count(x=>x.PriceOverride is not null),changes);
  }
  public async Task<(StorePolicy Policy,string Version,Dictionary<int,PortalStoreItemRow> Items)> ItemsAsync(string realm,int[] ids,CancellationToken token)
  {

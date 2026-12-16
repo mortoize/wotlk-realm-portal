@@ -6,7 +6,7 @@ namespace RealmPortal.Native.Store;
 
 public static class StoreSourceVersion
 {
-    public const string ImporterVersion="store-source-20261216-v1";
+    public const string ImporterVersion="store-source-20261216-v2-contexts";
     public static string Fingerprint(IEnumerable<(string Name,string Hash)> updates,IEnumerable<(string Name,string Hash)> files)=>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new
         {
@@ -25,6 +25,8 @@ public static class StoreSourceVersion
                 if(updates.Count>=20000)throw new InvalidDataException("World update inventory is too large.");
                 updates.Add((rows.GetString(0),rows.GetString(1)));
             }
+            await rows.DisposeAsync();
+            updates.Add(("portal-context:ToC",await StoreScriptSources.ContextAsync(connection,null,world,token)));
         }
         var files=new List<(string,string)>();
         foreach(var name in new[]{"Spell","ItemExtendedCost","AreaTable","Map"})

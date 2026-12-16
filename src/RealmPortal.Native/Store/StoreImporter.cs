@@ -24,7 +24,7 @@ public sealed class StoreImporter(Func<CancellationToken,Task<MySqlConnection>> 
   static int N(MySqlDataReader row,string column)=>Convert.ToInt32(row[column],CultureInfo.InvariantCulture);
   static long L(MySqlDataReader row,string column)=>Convert.ToInt64(row[column],CultureInfo.InvariantCulture);
   void Rule(string target,string[] dependencies,string proof,bool excluded=false,RealmPortal.Contracts.StoreOrigin? origin=null)=>rules.Add(new(target,dependencies,proof,excluded,origin));
-  RealmPortal.Contracts.StoreOrigin MapOrigin(int map){var m=metadata.Maps.GetValueOrDefault(map);return new(metadata.Maps.ContainsKey(map)?m.Type switch{0=>"world",1=>"dungeon",2=>"raid",3 or 4=>"pvp",_=>"other"}:"other",map,string.IsNullOrEmpty(m.Name)?"Map "+map:m.Name);}
+  RealmPortal.Contracts.StoreOrigin MapOrigin(int map){map=StoreScriptSources.ContextMap(map);var m=metadata.Maps.GetValueOrDefault(map);return new(metadata.Maps.ContainsKey(map)?m.Type switch{0=>"world",1=>"dungeon",2=>"raid",3 or 4=>"pvp",_=>"other"}:"other",map,string.IsNullOrEmpty(m.Name)?"Map "+map:m.Name);}
   var conditions=new HashSet<(int Type,int Group,int Entry)>();
   await Rows($"SELECT DISTINCT SourceTypeOrReferenceId,SourceGroup,SourceEntry FROM {db}.conditions WHERE SourceTypeOrReferenceId>0",r=>conditions.Add((N(r,"SourceTypeOrReferenceId"),N(r,"SourceGroup"),N(r,"SourceEntry"))));
   string[] Guards(int type,int group,int entry)=>conditions.Contains((type,group,entry))?["review-condition:"+type+":"+group+":"+entry]:[];
@@ -39,13 +39,14 @@ public sealed class StoreImporter(Func<CancellationToken,Task<MySqlConnection>> 
   var creatureTemplates=new Dictionary<int,(int Loot,int Pick,int Skin,int[] Difficulty)>();
   var creatureNames=new Dictionary<int,string>();var lootNames=new Dictionary<string,string>(StringComparer.Ordinal);
   await Rows($"SELECT entry,name,lootid,pickpocketloot,skinloot,difficulty_entry_1,difficulty_entry_2,difficulty_entry_3 FROM {db}.creature_template",r=>{creatureNames[N(r,"entry")]=r.GetString("name");creatureTemplates[N(r,"entry")]=(N(r,"lootid"),N(r,"pickpocketloot"),N(r,"skinloot"),Enumerable.Range(1,3).Select(x=>N(r,"difficulty_entry_"+x)).Where(x=>x>0).ToArray());});
-  await Rows($"SELECT DISTINCT id,map FROM {db}.creature",r=>Rule("npc:"+N(r,"id"),[],"Creature "+N(r,"id")+" · Map "+N(r,"map"),N(r,"map") is 631 or 724,MapOrigin(N(r,"map"))));
+  rules.AddRange(await StoreScriptSources.ReadAsync(connection,transaction,world,creatureTemplates.Keys,token));
+  await Rows($"SELECT DISTINCT id,map FROM {db}.creature",r=>Rule("npc:"+N(r,"id"),[],"Creature "+N(r,"id")+" · Map "+N(r,"map"),StoreScriptSources.Excluded(N(r,"map")),MapOrigin(N(r,"map"))));
   foreach(var (id,value) in creatureTemplates)
   {
    foreach(var child in value.Difficulty)Rule("npc:"+child,["npc:"+id],"Creature difficulty "+child);
    foreach(var (kind,loot) in new[]{("creature",value.Loot),("pickpocketing",value.Pick),("skinning",value.Skin)})if(loot>0){Rule(kind+":"+loot,["npc:"+id],"Loot · "+creatureNames[id]);lootNames.TryAdd(kind+":"+loot,"Loot · "+creatureNames[id]);}
   }
-  await Rows($"SELECT DISTINCT id,map FROM {db}.gameobject",r=>Rule("go:"+N(r,"id"),[],"GameObject "+N(r,"id")+" · Map "+N(r,"map"),N(r,"map") is 631 or 724,MapOrigin(N(r,"map"))));
+  await Rows($"SELECT DISTINCT id,map FROM {db}.gameobject",r=>Rule("go:"+N(r,"id"),[],"GameObject "+N(r,"id")+" · Map "+N(r,"map"),StoreScriptSources.Excluded(N(r,"map")),MapOrigin(N(r,"map"))));
   await Rows($"SELECT entry,name,type,Data1 FROM {db}.gameobject_template WHERE type IN (3,25)",r=>{if(N(r,"Data1")>0){Rule("gameobject:"+N(r,"Data1"),["go:"+N(r,"entry")],"Loot · "+r.GetString("name"));lootNames.TryAdd("gameobject:"+N(r,"Data1"),"Loot · "+r.GetString("name"));}});
   foreach(var kind in new[]{"creature","gameobject","pickpocketing","skinning","item","spell"})
   {
@@ -63,7 +64,7 @@ public sealed class StoreImporter(Func<CancellationToken,Task<MySqlConnection>> 
    if(reference>0)Rule("reference:"+reference,new[]{"reference:"+entry}.Concat(Guards(10,entry,item)).ToArray(),"");
    else if(item>0&&(Convert.ToDouble(r["Chance"],CultureInfo.InvariantCulture)>0||N(r,"GroupId")>0))Rule("item:"+item,new[]{"reference:"+entry}.Concat(Guards(10,entry,item)).ToArray(),"");
   });
-  foreach(var (area,map) in metadata.Areas)Rule("fishing:"+area,[],"Fishing · Area "+area+" · Map "+map,map is 631 or 724,new("fishing",map,metadata.AreaNames.GetValueOrDefault(area,"Fishing")));
+  foreach(var (area,map) in metadata.Areas)Rule("fishing:"+area,[],"Fishing · Area "+area+" · Map "+map,StoreScriptSources.Excluded(map),new("fishing",map,metadata.AreaNames.GetValueOrDefault(area,"Fishing")));
   await Rows($"SELECT Entry,Item,Reference,Chance,GroupId FROM {db}.fishing_loot_template WHERE LootMode<>0",r=>
   {
    var entry=N(r,"Entry");var reference=N(r,"Reference");var item=N(r,"Item");

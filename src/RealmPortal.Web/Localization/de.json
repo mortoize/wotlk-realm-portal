@@ -1786,6 +1786,23 @@
     "Cél account neve vagy ID": "Name oder ID des Zielaccounts",
     "Végrehajtó account neve vagy ID": "Name oder ID des ausführenden Accounts",
     "Ismeretlen vagy törölt karakter": "Unbekannter oder gelöschter Charakter",
-    "Ismeretlen account": "Unbekannter Account"
+    "Ismeretlen account": "Unbekannter Account",
+    "Tervezett ár": "Geplanter Preis",
+    "{0} item explicit fix árat használ.": "{0} Items verwenden einen ausdrücklich festgelegten Preis.",
+    "Normal referenciaár (SHARD)": "Normal-Referenzpreis (SHARD)",
+    "A referencia iLvl 1–999, a Heroic felár 0–1000% lehet.": "Referenz-iLvl muss 1–999 und der Heroic-Aufschlag 0–1000% betragen.",
+    "Az azonosítók és az árparaméterek mezőiben egész számokat adj meg.": "Für Kennungen und Preisparameter ganze Zahlen eingeben.",
+    "Heroic felár (%)": "Heroic-Aufschlag (%)",
+    "Az árelőnézet nem érhető el. Próbáld újra.": "Die Preisvorschau ist nicht verfügbar. Erneut versuchen.",
+    "Az ár az iLvl arányával és a Heroic felárral változik. A végén egészre kerekítünk, minimum 1 SHARD-ra.": "Der Preis skaliert mit iLvl und dem Heroic-Aufschlag. Einmal am Ende runden, mindestens 1 SHARD.",
+    "Árelőnézet betöltése…": "Preisvorschau wird geladen…",
+    "{0} olcsóbb · {1} drágább · {2} változatlan": "{0} günstiger · {1} teurer · {2} unverändert",
+    "Korábbi ár": "Bisheriger Preis",
+    "Érvénytelen referencia szerinti árazás.": "Ungültige Referenzpreisberechnung.",
+    "Referencia iLvl-hez arányos ár": "Preis relativ zum Referenz-iLvl",
+    "{0} újonnan bevonva · {1} kikerül a kínálatból": "{0} neu aufgenommen · {1} aus dem Angebot entfernt",
+    "Kínálati feltételek": "Angebotsbedingungen",
+    "Vissza a szabálylistához": "Zurück zur Regelliste",
+    "Szabályadatok": "Regeldetails"
   }
 }

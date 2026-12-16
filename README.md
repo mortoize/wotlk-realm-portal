@@ -61,7 +61,7 @@ The protected `/setup` wizard handles missing configuration and the first human 
 | Player services | Rename, Customize, Race Change, Faction Change, FastForward Prepare/Apply, realm DM/Playerbots access, API1 profession/recipes | Simulated service catalog |
 | Service commerce | Persistent quotes, exact SHARD holds, native receipt reconciliation; owned access hidden; own FF reservations | Simulated orders/receipts |
 | Payment adapters | Dummy, PayPal and Stripe; credentials, currency, packages and activation configured by admin | Dummy top-up; no payment details |
-| Store | AH categories, configurable source/quality/iLvl and price rules, FF/manual item sets, verified native mail purchases; inactive until configured | Synthetic preview |
+| Store | AH categories, configurable source/quality/iLvl rules, reference-iLvl/Heroic pricing, FF/manual item sets, verified native mail purchases; inactive until configured | Synthetic preview |
 | Profession/recipes | Fixed450 boost, trainer/all recipes, specialization, next-human-login receipt proof; explicit admin opt-in | Synthetic catalog and receipt simulation |
 | Trade | **Not connected to native fulfillment** | Clickable synthetic preview |
 | Welcome, languages, appearance | Editable per-language message and realmlist guide; hu/en/de/es/ru; Dalaran/Icecrown/Chronicle | Same UI components |

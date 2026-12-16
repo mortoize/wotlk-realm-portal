@@ -1,0 +1,20 @@
+<section class="section store-price-preview" aria-label="@L["Szabályelőnézet"]" aria-busy="@(Loading?"true":"false")"><h2>@L["Szabályelőnézet"]</h2>
+ @if(Loading){<p role="status">@L["Árelőnézet betöltése…"]</p>}
+ else if(Error.Length>0){<p role="alert" class="error">@L.Text(Error)</p><button @onclick="OnRetry">@L["Újrapróbálás"]</button>}
+ else if(Data is {} data){
+  <p role="status">@L.Format("{0} jelölt · {1} bevonva · {2} árazva",data.Candidates,data.Included,data.Priced)</p>
+  @if(data.PriceChanges is {} changes){
+   <p>@L.Format("{0} olcsóbb · {1} drágább · {2} változatlan",data.Decreased,data.Increased,data.Unchanged)</p>
+   @if(data.Added>0||data.Removed>0){<p>@L.Format("{0} újonnan bevonva · {1} kikerül a kínálatból",data.Added,data.Removed)</p>}
+   @if(data.Overrides>0){<p class="note">@L.Format("{0} item explicit fix árat használ.",data.Overrides)</p>}
+   @if(changes.Length==0){<p class="empty">@L["Nincs megfelelő találat"]</p>}
+   else{<div class="table-wrap"><table class="auction-table store-price-changes"><thead><tr><th>@L["Tárgy"]</th><th>iLvl</th><th>@L["Korábbi ár"]</th><th>@L["Tervezett ár"]</th></tr></thead><tbody>
+    @foreach(var change in changes){<tr><td data-label="@L["Tárgy"]"><StoreItemLink Product="change.Product" RealmId="@RealmId"/></td><td data-label="iLvl">@change.Product.ItemLevel</td><td data-label="@L["Korábbi ár"]">@(change.PreviousPrice is {} previous?previous+" SHARD":"—")</td><td data-label="@L["Tervezett ár"]">@change.Product.Price SHARD</td></tr>}
+   </tbody></table></div>}
+  }else{<StoreReviewGrid Rows="data.Examples" RealmId="@RealmId"/>}
+  <p class="note">@L["Az előnézet nem ment módosítást."]</p>
+ }
+</section>
+@code{
+ [Parameter]public StorePolicyPreview? Data{get;set;}[Parameter]public string RealmId{get;set;}="";[Parameter]public bool Loading{get;set;}[Parameter]public string Error{get;set;}="";[Parameter]public EventCallback OnRetry{get;set;}
+}

@@ -1786,6 +1786,23 @@
     "Cél account neve vagy ID": "Cél account neve vagy ID",
     "Végrehajtó account neve vagy ID": "Végrehajtó account neve vagy ID",
     "Ismeretlen vagy törölt karakter": "Ismeretlen vagy törölt karakter",
-    "Ismeretlen account": "Ismeretlen account"
+    "Ismeretlen account": "Ismeretlen account",
+    "Tervezett ár": "Tervezett ár",
+    "{0} item explicit fix árat használ.": "{0} item explicit fix árat használ.",
+    "Normal referenciaár (SHARD)": "Normal referenciaár (SHARD)",
+    "A referencia iLvl 1–999, a Heroic felár 0–1000% lehet.": "A referencia iLvl 1–999, a Heroic felár 0–1000% lehet.",
+    "Az azonosítók és az árparaméterek mezőiben egész számokat adj meg.": "Az azonosítók és az árparaméterek mezőiben egész számokat adj meg.",
+    "Heroic felár (%)": "Heroic felár (%)",
+    "Az árelőnézet nem érhető el. Próbáld újra.": "Az árelőnézet nem érhető el. Próbáld újra.",
+    "Az ár az iLvl arányával és a Heroic felárral változik. A végén egészre kerekítünk, minimum 1 SHARD-ra.": "Az ár az iLvl arányával és a Heroic felárral változik. A végén egészre kerekítünk, minimum 1 SHARD-ra.",
+    "Árelőnézet betöltése…": "Árelőnézet betöltése…",
+    "{0} olcsóbb · {1} drágább · {2} változatlan": "{0} olcsóbb · {1} drágább · {2} változatlan",
+    "Korábbi ár": "Korábbi ár",
+    "Érvénytelen referencia szerinti árazás.": "Érvénytelen referencia szerinti árazás.",
+    "Referencia iLvl-hez arányos ár": "Referencia iLvl-hez arányos ár",
+    "{0} újonnan bevonva · {1} kikerül a kínálatból": "{0} újonnan bevonva · {1} kikerül a kínálatból",
+    "Kínálati feltételek": "Kínálati feltételek",
+    "Vissza a szabálylistához": "Vissza a szabálylistához",
+    "Szabályadatok": "Szabályadatok"
   }
 }

@@ -1,0 +1,21 @@
+<fieldset class="store-price-fields"><legend>@L["Árazás"]</legend>
+ <label>@L["Árképzés módja"]<select value="@Model.Mode" @onchange="ModeChanged">
+  <option value="relative-ilvl">@L["Referencia iLvl-hez arányos ár"]</option>
+  <option value="inherit">@L["Automatikus emblemár, egyébként alapár"]</option><option value="fixed">@L["Fix SHARD-ár"]</option><option value="ilvl">@L["SHARD / iLvl"]</option><option value="ilvl-step">@L["iLvl-lépcsők az alapár felett"]</option><option value="vendor">@L["Vendor copper / SHARD"]</option><option value="eot">SHARD / Emblem of Triumph</option><option value="eof">SHARD / Emblem of Frost</option>
+ </select></label>
+ @if(Model.Mode!="inherit"){
+  <label>@L[Model.Mode=="relative-ilvl"?"Normal referenciaár (SHARD)":Model.Mode=="vendor"?"Copper egy SHARD-ért":"Árszorzó vagy fix SHARD-ár"]<input value="@Model.Value" @oninput='e=>Change(Model with{Value=Text(e)})' inputmode="numeric" maxlength="60"/></label>
+ }
+ @if(Model.Mode is "relative-ilvl" or "ilvl-step"){
+  <div class="fields-pair"><label>@L["Referencia iLvl"]<input value="@Model.Reference" @oninput='e=>Change(Model with{Reference=Text(e)})' inputmode="numeric" maxlength="3"/></label>
+  @if(Model.Mode=="relative-ilvl"){<label>@L["Heroic felár (%)"]<input value="@Model.Heroic" @oninput='e=>Change(Model with{Heroic=Text(e)})' inputmode="numeric" maxlength="4"/></label>}
+  else{<label>@L["iLvl egy lépcsőben"]<input value="@Model.Step" @oninput='e=>Change(Model with{Step=Text(e)})' inputmode="numeric" maxlength="3"/></label>}</div>
+ }
+ <p class="note">@L[Model.Mode=="relative-ilvl"?"Az ár az iLvl arányával és a Heroic felárral változik. A végén egészre kerekítünk, minimum 1 SHARD-ra.":"Ha a számításnak nincs használható eredménye, az alapár érvényes. Vendor-árnál és iLvl-lépcsőknél felfelé kerekítünk."]</p>
+</fieldset>
+@code{
+ [Parameter,EditorRequired]public StorePriceInput Model{get;set;}=null!;[Parameter]public string FallbackPrice{get;set;}="10";[Parameter]public EventCallback<StorePriceInput> OnChange{get;set;}
+ private static string Text(ChangeEventArgs e)=>e.Value?.ToString()??"";
+ private Task Change(StorePriceInput value)=>OnChange.InvokeAsync(value);
+ private Task ModeChanged(ChangeEventArgs e){var mode=Text(e);var next=Model with{Mode=mode};if(mode=="relative-ilvl")next=next with{Value=Model.Value=="0"?(FallbackPrice=="0"?"10":FallbackPrice):Model.Value,Reference=Model.Reference=="0"?"200":Model.Reference};return Change(next);}
+}
