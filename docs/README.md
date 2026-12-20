@@ -16,6 +16,8 @@
 
 ## Feature reference
 
+[Warmane encrypted intake and GM review](MIGRATION-EVIDENCE.md) · [Deferred Exporter Addon handoff](plan/TRANSFER-ADDON-HANDOFF.md)
+
 | Guide | What it covers |
 | --- | --- |
 | [Architecture/API](ARCHITECTURE.md) | Boundaries, authentication and endpoint families |

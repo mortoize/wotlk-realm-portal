@@ -1,0 +1,10 @@
+@using System.Text.Json
+<div class="migration-entry">
+ @if(Entry.ValueKind==JsonValueKind.Object){<dl>@foreach(var field in Entry.EnumerateObject()){
+  <dt>@field.Name</dt><dd>@if(field.Name=="itemId"&&field.Value.TryGetInt32(out var itemId)){<a href="@($"/items/{Realm}-{itemId}")">ItemID @itemId</a>}else{<MigrationValue @key="field.Name" Value="field.Value"/>}</dd>
+ }</dl>}else{<span>@Entry.ToString()</span>}
+</div>
+@code{
+ [Parameter,EditorRequired]public JsonElement Entry{get;set;}
+ [Parameter,EditorRequired]public string Realm{get;set;}="";
+}

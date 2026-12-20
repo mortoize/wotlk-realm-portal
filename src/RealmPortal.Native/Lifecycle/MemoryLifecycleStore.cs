@@ -4,7 +4,7 @@ using RealmPortal.Contracts;
 namespace RealmPortal.Native.Lifecycle;
 
 /// <summary>Explicit Dummy-only state. Never selected by a native account.</summary>
-public sealed class MemoryLifecycleStore : ILifecycleStore
+public sealed partial class MemoryLifecycleStore : ILifecycleStore, IMigrationEvidenceStore
 {
     private readonly object gate = new();
     private readonly Dictionary<string, LifecyclePolicy> policies = [];
@@ -37,7 +37,7 @@ public sealed class MemoryLifecycleStore : ILifecycleStore
     public Task<(MigrationRequestRow[] Rows, int Total)> Browse(string? actor, MigrationQuery query, CancellationToken token)
     {
         token.ThrowIfCancellationRequested(); lock (gate) {
-            var rows = requests.Where(x => x.Realm == query.Realm && (actor is null || x.ActorKey == actor) && (query.Status == "all" || x.Status == query.Status) && (x.SourceName.Contains(query.Search, StringComparison.OrdinalIgnoreCase) || x.AccountId == query.Search)).OrderByDescending(x => x.CreatedTicks).ThenBy(x => x.Id).ToArray();
+            var rows = requests.Where(x => x.Realm == query.Realm && (actor is null || x.ActorKey == actor) && (query.Status == "all" || (query.Status == "active" ? x.Status != "cancelled" : x.Status == query.Status)) && (x.SourceName.Contains(query.Search, StringComparison.OrdinalIgnoreCase) || x.AccountId == query.Search)).OrderByDescending(x => x.CreatedTicks).ThenBy(x => x.Id).ToArray();
             var page = Math.Min(query.Page, Math.Max(1, (rows.Length + 24) / 25)); return Task.FromResult((Copy(rows.Skip((page - 1) * 25).Take(25).ToArray()), rows.Length));
         }
     }
@@ -46,7 +46,9 @@ public sealed class MemoryLifecycleStore : ILifecycleStore
         token.ThrowIfCancellationRequested(); lock (gate) {
             var row = requests.FirstOrDefault(x => x.Id == id && x.ActorKey == LifecycleRules.Actor(actor)) ?? throw new DemoException("A kérelem nem található.", 404);
             if (row.Status == "cancelled") return Task.FromResult(Copy(row));
-            if (row.Status is not ("verification-pending" or "cancelled")) throw new DemoException("Ez a kérelem nem vonható vissza.", 409);
+            if (row.Status is not ("verification-pending" or "preview" or "review-pending" or "approved" or "rejected")) throw new DemoException("Ez a kérelem nem vonható vissza.", 409);
+            if (claims.Any(x => x.RequestId == id && x.Status != "reserved")) throw new DemoException("Ez a kérelem nem vonható vissza.", 409);
+            claims.RemoveAll(x => x.RequestId == id && x.Status == "reserved");
             row.Status = "cancelled"; row.Revision++; row.UpdatedTicks = DateTimeOffset.UtcNow.UtcTicks; return Task.FromResult(Copy(row));
         }
     }

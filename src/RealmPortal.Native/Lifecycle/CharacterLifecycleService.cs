@@ -21,7 +21,7 @@ public sealed class CharacterLifecycleService(ILifecycleStore store, IMigrationS
         if (old is not null) { LifecycleRules.SameDraft(old, request.Realm, request.SourceRealm, request.SourceName); return Info(old, await store.Policy(request.Realm, token)); }
         var policy = await store.Policy(request.Realm, token);
         if (!policy.MigrationEnabled || !LifecycleRules.Allowed(policy).Contains(request.SourceRealm)) throw new DemoException("A migrálás most nem engedélyezett.", 409);
-        var existing = await store.Browse(LifecycleRules.Actor(actor), new(request.Realm, Status: "verification-pending"), token);
+        var existing = await store.Browse(LifecycleRules.Actor(actor), new(request.Realm, Status: "active"), token);
         if (existing.Total >= policy.AccountLimit) throw new DemoException("Elérted a migrálási kérelmek korlátját.", 409);
         var snapshot = await source.Read(request.SourceRealm, request.SourceName, token);
         var now = time.GetUtcNow().UtcTicks;
@@ -31,7 +31,7 @@ public sealed class CharacterLifecycleService(ILifecycleStore store, IMigrationS
     public async Task<MigrationRequestPage> GetMigrationRequestsAsync(PortalActor actor, MigrationQuery query, bool admin = false, CancellationToken token = default)
     {
         LifecycleRules.Realm(query.Realm); LifecycleRules.Query(query.Search, query.Page);
-        if (query.Status is not ("all" or "verification-pending" or "cancelled")) throw new DemoException("Érvénytelen keresés.");
+        if (query.Status is not ("all" or "verification-pending" or "preview" or "review-pending" or "approved" or "rejected" or "cancelled")) throw new DemoException("Érvénytelen keresés.");
         await authorize(actor, query.Realm, admin, token); var page = await store.Browse(admin ? null : LifecycleRules.Actor(actor), query, token); var policy = await store.Policy(query.Realm, token);
         return new(page.Rows.Select(x => Info(x, policy)).ToArray(), page.Total, Math.Min(query.Page, Math.Max(1, (page.Total + 24) / 25)), Math.Max(1, (page.Total + 24) / 25));
     }

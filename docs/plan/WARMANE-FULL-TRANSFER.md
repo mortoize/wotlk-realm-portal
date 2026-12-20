@@ -1,6 +1,8 @@
 # Warmane full character transfer — completion plan
 
-Status: planning only, 2026-12-20. No addon, portal feature, native module, schema, live configuration or deployment is changed by this plan. The currently deployed portal remains the [discovery/preparation phase](../CHARACTER-LIFECYCLE.md).
+Status: design baseline, 2026-12-20. The [portal intake/review stage](../MIGRATION-EVIDENCE.md) is being implemented separately; the [Exporter Addon](TRANSFER-ADDON-HANDOFF.md) is explicitly deferred. Native execution is a separate server-session prerequisite. The remainder preserves the original planning scope.
+
+Original plan status: planning only, 2026-12-20. No addon, portal feature, native module, schema, live configuration or deployment is changed by this plan. The currently deployed portal remains the [discovery/preparation phase](../CHARACTER-LIFECYCLE.md).
 
 ## Accepted decisions and scope
 

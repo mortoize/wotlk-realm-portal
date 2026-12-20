@@ -76,6 +76,63 @@ namespace RealmPortal.Native.Persistence.Migrations
                     b.ToTable("portal_lifecycle_policies", (string)null);
                 });
 
+            modelBuilder.Entity("RealmPortal.Native.Lifecycle.MigrationClaimRow", b =>
+                {
+                    b.Property<string>("SourceKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<long>("AtTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PlanDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("RequestId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.HasKey("SourceKey");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique();
+
+                    b.ToTable("portal_migration_claims", (string)null);
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Lifecycle.MigrationEvidenceRow", b =>
+                {
+                    b.Property<string>("RequestId")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<int>("UnlockAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UnlockWindowTicks")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("RequestId");
+
+                    b.ToTable("portal_migration_evidence", (string)null);
+                });
+
             modelBuilder.Entity("RealmPortal.Native.Lifecycle.MigrationRequestRow", b =>
                 {
                     b.Property<string>("Id")
@@ -1349,6 +1406,24 @@ namespace RealmPortal.Native.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("portal_security", (string)null);
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Lifecycle.MigrationClaimRow", b =>
+                {
+                    b.HasOne("RealmPortal.Native.Lifecycle.MigrationRequestRow", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Lifecycle.MigrationEvidenceRow", b =>
+                {
+                    b.HasOne("RealmPortal.Native.Lifecycle.MigrationRequestRow", null)
+                        .WithOne()
+                        .HasForeignKey("RealmPortal.Native.Lifecycle.MigrationEvidenceRow", "RequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RealmPortal.Native.Persistence.PortalTradeEscrowRow", b =>

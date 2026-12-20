@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · Warmane evidence review
+
+- Add password-encrypted package intake, capture binding, independent public comparisons and bounded section/nested-list previews in all five locales and three templates.
+- Persist private evidence encrypted in the own EF/MySQL schema; freeze confirmation/review decisions and reserve accepted source identities globally across accounts/realms. Keep optional notes, replay protection, cancellation and audit.
+- Preserve the deferred stock-client Exporter Addon handoff and require the separate native importer before any game effects. Accepted review does not certify ownership or destination compatibility.
+
+
 ## Unreleased · Character lifecycle preparation
 
 - Add typed Functions/Web Warmane discovery, versioned realm policies, account-scoped durable requests, cancellation and GM retained-deletion search/previews across five languages and three templates.

@@ -1,5 +1,7 @@
 # RealmPortal Web image
 
+The migration pages now support encrypted file intake, section/nested-list paging, confirmation and explicit GM review. No password is persisted or placed in URLs; the form clears it after attempts. Accepted packages visibly wait for the separately developed native importer. The Exporter Addon is deferred. See included `docs/MIGRATION-EVIDENCE.md`.
+
 Character lifecycle screens are `/account/migration`, `/admin/migrations` and `/admin/characters/deleted`. They use typed Functions HTTP calls and retain the authenticated shell in all templates/locales. Source discovery and saved previews do not authorize a native grant. See the included `docs/CHARACTER-LIFECYCLE.md`.
 
 The public Blazor UI. The portal account is the WotLK account; this image never connects directly to SQL or SOAP. It calls the private Functions API over HTTP.

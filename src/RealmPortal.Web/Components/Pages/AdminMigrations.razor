@@ -18,9 +18,9 @@
    <div class="lifecycle-form"><label>@L["Kérelmek korlátja accountonként"]<input type="number" min="1" max="10" value="@p.AccountLimit" disabled="@Locked" @onchange="SetLimit" required/></label><label>@L["Legmagasabb szint"]<input type="number" min="1" max="80" value="@p.MaximumLevel" disabled="@Locked" @onchange="SetLevel" required/></label></div>
   </form>
   <h2>@L["Migrálási kérelmek"]</h2>
-  <form class="lifecycle-form" @onsubmit="Search" @onsubmit:preventDefault><label>@L["Karakter vagy account ID"]<input type="search" maxlength="80" @bind="search" disabled="@busy"/></label><label>@L["Állapot"]<select @bind="status" disabled="@busy"><option value="all">@L["Összes"]</option><option value="verification-pending">@L["Ellenőrzésre vár"]</option><option value="cancelled">@L["Visszavonva"]</option></select></label><button disabled="@busy" type="submit">@L["Keresés"]</button></form>
+  <form class="lifecycle-form" @onsubmit="Search" @onsubmit:preventDefault><label>@L["Karakter vagy account ID"]<input type="search" maxlength="80" @bind="search" disabled="@busy"/></label><label>@L["Állapot"]<select @bind="status" disabled="@busy"><option value="all">@L["Összes"]</option><option value="verification-pending">@L["Ellenőrzésre vár"]</option><option value="preview">@L["Megerősítésre vár"]</option><option value="review-pending">@L["Adminvizsgálatra vár"]</option><option value="approved">@L["Elfogadva · végrehajtásra vár"]</option><option value="rejected">@L["Elutasítva"]</option><option value="cancelled">@L["Visszavonva"]</option></select></label><button disabled="@busy" type="submit">@L["Keresés"]</button></form>
   @if(data is not null){<MigrationRequestsGrid Page="data" Admin="true" Busy="busy" OnSelect="Select" OnPage="ChangePage"/>}
-  @if(selected is not null){<MigrationRequestDetails Request="selected"/>}
+  @if(selected is not null){<MigrationRequestDetails Request="selected" OnChanged="RefreshRequests"/>}
  }else if(busy){<p role="status">@L["Betöltés…"]</p>}else{<button @onclick="Load">@L["Újrapróbálás"]</button>}
 </section>
 @code{
@@ -37,6 +37,7 @@
  private async Task Search(){page=1;selected=null;await Load();}
  private async Task ChangePage(int value){page=value;await Load();}
  private void Select(MigrationRequestInfo value)=>selected=value;
+ private async Task RefreshRequests(){if(Session.Actor is not {} actor)return;var turn=generation;var rows=await Backend.GetMigrationRequestsAsync(actor,new(realm,search,page,status),true,lifetime.Token);if(turn!=generation)return;data=rows;if(selected is not null)selected=rows.Rows.FirstOrDefault(x=>x.Id==selected.Id)??selected;}
  private bool Handled(Exception e)=>e is HttpRequestException or TaskCanceledException or DemoException||e is OperationCanceledException&&lifetime.IsCancellationRequested;
  public override async ValueTask DisposeAsync(){lifetime.Cancel();lifetime.Dispose();await base.DisposeAsync();}
 }

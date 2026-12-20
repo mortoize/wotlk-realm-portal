@@ -7,6 +7,7 @@ namespace RealmPortal.Functions;
 public sealed class PortalCharacterLifecycleHost
 {
     public IPortalCharacterLifecycle Service { get; }
+    public IPortalMigrationEvidence Evidence { get; }
     public PortalCharacterLifecycleHost(PortalEngineHost portal)
     {
         var native = portal.Mode == "Native";
@@ -20,6 +21,9 @@ public sealed class PortalCharacterLifecycleHost
             if (!(await engine.GetRuntimeAsync(token)).Realms.Any(r => r.Id == realm)) throw new DemoException("A realm nem található.", 404);
         }
         Service = new CharacterLifecycleService(store, source, deleted, Authorize, TimeProvider.System, !native);
+        var demoKey = native ? null : System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+        RealmPortal.Native.Security.SecurityProtector Protector() => new(native ? Convert.FromHexString(portal.Native.SecretsKey) : demoKey!);
+        Evidence = new MigrationEvidenceService((IMigrationEvidenceStore)store, source, Authorize, value => Protector().Protect(value), value => Protector().Unprotect(value), TimeProvider.System, !native);
     }
     private sealed class SampleSource : IMigrationSourceReader
     {

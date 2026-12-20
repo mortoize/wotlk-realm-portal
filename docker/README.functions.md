@@ -1,5 +1,7 @@
 # RealmPortal Functions image
 
+Warmane package intake/review uses the additive own-schema `MigrationEvidenceReview` EF migration (two tables), existing `Native.SecretsKey` at-rest protection, pinned jose-jwt and request-scoped authorization. No additional worker or native mutation. Preserve database/key backups; runtime migrations remain off. See included `docs/MIGRATION-EVIDENCE.md`.
+
 Character lifecycle preparation adds the portal-only `CharacterLifecycle` EF migration: versioned discovery policies, immutable source requests and expiring restore previews. Functions reads Warmane through a bounded fixed-host adapter and retained deletions through SELECT-only game queries. Source verification, native creation and restore execution remain gated. See the included `docs/CHARACTER-LIFECYCLE.md`.
 
 The private Azure Functions isolated host, self-hosted without Azure. It owns WotLK SQL/SOAP access, separate portal EF/MySQL persistence, native authentication, service receipts and the mail outbox worker. There is no Service Bus or third permanent portal worker.

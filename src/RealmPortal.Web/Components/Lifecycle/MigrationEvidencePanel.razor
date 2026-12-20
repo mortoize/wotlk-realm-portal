@@ -1,0 +1,72 @@
+@inherits PortalPage
+@inject IPortalMigrationEvidence EvidenceBackend
+<div class="migration-evidence" data-evidence-ready="@(!busy?"true":"false")" aria-busy="@(busy?"true":"false")">
+ @if(message.Length>0){<p class="@(error?"notice":"notification")" role="@(error?"alert":"status")">@L.Text(message)</p>}
+ @if(view is {} v){
+  <div class="migration-stage"><strong>@L[MigrationPresentation.Status(v.Status)]</strong><button disabled="@busy" @onclick="Load">@L["Állapot frissítése"]</button></div>
+  @if(v.Synthetic){<p class="small">@L["Tesztadatok. Nem történik játékbeli átvitel."]</p>}
+  @if(v.Issues.Length>0){<ul class="notice">@foreach(var issue in v.Issues){<li>@L.Text(issue)</li>}</ul>}
+  @if(v.Sections.Length==0){
+   <p>@L["Az Exporter Addon külön fejlesztésben készül. A feltöltés most ellenőrző tesztcsomaggal próbálható."]</p>
+   @if(!Admin&&v.CanUpload){
+    @if(v.Capture is null||v.Capture.ExpiresAt<DateTimeOffset.UtcNow){<button class="primary" disabled="@busy" @onclick="Capture">@L["Exportkód kérése"]</button>}
+    else{
+     <label>@L["Exportkód"]<input class="migration-code" value="@v.Capture.Code" readonly aria-describedby="capture-help"/></label>
+     <p id="capture-help" class="small">@L["A kód ehhez a kérelemhez tartozik, 24 óráig használható. Nem igazolja a forrás tulajdonjogát."]</p>
+     <form class="migration-upload" @onsubmit="Upload" @onsubmit:preventDefault>
+      <label>@L["Új karakter neve"]<input @bind="destinationName" @bind:event="oninput" maxlength="12" autocomplete="off" required disabled="@busy"/></label>
+      <label>@L["Titkosított exportfájl"]<InputFile OnChange="ReadFile" accept=".jwe,.txt,application/jose,text/plain" disabled="@busy"/></label>
+      @if(fileName.Length>0){<p class="small" role="status">@fileName · @L["Fájl beolvasva"]</p>}
+      <label>@L["Export jelszava"]<input type="password" @bind="password" @bind:event="oninput" minlength="8" maxlength="128" autocomplete="off" required disabled="@busy"/></label>
+      <p class="small">@L["Az exporthoz megadott jelszó szükséges. A jelszót nem tároljuk."]</p>
+      <button class="primary" type="submit" disabled="@(busy||envelope.Length==0||password.Length<8||!ValidName)">@L["Csomag ellenőrzése"]</button>
+     </form>
+    }
+   }
+  }else{
+   <dl class="migration-summary"><dt>@L["Új karakter neve"]</dt><dd>@v.DestinationName</dd><dt>@L["Forrásazonosító"]</dt><dd>@v.SourceGuid · @L["Játékos által jelentett"]</dd></dl>
+   <p class="notice">@L["A nyilvános egyezés nem igazolja a tulajdonjogot. A teljes csomaghoz adminvizsgálat szükséges."]</p>
+   <h3>@L["Nyilvános összehasonlítás"]</h3>
+   <div class="table-scroll"><table class="lifecycle-grid migration-comparison"><thead><tr><th>@L["Adat"]</th><th>@L["Export"]</th><th>Armory</th><th>@L["Eredmény"]</th></tr></thead><tbody>@foreach(var c in v.Comparisons){<tr><td>@MigrationPresentation.Section(c.Field)</td><td>@c.Reported</td><td>@c.Public</td><td>@L[c.Result=="match"?"Egyezik":"Eltérés"]</td></tr>}</tbody></table></div>
+   <h3>@L["Csomag tartalma"]</h3>
+   <div class="table-scroll"><table class="lifecycle-grid migration-sections"><thead><tr><th>@L["Adatcsoport"]</th><th>@L["Darab"]</th><th>@L["Ellenőrzés"]</th><th>@L["Művelet"]</th></tr></thead><tbody>@foreach(var section in v.Sections){<tr><td>@MigrationPresentation.Section(section.Key)</td><td>@section.Count</td><td>@L[section.State=="not-applicable"?"Nem alkalmazható":"Adminvizsgálat szükséges"]</td><td><button disabled="@busy" @onclick="()=>Section(section.Key,1)">@L["Részletek"] <span class="sr-only">@MigrationPresentation.Section(section.Key)</span></button></td></tr>}</tbody></table></div>
+   @if(sectionData is {} s){
+    <section class="migration-section-detail" aria-label="@MigrationPresentation.Section(s.Key)"><h3>@MigrationPresentation.Section(s.Key) · @s.Total</h3>
+     @if(s.Rows.Length==0){<p>@L["Ez az adatcsoport üresként lett jelentve."]</p>}
+     @foreach(var entry in s.Rows){<MigrationEntry Entry="entry" Realm="@Request.Realm"/>}
+     <div class="pagination"><button disabled="@(busy||s.Page<=1)" @onclick="()=>Section(s.Key,s.Page-1)">@L["Előző oldal"]</button><span>@s.Page / @s.Pages</span><button disabled="@(busy||s.Page>=s.Pages)" @onclick="()=>Section(s.Key,s.Page+1)">@L["Következő oldal"]</button></div>
+    </section>
+   }
+   @if(v.CanConfirm&&!Admin){<p>@L["A megerősítés az itt látható csomagot és új karakternevet küldi adminvizsgálatra. Meglévő karaktert nem írunk felül."]</p><button class="primary" disabled="@(busy||pending is not null)" @onclick='()=>Act("confirm")'>@L["Előnézet megerősítése"]</button>}
+   @if(Admin&&v.Status=="review-pending"){
+    <fieldset class="migration-decision" disabled="@(busy||pending is not null)"><legend>@L["Admin döntése"]</legend>
+     <label class="check"><input type="checkbox" @bind="acceptIdentity"/>@L["Elfogadom a jelentett forrásazonosítót és a nyilvánosan nem igazolható adatokat ehhez az előnézethez."]</label>
+     <label>@L["Megjegyzés (nem kötelező)"]<textarea @bind="reason" maxlength="1000" rows="3"></textarea></label>
+     <div class="actions"><button class="primary" disabled="@(!acceptIdentity||!v.CanApprove)" @onclick='()=>Act("approve")'>@L["Csomag elfogadása"]</button><button @onclick='()=>Act("reject")'>@L["Csomag elutasítása"]</button></div>
+    </fieldset>
+   }
+   @if(pending is not null){<button disabled="@busy" @onclick="RetryAction">@L["Előző kérés ellenőrzése"]</button>}
+   @if(v.Status=="approved"){<p class="notice" role="status">@L["Az admin elfogadta a csomagot, és a forrást lefoglaltuk. A karakter még nem jött létre; a natív importerre vár."]</p>}
+   @if(v.Reviews.Length>0){<h3>@L["Döntési előzmények"]</h3><ul class="migration-reviews">@foreach(var decision in v.Reviews){<li><strong>@L[decision.Decision=="approve"?"Elfogadva":"Elutasítva"]</strong> · @decision.ActorName · @decision.At.ToLocalTime().ToString("g")@if(decision.Reason.Length>0){<p>@decision.Reason</p>}</li>}</ul>}
+   <details><summary>@L["Előnézet azonosítói"]</summary><dl class="migration-summary"><dt>@L["Kérelem"]</dt><dd>@v.Id</dd><dt>@L["Csomag lenyomata"]</dt><dd>@v.PayloadDigest</dd><dt>@L["Előnézet lenyomata"]</dt><dd>@v.PlanDigest</dd><dt>@L["Szabályverzió"]</dt><dd>@v.PolicyRevision</dd></dl></details>
+  }
+ }else if(busy){<p role="status">@L["Betöltés…"]</p>}else{<button @onclick="Load">@L["Újrapróbálás"]</button>}
+</div>
+@code{
+ [Parameter,EditorRequired]public MigrationRequestInfo Request{get;set;}=default!;
+ [Parameter]public bool Admin{get;set;}
+ [Parameter]public EventCallback OnChanged{get;set;}
+ private MigrationEvidenceView? view;private MigrationSectionPage? sectionData;private MigrationEvidenceAction? pending;
+ private string loadedId="",message="",password="",envelope="",fileName="",destinationName="",reason="";private bool busy=true,error,acceptIdentity;private int generation;private readonly CancellationTokenSource lifetime=new();
+ private bool ValidName=>System.Text.RegularExpressions.Regex.IsMatch(destinationName,@"\A[\p{L}]{2,12}\z");
+ protected override async Task OnParametersSetAsync(){if(loadedId!=Request.Id){loadedId=Request.Id;view=null;sectionData=null;pending=null;password=envelope=fileName=destinationName=reason="";acceptIdentity=false;await Load();}}
+ private async Task Run(Func<PortalActor,Task> action){if(Session.Actor is not {} actor)return;var turn=++generation;busy=true;error=false;message="";try{await action(actor);}catch(DemoException e){if(turn==generation){error=true;message=e.Message;}}catch(Exception e)when(e is IOException or System.Text.DecoderFallbackException){if(turn==generation){error=true;message="A fájl nem olvasható. Válassz titkosított exportfájlt.";}}catch(Exception e)when(e is HttpRequestException or TaskCanceledException or OperationCanceledException){if(turn==generation&&!lifetime.IsCancellationRequested){error=true;message="A válasz nem érkezett meg. Frissítsd az állapotot, majd próbáld újra.";}}finally{if(turn==generation)busy=false;}}
+ private Task Load()=>Run(async actor=>{var turn=generation;var result=await EvidenceBackend.GetMigrationEvidenceAsync(actor,Request.Id,Admin,lifetime.Token);if(turn==generation){view=result;if(result.Sections.Length>0)envelope=fileName="";}});
+ private Task Capture()=>Run(async actor=>{var turn=generation;await EvidenceBackend.StartMigrationCaptureAsync(actor,new(Request.Id),lifetime.Token);var result=await EvidenceBackend.GetMigrationEvidenceAsync(actor,Request.Id,Admin,lifetime.Token);if(turn==generation){view=result;if(result.Sections.Length>0)envelope=fileName="";}});
+ private async Task ReadFile(InputFileChangeEventArgs e){if(busy)return;await Run(async _=>{var turn=generation;envelope=fileName="";var file=e.File;if(file.Size>3_000_000)throw new DemoException("A csomag túl nagy.",413);using var reader=new StreamReader(file.OpenReadStream(3_000_000,lifetime.Token),new System.Text.UTF8Encoding(false,true));var result=(await reader.ReadToEndAsync(lifetime.Token)).Trim();if(turn==generation){envelope=result;fileName=file.Name;}});}
+ private async Task Upload(){if(busy||!ValidName||envelope.Length==0)return;var input=new MigrationEvidenceUpload(Request.Id,envelope,password,destinationName);try{await Run(async actor=>{var turn=generation;var result=await EvidenceBackend.UploadMigrationEvidenceAsync(actor,input,lifetime.Token);if(turn==generation){view=result;envelope=fileName="";message="A csomag ellenőrizve. Nézd át az előnézetet.";await OnChanged.InvokeAsync();}});}finally{password="";}}
+ private Task Act(string action){if(busy||view is null||pending is not null)return Task.CompletedTask;pending=new(Guid.NewGuid().ToString("N"),Request.Id,view.Revision,view.PlanDigest,action,reason,acceptIdentity);return RetryAction();}
+ private Task RetryAction(){if(busy||pending is null)return Task.CompletedTask;var input=pending;return Run(async actor=>{var turn=generation;try{var result=await EvidenceBackend.ReviewMigrationEvidenceAsync(actor,input,lifetime.Token);if(turn==generation){view=result;pending=null;message="A döntés elmentve.";await OnChanged.InvokeAsync();}}catch(DemoException){if(turn==generation)pending=null;throw;}});}
+ private Task Section(string key,int page)=>Run(async actor=>{var turn=generation;var result=await EvidenceBackend.GetMigrationSectionAsync(actor,Request.Id,key,page,Admin,lifetime.Token);if(turn==generation)sectionData=result;});
+ public override async ValueTask DisposeAsync(){generation++;password=envelope="";lifetime.Cancel();lifetime.Dispose();await base.DisposeAsync();}
+}

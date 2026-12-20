@@ -6,6 +6,8 @@ Saját szerveren futtatható játékos- és adminportál, Mortoize fejlesztése.
 
 [Karakterek áthozásának és visszaállításának előkészítése](docs/CHARACTER-LIFECYCLE.md): Warmane-adatok lekérése, mentett kérelmek és a megőrzött törlések GM-keresője. A hiteles forrásellenőrzés és a natív létrehozás/visszaállítás még külön végrehajtási kapu; az előnézet nem ad és nem ír felül karaktert.
 
+[Titkosított csomagfeltöltés és adminvizsgálat](docs/MIGRATION-EVIDENCE.md): rögzített előnézet, kézi forrásazonosító-elfogadás és egyedi forrásfoglalás. Az [Exporter Addon terve](docs/plan/TRANSFER-ADDON-HANDOFF.md) külön, későbbi feladat; a játékbeli létrehozás továbbra is a natív importerre vár.
+
 ## Gyors helyi próba
 
 ```sh

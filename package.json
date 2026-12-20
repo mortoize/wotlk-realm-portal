@@ -17,7 +17,8 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "jose": "6.3.1"
   },
   "dependencies": {
     "@roboto_/wotlk-viewer-core": "1.1.2"
