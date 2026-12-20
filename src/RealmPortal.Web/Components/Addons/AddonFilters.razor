@@ -1,0 +1,16 @@
+<form class="addon-filters" @onsubmit="Search" @onsubmit:preventDefault>
+ <label>@L["Addon keresése"]<input type="search" maxlength="80" @bind="search" @bind:event="oninput"/></label>
+ <label>@L["Kategória"]<select value="@Query.Category" @onchange="Category"><option value="all">@L["Összes kategória"]</option>@foreach(var c in categories){<option value="@c">@L["Addon kategória: "+c]</option>}</select></label>
+ <label>@L["Kiadási csatorna"]<select value="@Query.Channel" @onchange="Channel"><option value="all">Stable + RC</option><option value="stable">Stable</option><option value="rc">RC</option></select></label>
+ <button class="primary" type="submit" disabled="@Busy">@L["Keresés"]</button>
+</form>
+@code{
+ [Parameter,EditorRequired]public AddonQuery Query{get;set;}=new();
+ [Parameter]public bool Busy{get;set;}
+ [Parameter]public EventCallback<AddonQuery> OnChange{get;set;}
+ private string search="",previous="";private static readonly string[] categories=["UI","Raid","Combat","Utilities","Library"];
+ protected override void OnParametersSet(){if(previous!=Query.Search){search=Query.Search;previous=Query.Search;}}
+ private Task Search()=>OnChange.InvokeAsync(Query with{Search=search.Trim(),Page=1});
+ private Task Category(ChangeEventArgs e)=>OnChange.InvokeAsync(Query with{Search=search.Trim(),Category=e.Value?.ToString()??"all",Page=1});
+ private Task Channel(ChangeEventArgs e)=>OnChange.InvokeAsync(Query with{Search=search.Trim(),Channel=e.Value?.ToString()??"all",Page=1});
+}

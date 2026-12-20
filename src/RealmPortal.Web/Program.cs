@@ -36,6 +36,7 @@ if (builder.Configuration["Backend:Mode"] != "Http") throw new InvalidOperationE
 var backendUrl = new Uri((builder.Configuration["Backend:BaseUrl"] ?? "http://localhost:17811/api/").TrimEnd('/') + "/", UriKind.Absolute);
 if (backendUrl.Scheme is not ("http" or "https")) throw new InvalidOperationException("Backend:BaseUrl must be HTTP(S).");
 builder.Services.AddHttpClient<IPortalBackend, HttpPortalBackend>(client => { client.BaseAddress = backendUrl; client.Timeout = TimeSpan.FromSeconds(60); }).RedactLoggedHeaders(_=>true);
+builder.Services.AddScoped<IPortalAddons>(sp=>(IPortalAddons)sp.GetRequiredService<IPortalBackend>());
 builder.Services.AddScoped<IPortalTrade>(sp=>(IPortalTrade)sp.GetRequiredService<IPortalBackend>());
 builder.Services.AddScoped<IPortalStoreEditor>(sp=>(IPortalStoreEditor)sp.GetRequiredService<IPortalBackend>());
 builder.Services.AddScoped<IPortalStore>(sp=>(IPortalStore)sp.GetRequiredService<IPortalBackend>());
@@ -70,6 +71,7 @@ app.MapGet("/health/ready", async (IPortalBackend backend, HttpContext context) 
     catch (Exception e) when (e is HttpRequestException or TaskCanceledException or DemoException) { return Results.Json(new { status = "unavailable", backend = "Functions" }, statusCode: 503); }
 }).AllowAnonymous();
 app.MapGet("/setup/access-example.sql",()=>Results.File(Path.Combine(AppContext.BaseDirectory,"Docs","portal-security-grants.example.sql"),"text/plain; charset=utf-8",fileDownloadName:"portal-security-grants.example.sql")).AllowAnonymous();
+app.MapAddonDownloads();
 app.MapPortalAuthentication();
 app.MapMailOAuth();
 app.MapPaymentWebhooks();

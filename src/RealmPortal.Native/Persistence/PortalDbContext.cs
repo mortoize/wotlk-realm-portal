@@ -5,6 +5,7 @@ namespace RealmPortal.Native.Persistence;
 
 public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) : DbContext(options)
 {
+    public DbSet<PortalAddonCatalogRow> AddonCatalog => Set<PortalAddonCatalogRow>();
     public DbSet<PortalStorePolicyRow> StorePolicies=>Set<PortalStorePolicyRow>();
     public DbSet<PortalStoreItemRow> StoreItems=>Set<PortalStoreItemRow>();
     public DbSet<AccountProfileRow> Profiles=>Set<AccountProfileRow>();
@@ -34,6 +35,7 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.UseCollation("utf8mb4_bin");
+        model.Entity<PortalAddonCatalogRow>(b => { b.ToTable("portal_addon_catalog"); b.HasKey(x => x.Id); b.Property(x => x.DocumentJson).HasColumnType("longtext"); b.Property(x => x.Revision).IsConcurrencyToken(); });
         TradeModel.Configure(model);
         model.Entity<PortalStorePolicyRow>().Property(x=>x.SourceFingerprint).HasMaxLength(64).HasDefaultValue("");
         model.Entity<PortalStorePolicyRow>().Property(x=>x.RefreshLease).HasMaxLength(32);
