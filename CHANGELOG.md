@@ -1,13 +1,26 @@
 # Changelog
 
-## Unreleased · Character lifecycle preparation
+## 0.6.0-RC1 · accepted portal integration
+
+- Integrate PR12–15 with preserved history: portal Trade, public own/fork addons, lifecycle discovery/previews and encrypted Warmane evidence review.
+- Publish an integrated image pair and verified source/checksum manifests. The newly published server Trade module is reserved for the next feature; this RC keeps native Trade, native Warmane creation and restore execution gated.
+- Reconcile current documentation to fifteen own-schema EF migrations; addon, account merge and character transfer implementation remain separate work.
+
+### Warmane evidence review
+
+- Add password-encrypted package intake, capture binding, independent public comparisons and bounded section/nested-list previews in all five locales and three templates.
+- Persist private evidence encrypted in the own EF/MySQL schema; freeze confirmation/review decisions and reserve accepted source identities globally across accounts/realms. Keep optional notes, replay protection, cancellation and audit.
+- Preserve the deferred stock-client Exporter Addon handoff and require the separate native importer before any game effects. Accepted review does not certify ownership or destination compatibility.
+
+
+### Character lifecycle preparation
 
 - Add typed Functions/Web Warmane discovery, versioned realm policies, account-scoped durable requests, cancellation and GM retained-deletion search/previews across five languages and three templates.
 - Add portal-only EF tables and audit without game SQL writes, server configuration changes or native create/restore effects. Source verification and native completion remain explicit activation gates.
 - Verify MySQL persistence, scope, replay, quota races, literal/case-insensitive SQL filters and UI recovery after a lost response. Recheck the core deployed on 20 December and retain the separate native implementation boundary.
 - Keep keyboard-focused Store item tooltips open when the pointer leaves during a viewport resize; retain ordinary hover close behavior.
 
-## Unreleased · Trade candidate
+### Trade portal
 
 - Add typed Functions Trade endpoints, portal EF/MySQL listing/escrow/operation/policy tables and SQL-leased recovery with existing SHARD holds, once-only buyer/seller settlement and persistent audit.
 - Add compact paged player marketplace, own listings/purchases, asset/price confirmation and separate GM policy/listing route across five locales and three themes.

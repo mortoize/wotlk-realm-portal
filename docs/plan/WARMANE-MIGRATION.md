@@ -2,6 +2,8 @@
 
 Status: analysis and proposed design, 2026-12-20. No migration feature, verifier, addon, native command, schema migration or configuration change is implemented by this document. Server/core/module work remains a separate session. The implemented native interface, once available, will supersede proposed command syntax here.
 
+**Later user decisions:** [Full transfer completion plan](WARMANE-FULL-TRANSFER.md) supersedes this document's operator-witness recommendation and gear-only first scope. The collector runs in the applicant's client; quests, achievements, pets, mounts and inventory/bank are required. Packages with publicly unverifiable data receive GM review. The earlier options below remain historical analysis, not selected requirements.
+
 ## Accepted product decisions
 
 The first implemented portal preparation phase is documented in [Character lifecycle](../CHARACTER-LIFECYCLE.md). It does not satisfy the source-verifier or native-creation gates below.

@@ -16,6 +16,10 @@
 
 ## Feature reference
 
+[Current implemented scope and remaining gates](STATUS.md)
+
+[Warmane encrypted intake and GM review](MIGRATION-EVIDENCE.md) · [Deferred Exporter Addon handoff](plan/TRANSFER-ADDON-HANDOFF.md)
+
 | Guide | What it covers |
 | --- | --- |
 | [Architecture/API](ARCHITECTURE.md) | Boundaries, authentication and endpoint families |
@@ -42,6 +46,7 @@ These are analysis/handoff documents, not implemented or enabled services.
 | Plan | Scope and activation gate |
 | --- | --- |
 | [Verified Warmane migration](plan/WARMANE-MIGRATION.md) | Automatic admission after successful source-character verification, admin policies, new target characters only; source identity and native creation proofs required |
+| [Full Warmane transfer completion](plan/WARMANE-FULL-TRANSFER.md) | Selected player-side export addon, quests/achievements/pets/mounts/inventory, GM review of publicly unverifiable packages, source claims and native import receipts; planning only |
 | [Deleted-character recovery](plan/DELETED-CHARACTER-RECOVERY.md) | Realm-scoped GM listing/preview/restore of retained soft deletions; retention and native completion/concurrency acceptance required |
 | [Native Trade module](plan/NATIVE-TRADE-MODULE.md) | Separate server-session handoff for admission, asset custody and durable receipts; server code is outside this portal task |
 
@@ -49,7 +54,7 @@ These are analysis/handoff documents, not implemented or enabled services.
 
 [Development](DEVELOPMENT.md) · [Contributing/translations](../CONTRIBUTING.md) · [Security reporting](../SECURITY.md) · [Store verification](STORE-VERIFICATION.md) · [Manual Playwright exploration](PLAYWRIGHT-EXPLORATION.md) · [Changelog](../CHANGELOG.md) · [Third-party notices](../THIRD-PARTY-NOTICES.md)
 
-Feature-source 043c509 was checked with 267 .NET/MySQL, 64 API/UI and 9 security/browser tests, no failures or skips; 13 public Monster browser checks also passed. This is not a claim of live game fulfillment, live payment acceptance, or tests of every email service.
+The accepted feature source e8f1d3d passed 792 .NET/MySQL, 121 HTTP/UI and 9 security/browser tests. The integrated RC receives its own exact-commit CI and image/package verification in the Release assets. Automated fixtures do not certify every live game/payment/mail transaction.
 
 ## Historical and operator-specific material
 

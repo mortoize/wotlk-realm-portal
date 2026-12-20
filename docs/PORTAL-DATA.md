@@ -20,7 +20,7 @@ A normál `compose.yaml` ugyanezt a `.env.example` `PORTAL_DATA_*` változóin k
 
 ## Séma és migráció
 
-Az aktuális EF-modell 28 portáltáblát használ, az `__EFMigrationsHistory` mellett. Alaptáblák: `portal_configuration`, `portal_realms`, `portal_prices`, `portal_services`, `portal_providers`, `portal_secrets`, `portal_receipts`, `portal_audit`, `portal_packages`, `portal_payments`, `portal_wallets`, `portal_ledger`, `portal_payment_events`, `portal_security`, `portal_profiles`, `portal_service_quotes`, `portal_service_orders`, `portal_store_policies`, `portal_store_items`, `portal_store_sets`.
+Az aktuális EF-modell 30 portáltáblát használ, az `__EFMigrationsHistory` mellett. Alaptáblák: `portal_configuration`, `portal_realms`, `portal_prices`, `portal_services`, `portal_providers`, `portal_secrets`, `portal_receipts`, `portal_audit`, `portal_packages`, `portal_payments`, `portal_wallets`, `portal_ledger`, `portal_payment_events`, `portal_security`, `portal_profiles`, `portal_service_quotes`, `portal_service_orders`, `portal_store_policies`, `portal_store_items`, `portal_store_sets`.
 
 A [Trade](TRADE.md) külön `portal_trade_listings`, `portal_trade_escrows`, `portal_trade_operations` és `portal_trade_policies` táblát kapott; az [addonkatalógus](ADDONS.md) a `portal_addon_catalog` táblában él. A [karaktermigrálás és visszaállítás előkészítése](CHARACTER-LIFECYCLE.md) a `portal_lifecycle_policies`, `portal_migration_requests` és `portal_restore_previews` táblákat használja. Ezek a portál saját adatai; a táblák jelenléte nem engedélyez natív karakter- vagy Trade-műveletet.
 
@@ -67,9 +67,9 @@ A második migráció (`20261215063031_CharacterPoliciesPayments`) botláthatós
 
 ## Aktuális migrációk
 
-Tizennégy migráció: InitialPortalData; CharacterPoliciesPayments; AccountSecurityAndMail; ConfigurableDailyReward; AccountProfiles; PlayerServiceOrders; WelcomePage; NativeStoreCatalog; ConfigurableStoreRulesAndSets; NativeProfessionServices; StoreSourceFreshness; TradeEscrow; RecommendedAddons; CharacterLifecycle. A pontos azonosítók és az EF-modell a `src/RealmPortal.Native/Persistence/Migrations` könyvtárban találhatók.
+Tizenöt migráció: InitialPortalData; CharacterPoliciesPayments; AccountSecurityAndMail; ConfigurableDailyReward; AccountProfiles; PlayerServiceOrders; WelcomePage; NativeStoreCatalog; ConfigurableStoreRulesAndSets; NativeProfessionServices; StoreSourceFreshness; TradeEscrow; RecommendedAddons; CharacterLifecycle; MigrationEvidenceReview. A pontos azonosítók és az EF-modell a `src/RealmPortal.Native/Persistence/Migrations` könyvtárban találhatók.
 
-Az utolsó (`20261220103030_CharacterLifecycle`) kizárólag a fenti három lifecycle táblát és indexeiket adja hozzá. Egyik migráció sem módosít natív sémát. A portáladatok újranyitását és párhuzamos írásait elkülönített, valódi MySQL-tesztek ellenőrzik. Visszaállításkor a megfelelő image-párt és adatbázisverziót együtt kell értékelni; egy korábbi image kedvéért nem töröljük az új táblákat.
+A `20261220103030_CharacterLifecycle` a három lifecycle táblát, az utolsó `20261220125515_MigrationEvidenceReview` pedig a `portal_migration_evidence` és `portal_migration_claims` táblát adja hozzá. A privát csomagok titkosítva tárolódnak, a forrásfoglalás globálisan egyedi. Egyik migráció sem módosít natív sémát. A portáladatok újranyitását és párhuzamos írásait elkülönített, valódi MySQL-tesztek ellenőrzik. Visszaállításkor a megfelelő image-párt és adatbázisverziót együtt kell értékelni; egy korábbi image kedvéért nem töröljük az új táblákat.
 
 
 ## Profession API1 and source freshness (0.4.0-RC1 candidate)

@@ -1,5 +1,6 @@
 # RealmPortal
 
+[Implemented scope and remaining work](docs/STATUS.md)
 [![Checks](https://github.com/mortoize/wotlk-realm-portal/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mortoize/wotlk-realm-portal/actions/workflows/ci.yml)
 [![Releases](https://img.shields.io/github/v/release/mortoize/wotlk-realm-portal?include_prereleases)](https://github.com/mortoize/wotlk-realm-portal/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -10,7 +11,7 @@ A self-hosted WotLK player and administrator portal by **Mortoize**. Two Linux i
 
 The portal account **is the WotLK account**. Functions authenticates against the existing AzerothCore account and talks to each realm's SOAP interface. Portal-owned settings, profiles, payments, orders and audit data live in a **separate MySQL database through EF Core**. Only Functions accesses SQL/SOAP; the browser talks to Web.
 
-[Character lifecycle preparation](docs/CHARACTER-LIFECYCLE.md) adds Warmane source previews, saved requests and GM retained-deletion search. Source ownership verification and native create/restore execution remain gated; discovery does not grant or overwrite a character.
+[Character lifecycle preparation](docs/CHARACTER-LIFECYCLE.md) provides Warmane discovery and retained-deletion search. [Encrypted package intake and GM review](docs/MIGRATION-EVIDENCE.md) adds immutable section previews and globally unique source reservations. Addon development is deferred; native create/restore execution remains gated.
 
 ```mermaid
 flowchart LR

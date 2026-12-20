@@ -1,0 +1,9 @@
+@using System.Text.Json
+@if(Value.ValueKind==JsonValueKind.Array){
+ <button class="migration-data-toggle" aria-expanded="@expanded" @onclick="()=>expanded=!expanded">@L["Részletek"] · @Value.GetArrayLength()</button>
+ @if(expanded){<ol class="migration-values">@foreach(var item in Value.EnumerateArray().Skip((currentPage-1)*25).Take(25)){<li><MigrationValue Value="item"/></li>}</ol>@if(Value.GetArrayLength()>25){<div class="actions"><button disabled="@(currentPage==1)" @onclick="()=>currentPage--">@L["Előző oldal"]</button><span>@currentPage / @((Value.GetArrayLength()+24)/25)</span><button disabled="@(currentPage*25>=Value.GetArrayLength())" @onclick="()=>currentPage++">@L["Következő oldal"]</button></div>}}
+}else if(Value.ValueKind==JsonValueKind.Object){
+ <button class="migration-data-toggle" aria-expanded="@expanded" @onclick="()=>expanded=!expanded">@L["Részletek"]</button>
+ @if(expanded){<dl>@foreach(var field in Value.EnumerateObject()){<dt>@field.Name</dt><dd><MigrationValue Value="field.Value"/></dd>}</dl>}
+}else{<span>@Value.ToString()</span>}
+@code{[Parameter,EditorRequired]public JsonElement Value{get;set;}private bool expanded;private int currentPage=1;}

@@ -2,14 +2,13 @@
  <h2 id="migration-detail-heading">@Request.SourceName · @Request.SourceRealm</h2>
  <p>@Request.Source.Level · @Request.Source.Race · @Request.Source.Class</p>
  <p>@L["Csak új karakterre. A meglévő karakterek megmaradnak."]</p>
- <p role="status">@L[Request.Status=="cancelled"?"A kérelem visszavonva.":"Az adatok lekérve. A forráskarakter ellenőrzésre vár."]</p>
+ @if(Request.Status=="cancelled"){<p role="status">@L["A kérelem visszavonva."]</p>}
  @if(Request.Status!="cancelled"){
-  <p class="notice">@L["Az áthozás még nem indítható. Az üzemeltetőnek be kell fejeznie a szolgáltatás beállítását."]</p>
-  @if(Request.Blockers.Length>2){<ul class="notice">@foreach(var reason in Request.Blockers.Skip(2)){<li>@L.Text(reason)</li>}</ul>}
-  <h3>@L["Lekért felszerelés"]</h3>
+  <MigrationEvidencePanel @key="Request.Id" Request="Request" Admin="@(!CanCancel)" OnChanged="OnChanged"/>
+  <details><summary>@L["Nyilvános forrás adatai"]</summary><h3>@L["Lekért felszerelés"]</h3>
   @if(Request.Source.Equipment.Length==0){<p>@L["Nincs megjeleníthető felszerelés."]</p>}else{<ul class="lifecycle-items">@foreach(var item in Request.Source.Equipment){<li><a href="@("/items/"+Request.Realm+"-"+item.ItemId)">@item.Name</a> <span class="small">ItemID @item.ItemId</span></li>}</ul>}
   @if(Request.Source.Professions.Length>0){<h3>Professions</h3><ul>@foreach(var p in Request.Source.Professions){<li>@p.Name · @p.Skill</li>}</ul>}
-  <p class="small">@L["A lekért adatok nem igazolják a karakter tulajdonjogát. Gold, bank és teljes karaktertörténet nem kerül másolásra."]</p>
+  <p class="small">@L["A nyilvános előnézet nem tartalmaz bankot és teljes karaktertörténetet. Ezeket a feltöltött csomagban vizsgáljuk."]</p></details>
   <div class="actions"><button class="primary" disabled aria-describedby="migration-blocker">@L["Karakter áthozása"]</button>@if(CanCancel){<button disabled="@Busy" @onclick="()=>OnCancel.InvokeAsync(Request.Id)">@L["Kérelem visszavonása"]</button>}</div>
   <p id="migration-blocker" class="small">@L["Ellenőrzés és a cél létrehozásának előkészítése szükséges."]</p>
  }
@@ -19,4 +18,5 @@
  [Parameter] public bool Busy {get;set;}
  [Parameter] public bool CanCancel {get;set;}
  [Parameter] public EventCallback<string> OnCancel {get;set;}
+ [Parameter] public EventCallback OnChanged {get;set;}
 }

@@ -13,7 +13,7 @@
    <MigrationSourceForm Realms="@(o.Policy.SourceRealms??o.SourceRealms)" Busy="@(busy||pending is not null)" OnSubmit="Discover"/>
   }
   else{<p class="notice">@L["A karakter áthozását az üzemeltető még nem engedélyezte."]</p>}
-  @if(selected is not null){<MigrationRequestDetails Request="selected" Busy="busy" CanCancel="true" OnCancel="Cancel"/>}
+  @if(selected is not null){<MigrationRequestDetails Request="selected" Busy="busy" CanCancel="true" OnCancel="Cancel" OnChanged="RefreshRequests"/>}
   <h2>@L["Korábbi kérelmeim"]</h2>
   @if(data is not null){<MigrationRequestsGrid Page="data" Busy="busy" OnSelect="Select" OnPage="ChangePage"/>}
  }else if(busy){<p role="status">@L["Betöltés…"]</p>}else{<button @onclick="Load">@L["Újrapróbálás"]</button>}
@@ -26,6 +26,7 @@
  private async Task Retry(){if(Session.Actor is not {} actor||pending is not {} input||busy)return;var turn=generation;busy=true;error=false;message="";try{var result=await Backend.CreateMigrationDraftAsync(actor,input,lifetime.Token);var rows=await Backend.GetMigrationRequestsAsync(actor,new(input.Realm),token:lifetime.Token);if(turn!=generation)return;selected=result;data=rows;pending=null;message="A forrás adatai lekérve; ellenőrzésre vár.";}catch(DemoException e){if(turn==generation){pending=null;error=true;message=e.Message;}}catch(Exception e)when(Handled(e)){if(turn==generation){error=true;message="A válasz nem érkezett meg. Ellenőrizd az előző kérés eredményét.";}}finally{if(turn==generation)busy=false;}}
  private async Task Cancel(string id){if(Session.Actor is not {} actor||busy)return;var turn=generation;var target=realm;busy=true;try{var result=await Backend.ExecuteMigrationActionAsync(actor,new(id,"cancel"),lifetime.Token);var rows=await Backend.GetMigrationRequestsAsync(actor,new(target,Page:page),token:lifetime.Token);if(turn!=generation)return;selected=result;data=rows;message="A kérelem visszavonva.";error=false;}catch(Exception e)when(Handled(e)){if(turn==generation){error=true;message="A kérelem nem vonható vissza. Frissítsd az adatokat.";}}finally{if(turn==generation)busy=false;}}
  private void Select(MigrationRequestInfo value)=>selected=value;
+ private async Task RefreshRequests(){if(Session.Actor is not {} actor)return;var turn=generation;var rows=await Backend.GetMigrationRequestsAsync(actor,new(realm,Page:page),token:lifetime.Token);if(turn!=generation)return;data=rows;if(selected is not null)selected=rows.Rows.FirstOrDefault(x=>x.Id==selected.Id)??selected;}
  private async Task ChangePage(int value){page=value;await Load();}
  private bool Handled(Exception e)=>e is HttpRequestException or TaskCanceledException or DemoException||e is OperationCanceledException&&lifetime.IsCancellationRequested;
  public override async ValueTask DisposeAsync(){lifetime.Cancel();lifetime.Dispose();await base.DisposeAsync();}

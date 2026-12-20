@@ -62,7 +62,7 @@ public interface ILifecycleStore
     Task<MigrationRequestRow> Cancel(PortalActor actor, string id, CancellationToken token);
     Task SavePreview(PortalActor actor, RestorePreview preview, CancellationToken token);
 }
-public sealed class MySqlLifecycleStore(Func<PortalDataOptions> options) : ILifecycleStore
+public sealed partial class MySqlLifecycleStore(Func<PortalDataOptions> options) : ILifecycleStore, IMigrationEvidenceStore
 {
     private PortalDbContext Context() { var o = options(); return new(new DbContextOptionsBuilder<PortalDbContext>().UseMySql(o.ConnectionString, new MySqlServerVersion(Version.Parse(o.ServerVersion))).Options); }
     public async Task<LifecyclePolicy> Policy(string realm, CancellationToken token)
@@ -109,7 +109,8 @@ public sealed class MySqlLifecycleStore(Func<PortalDataOptions> options) : ILife
     {
         await using var db = Context(); var rows = db.MigrationRequests.AsNoTracking().Where(x => x.Realm == query.Realm);
         if (actor is not null) rows = rows.Where(x => x.ActorKey == actor);
-        if (query.Status != "all") rows = rows.Where(x => x.Status == query.Status);
+        if (query.Status == "active") rows = rows.Where(x => x.Status != "cancelled");
+        else if (query.Status != "all") rows = rows.Where(x => x.Status == query.Status);
         if (query.Search.Length > 0) { var term = query.Search.ToLowerInvariant(); rows = rows.Where(x => x.SourceName.ToLower().Contains(term) || x.AccountId == term); }
         var count = await rows.CountAsync(token); var page = Math.Min(query.Page, Math.Max(1, (count + 24) / 25));
         return (await rows.OrderByDescending(x => x.CreatedTicks).ThenBy(x => x.Id).Skip((page - 1) * 25).Take(25).ToArrayAsync(token), count);
@@ -117,7 +118,9 @@ public sealed class MySqlLifecycleStore(Func<PortalDataOptions> options) : ILife
     public Task<MigrationRequestRow> Cancel(PortalActor actor, string id, CancellationToken token) => Write(async db => {
         var key = LifecycleRules.Actor(actor); var row = await db.MigrationRequests.SingleOrDefaultAsync(x => x.Id == id && x.ActorKey == key, token) ?? throw new DemoException("A kérelem nem található.", 404);
         if (row.Status == "cancelled") return row;
-        if (row.Status != "verification-pending") throw new DemoException("Ez a kérelem nem vonható vissza.", 409);
+        if (row.Status is not ("verification-pending" or "preview" or "review-pending" or "approved" or "rejected")) throw new DemoException("Ez a kérelem nem vonható vissza.", 409);
+        if (await db.MigrationClaims.AnyAsync(x => x.RequestId == id && x.Status != "reserved", token)) throw new DemoException("Ez a kérelem nem vonható vissza.", 409);
+        db.MigrationClaims.RemoveRange(await db.MigrationClaims.Where(x => x.RequestId == id && x.Status == "reserved").ToArrayAsync(token));
         row.Status = "cancelled"; row.Revision++; row.UpdatedTicks = DateTimeOffset.UtcNow.UtcTicks;
         Audit(db, actor, row.Realm, "migration-cancel", "cancelled", row.SourceName + " · " + row.SourceRealm, "lcc:" + id, JsonSerializer.Serialize(new { row.Id })); return row;
     }, token);
