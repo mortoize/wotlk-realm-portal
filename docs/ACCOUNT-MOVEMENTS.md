@@ -1,6 +1,6 @@
 # Account merge and character transfer
 
-Development candidate after 0.6.0-RC1; not part of that already published source tag. The existing `/account/game-accounts` route now uses typed Functions endpoints instead of the old local preview command.
+Introduced in 0.6.0-RC2. The existing `/account/game-accounts` route uses typed Functions endpoints instead of the old local preview command. This release includes preparatory native consent and complete explicit Dummy simulation; the native execution boundaries below remain in force.
 
 ## Player flow
 

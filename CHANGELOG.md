@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.6.0-RC2 · independent account consent
 
 - Replace the old account-transfer preview with private invitations, frozen scope, independent fresh approval by both WotLK accounts, expiry/cancellation and a complete explicit Dummy simulation. Persist native preparatory requests in own EF/MySQL and record the actual approving account/plan in the journal.
 - Inspect the published mod-portal-trade API1, add its bounded typed command/response protocol foundation, and document the outstanding native consumer integration and account-wide retirement contract. Native execution remains unavailable; no native server code is changed.
+- Include sixteen own-schema EF migrations and thirty-one portal tables plus EF history. Upgrading from RC1 adds only the account-movement consent table and indexes; a deployment already on the accepted candidate needs no additional DDL.
 
 ## 0.6.0-RC1 · accepted portal integration
 
