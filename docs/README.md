@@ -31,7 +31,18 @@
 | [Armory/localization/media](ARMORY-LOCALIZATION.md) | Five JSON locales, English WoW names and optional local 3D assets |
 | [Operation log](OPERATION-LOG.md) | Persistent events, filters, pagination and GM visibility |
 | [Welcome](WELCOME.md) | Editable localized greetings and connection instructions |
-| [Deferred profession contract](PROFESSION-EXECUTOR-CONTRACT.md) | Separate native-module dependency; not an implemented service |
+| [Recommended addons](ADDONS.md) | Public own/fork Stable/RC ZIP downloads, GM catalog and persistent refresh |
+| [Profession API1 contract](PROFESSION-EXECUTOR-CONTRACT.md) | Implemented portal adapter for the existing native profession/recipe module; explicit activation and native constraints |
+
+## Planned modules
+
+These are analysis/handoff documents, not implemented or enabled services.
+
+| Plan | Scope and activation gate |
+| --- | --- |
+| [Verified Warmane migration](plan/WARMANE-MIGRATION.md) | Automatic admission after successful source-character verification, admin policies, new target characters only; source identity and native creation proofs required |
+| [Deleted-character recovery](plan/DELETED-CHARACTER-RECOVERY.md) | Realm-scoped GM listing/preview/restore of retained soft deletions; retention and native completion/concurrency acceptance required |
+| [Native Trade module](plan/NATIVE-TRADE-MODULE.md) | Separate server-session handoff for admission, asset custody and durable receipts; server code is outside this portal task |
 
 ## Contribute and verify
 
