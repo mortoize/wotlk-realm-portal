@@ -1,0 +1,12 @@
+<div class="table-scroll"><table class="lifecycle-grid"><thead><tr><th>@L["Karakter"]</th>@if(Admin){<th>Account</th>}<th>@L["Forrásrealm"]</th><th>@L["Állapot"]</th><th>@L["Művelet"]</th></tr></thead><tbody>
+@foreach(var row in Page.Rows){<tr @key="row.Id"><td>@row.SourceName</td>@if(Admin){<td>@row.AccountId</td>}<td>@row.SourceRealm</td><td>@L[row.Status=="cancelled"?"Visszavonva":"Ellenőrzésre vár"]</td><td><button disabled="@Busy" @onclick="()=>OnSelect.InvokeAsync(row)">@L["Részletek"]</button></td></tr>}
+@if(Page.Rows.Length==0){<tr><td colspan="@(Admin?5:4)">@L["Nincs migrálási kérelem."]</td></tr>}
+</tbody></table></div>
+<div class="pagination"><button disabled="@(Busy||Page.Page<=1)" @onclick="()=>OnPage.InvokeAsync(Page.Page-1)">@L["Előző oldal"]</button><span>@Page.Page / @Page.Pages</span><button disabled="@(Busy||Page.Page>=Page.Pages)" @onclick="()=>OnPage.InvokeAsync(Page.Page+1)">@L["Következő oldal"]</button></div>
+@code{
+ [Parameter,EditorRequired]public MigrationRequestPage Page{get;set;}=default!;
+ [Parameter]public bool Admin{get;set;}
+ [Parameter]public bool Busy{get;set;}
+ [Parameter]public EventCallback<MigrationRequestInfo> OnSelect{get;set;}
+ [Parameter]public EventCallback<int> OnPage{get;set;}
+}

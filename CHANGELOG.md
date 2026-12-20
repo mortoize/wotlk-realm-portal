@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · Character lifecycle preparation
+
+- Add typed Functions/Web Warmane discovery, versioned realm policies, account-scoped durable requests, cancellation and GM retained-deletion search/previews across five languages and three templates.
+- Add portal-only EF tables and audit without game SQL writes, server configuration changes or native create/restore effects. Source verification and native completion remain explicit activation gates.
+- Verify MySQL persistence, scope, replay, quota races, literal/case-insensitive SQL filters and UI recovery after a lost response. Recheck the core deployed on 20 December and retain the separate native implementation boundary.
+- Keep keyboard-focused Store item tooltips open when the pointer leaves during a viewport resize; retain ordinary hover close behavior.
+
 ## Unreleased · Trade candidate
 
 - Add typed Functions Trade endpoints, portal EF/MySQL listing/escrow/operation/policy tables and SQL-leased recovery with existing SHARD holds, once-only buyer/seller settlement and persistent audit.

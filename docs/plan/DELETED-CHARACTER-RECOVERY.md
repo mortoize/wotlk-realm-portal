@@ -4,9 +4,11 @@ Status: read-only analysis and proposed portal design, 2026-12-20. No restore/pu
 
 ## Scope and current installation
 
+The first implemented read-only listing/preview phase is documented in [Character lifecycle](../CHARACTER-LIFECYCLE.md). Restore execution and retention changes remain subject to the gates below.
+
 Add a realm-scoped GM recovery view for **soft-deleted characters still retained by the core**. It restores the same GUID to its original account by default. It does not import a backup, reconstruct a purged character, undo a Trade settlement or create a copy. Existing portal/WotLK account identity and GM authorization remain authoritative. Reasons are optional; audit is mandatory. The admin operation has no SHARD charge.
 
-Monster was inspected read-only against core `57cb2dc51d0b7575d939ad42a2439838714bf415`, native release `2026.12.17-Mortoize-RC1`. On 2026-12-20 at 08:58Z:
+The initial source assessment used the local core snapshot `57cb2dc51d0b7575d939ad42a2439838714bf415`. The following configuration/SQL observations were read from Monster on 2026-12-20 at 08:58Z; the live-image pin was subsequently verified as described below:
 
 | Observation | Result |
 | --- | --- |
@@ -19,6 +21,8 @@ Monster was inspected read-only against core `57cb2dc51d0b7575d939ad42a243983871
 These are observed configuration-file values and SQL aggregates, not a runtime configuration reload test. Confirm the effective loaded values and any environment overrides before activation. In the inspected core, method 0 means permanent removal; KeepDays alone does not retain those characters. Consequently there is currently no recoverable live row to test, and enabling only the portal view would not make old hard deletions recoverable.
 
 No CharDelete environment override was present on the inspected running container. The nine native containers, network addresses, native/private configuration files and thirteen portal migrations were rechecked unchanged after the read-only planning probes.
+
+During implementation, a fresh OCI/source-lock check established the running world as `2026.12.20-Mortoize-RC1`, core `e1796dbe3d5f96352bd148c326772e1d3d6ebfd4`, started at07:52:09Z on2026-12-20. The [current cs_character.cpp](https://github.com/mortoize/azerothcore-wotlk/blob/e1796dbe3d5f96352bd148c326772e1d3d6ebfd4/src/server/scripts/Commands/cs_character.cpp) is byte-identical to the inspected snapshot (SHA256 `ba08c20bad8fcd122f5d3f325c4bbc3b4ffab8078a3efda85d54517bb273b1d5`). Thus the handler findings and completion gates below still apply. The deployed [mod-character-services](https://github.com/mortoize/mod-character-services/tree/f97f660f979c661cc505b068696a655356eeb2a7) provides NPC name/appearance/race/faction purchase flows, not a documented migration/restore receipt API. No native image or source was changed by this recheck. The live pin supersedes the earlier unverified association of the local17December snapshot with the running image.
 
 For future retention, the proposed operator configuration is **Method1, MinLevel0, KeepDays30**. The admin may choose a different retention period. KeepDays 0 disables automatic purge of retained characters; it does not mean immediate deletion. Low-level characters below a nonzero MinLevel are permanently removed. Retention and its rollout belong to a separately authorized server/configuration task; the portal can show readiness and instructions but must not silently edit worldserver.conf. Existing backups remain necessary.
 

@@ -1,0 +1,13 @@
+<form class="lifecycle-form" @onsubmit="Submit" @onsubmit:preventDefault>
+ <label>@L["Forrásrealm"]<select @bind="realm" disabled="@Busy">@foreach(var r in Realms){<option value="@r">@r</option>}</select></label>
+ <label>@L["Forráskarakter neve"]<input maxlength="12" autocomplete="off" required @bind="name" @bind:event="oninput" disabled="@Busy"/></label>
+ <button class="primary" disabled="@(Busy||string.IsNullOrWhiteSpace(name)||Realms.Length==0)" type="submit">@L["Forrásadatok lekérése"]</button>
+</form>
+@code {
+ [Parameter] public string[] Realms {get;set;}=[];
+ [Parameter] public bool Busy {get;set;}
+ [Parameter] public EventCallback<(string Realm,string Name)> OnSubmit {get;set;}
+ private string realm="",name="";
+ protected override void OnParametersSet(){if(!Realms.Contains(realm))realm=Realms.FirstOrDefault()??"";}
+ private Task Submit()=>OnSubmit.InvokeAsync((realm,name.Trim()));
+}

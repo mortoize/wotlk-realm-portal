@@ -1,0 +1,42 @@
+@page "/admin/migrations"
+@attribute [Authorize(Policy="PortalAdmin")]
+@layout AdminLayout
+@inherits PortalPage
+@inject IPortalCharacterLifecycle Backend
+<PageTitle>@L["Karakter áthozása"] · RealmPortal Admin</PageTitle>
+<section class="lifecycle-page" data-ready="@(!busy?"true":"false")" aria-busy="@(busy?"true":"false")">
+ <PageHeading Title="@L["Warmane-migrálás"]" Description="@L["Realmhez tartozó szabályok és ellenőrzésre váró kérelmek."]"/>
+ <label>@L["Célrealm"]<select value="@realm" disabled="@Locked" @onchange="RealmChanged">@foreach(var r in Session.Data?.Realms??[]){<option value="@r.Id">@r.Name</option>}</select></label>
+ @if(message.Length>0){<p class="@(error?"notice":"notification")" role="@(error?"alert":"status")">@L.Text(message)</p>}
+ @if(pending is not null){<button disabled="@busy" @onclick="Retry">@L["Előző kérés ellenőrzése"]</button>}
+ @if(policy is {} p){
+  <div class="actions"><button class="primary" form="migration-policy" disabled="@(Locked||Allowed.Length==0)" type="submit">@L["Mentés"]</button></div>
+  <details class="notice"><summary>@L["Az előnézet használható; az áthozás végrehajtása még nincs engedélyezve."]</summary><ul>@foreach(var blocker in options!.Readiness.Blockers.Take(2)){<li>@L.Text(blocker)</li>}</ul></details>
+  <form id="migration-policy" class="lifecycle-policy" @onsubmit="Save" @onsubmit:preventDefault>
+   <label class="check"><input type="checkbox" checked="@p.MigrationEnabled" disabled="@Locked" @onchange="e=>policy=p with{MigrationEnabled=e.Value is true}"/>@L["Warmane-előnézet engedélyezése"]</label>
+   <fieldset disabled="@Locked"><legend>@L["Engedélyezett forrásrealmek"]</legend><div class="actions">@foreach(var source in options.SourceRealms){<label class="check"><input type="checkbox" checked="@Allowed.Contains(source)" @onchange="e=>ToggleSource(source,e.Value is true)"/>@source</label>}</div></fieldset>
+   <div class="lifecycle-form"><label>@L["Kérelmek korlátja accountonként"]<input type="number" min="1" max="10" value="@p.AccountLimit" disabled="@Locked" @onchange="SetLimit" required/></label><label>@L["Legmagasabb szint"]<input type="number" min="1" max="80" value="@p.MaximumLevel" disabled="@Locked" @onchange="SetLevel" required/></label></div>
+  </form>
+  <h2>@L["Migrálási kérelmek"]</h2>
+  <form class="lifecycle-form" @onsubmit="Search" @onsubmit:preventDefault><label>@L["Karakter vagy account ID"]<input type="search" maxlength="80" @bind="search" disabled="@busy"/></label><label>@L["Állapot"]<select @bind="status" disabled="@busy"><option value="all">@L["Összes"]</option><option value="verification-pending">@L["Ellenőrzésre vár"]</option><option value="cancelled">@L["Visszavonva"]</option></select></label><button disabled="@busy" type="submit">@L["Keresés"]</button></form>
+  @if(data is not null){<MigrationRequestsGrid Page="data" Admin="true" Busy="busy" OnSelect="Select" OnPage="ChangePage"/>}
+  @if(selected is not null){<MigrationRequestDetails Request="selected"/>}
+ }else if(busy){<p role="status">@L["Betöltés…"]</p>}else{<button @onclick="Load">@L["Újrapróbálás"]</button>}
+</section>
+@code{
+ private LifecycleOptions? options;private LifecyclePolicy? policy;private LifecyclePolicyUpdate? pending;private MigrationRequestPage? data;private MigrationRequestInfo? selected;private string realm="",message="",search="",status="all";private bool busy=true,error;private int page=1,generation;private readonly CancellationTokenSource lifetime=new();
+ private bool Locked=>busy||pending is not null;private string[] Allowed=>policy?.SourceRealms??options?.SourceRealms??[];
+ protected override async Task OnAfterRenderAsync(bool first){if(Session.Actor is not null&&(first||realm!=Session.RealmId)){realm=Session.RealmId;selected=null;pending=null;page=1;await Load();if(!lifetime.IsCancellationRequested)StateHasChanged();}}
+ private async Task RealmChanged(ChangeEventArgs e){realm=e.Value?.ToString()??"";Session.SelectRealm(realm);pending=null;selected=null;page=1;await Load();}
+ private async Task Load(){if(Session.Actor is not {} actor)return;var turn=++generation;var target=realm;var query=new MigrationQuery(target,search,page,status);busy=true;policy=null;data=null;error=false;message="";try{var o=await Backend.GetLifecycleOptionsAsync(actor,target,lifetime.Token);var rows=await Backend.GetMigrationRequestsAsync(actor,query,true,lifetime.Token);if(turn!=generation)return;options=o;policy=o.Policy;data=rows;}catch(Exception e)when(Handled(e)){if(turn==generation){error=true;message="A migrálási beállítások nem tölthetők be. Próbáld újra.";}}finally{if(turn==generation)busy=false;}}
+ private void ToggleSource(string source,bool enabled){if(policy is not null)policy=policy with{SourceRealms=enabled?Allowed.Append(source).Distinct().ToArray():Allowed.Where(x=>x!=source).ToArray()};}
+ private void SetLimit(ChangeEventArgs e){if(policy is not null&&int.TryParse(e.Value?.ToString(),out var n))policy=policy with{AccountLimit=n};}
+ private void SetLevel(ChangeEventArgs e){if(policy is not null&&int.TryParse(e.Value?.ToString(),out var n))policy=policy with{MaximumLevel=n};}
+ private Task Save(){if(policy is null||Locked)return Task.CompletedTask;pending=new(Guid.NewGuid().ToString("N"),policy);return Retry();}
+ private async Task Retry(){if(Session.Actor is not {} actor||pending is not {} request||busy)return;var turn=generation;busy=true;error=false;message="";try{var result=await Backend.SaveLifecyclePolicyAsync(actor,request,lifetime.Token);if(turn!=generation)return;policy=result;pending=null;message="A migrálási szabályok elmentve.";}catch(DemoException e){if(turn==generation){pending=null;error=true;message=e.Message;}}catch(Exception e)when(Handled(e)){if(turn==generation){error=true;message="A válasz nem érkezett meg. Ellenőrizd az előző kérés eredményét.";}}finally{if(turn==generation)busy=false;}}
+ private async Task Search(){page=1;selected=null;await Load();}
+ private async Task ChangePage(int value){page=value;await Load();}
+ private void Select(MigrationRequestInfo value)=>selected=value;
+ private bool Handled(Exception e)=>e is HttpRequestException or TaskCanceledException or DemoException||e is OperationCanceledException&&lifetime.IsCancellationRequested;
+ public override async ValueTask DisposeAsync(){lifetime.Cancel();lifetime.Dispose();await base.DisposeAsync();}
+}

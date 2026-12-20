@@ -37,6 +37,7 @@ var backendUrl = new Uri((builder.Configuration["Backend:BaseUrl"] ?? "http://lo
 if (backendUrl.Scheme is not ("http" or "https")) throw new InvalidOperationException("Backend:BaseUrl must be HTTP(S).");
 builder.Services.AddHttpClient<IPortalBackend, HttpPortalBackend>(client => { client.BaseAddress = backendUrl; client.Timeout = TimeSpan.FromSeconds(60); }).RedactLoggedHeaders(_=>true);
 builder.Services.AddScoped<IPortalAddons>(sp=>(IPortalAddons)sp.GetRequiredService<IPortalBackend>());
+builder.Services.AddScoped<IPortalCharacterLifecycle>(sp=>(IPortalCharacterLifecycle)sp.GetRequiredService<IPortalBackend>());
 builder.Services.AddScoped<IPortalTrade>(sp=>(IPortalTrade)sp.GetRequiredService<IPortalBackend>());
 builder.Services.AddScoped<IPortalStoreEditor>(sp=>(IPortalStoreEditor)sp.GetRequiredService<IPortalBackend>());
 builder.Services.AddScoped<IPortalStore>(sp=>(IPortalStore)sp.GetRequiredService<IPortalBackend>());

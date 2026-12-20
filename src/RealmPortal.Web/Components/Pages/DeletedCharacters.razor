@@ -1,0 +1,38 @@
+@page "/admin/characters/deleted"
+@attribute [Authorize(Policy="PortalAdmin")]
+@layout AdminLayout
+@inherits PortalPage
+@inject IPortalCharacterLifecycle Backend
+<PageTitle>@L["Törölt karakterek"] · RealmPortal Admin</PageTitle>
+<section class="lifecycle-page" data-ready="@(!busy?"true":"false")" aria-busy="@(busy?"true":"false")">
+ <PageHeading Title="@L["Törölt karakterek"]" Description="@L["A szerver által még megőrzött karakterek. A végleges törlés csak mentésből kezelhető."]"/>
+ @if(message.Length>0){<p class="notice" role="alert">@L.Text(message)</p>}
+ <form @onsubmit="Search" @onsubmit:preventDefault>
+  <div class="actions lifecycle-grid-actions"><button class="primary" disabled="@busy" type="submit">@L["Keresés"]</button></div>
+  <div class="table-scroll"><table class="lifecycle-grid"><thead><tr>
+   <th><label>@L["Realm"]<select value="@realm" disabled="@busy" @onchange="RealmChanged">@foreach(var r in Session.Data?.Realms??[]){<option value="@r.Id">@r.Name</option>}</select></label></th>
+   <th><label>@L["Karakter vagy GUID"]<input type="search" maxlength="80" @bind="search" disabled="@busy"/></label></th>
+   <th><label>@L["Eredeti account"]<input type="search" maxlength="80" @bind="account" disabled="@busy"/></label></th>
+   <th><label>@L["Rendezés"]<select @bind="sort" disabled="@busy"><option value="deleted">@L["Törlés ideje"]</option><option value="name">@L["Név"]</option><option value="level">@L["Szint"]</option><option value="account">Account</option></select></label></th>
+   <th>@L["Művelet"]</th>
+  </tr></thead><tbody>
+  @if(data is not null){@foreach(var row in data.Rows){<tr @key="row.Guid"><td>@Session.Data?.Realms.FirstOrDefault(r=>r.Id==row.Realm)?.Name</td><td><strong>@row.Name</strong><span class="small">GUID @row.Guid · @row.Class · @row.Level</span></td><td>@(row.OriginalAccountName??"—")<span class="small">Account @row.OriginalAccountId</span></td><td><time datetime="@row.DeletedAt.ToString("O")">@row.DeletedAt.ToString("u")</time></td><td><button disabled="@busy" type="button" @onclick="()=>Preview(row)">@L["Előnézet"]</button></td></tr>}
+   @if(data.Rows.Length==0){<tr><td colspan="5">@L["Nincs megőrzött törölt karakter a szűrésben."]</td></tr>}
+  }else if(busy){<tr><td colspan="5" role="status">@L["Betöltés…"]</td></tr>}
+  </tbody></table></div>
+ </form>
+ @if(data is not null){<div class="pagination"><button disabled="@(busy||data.Page<=1)" @onclick="()=>ChangePage(data.Page-1)">@L["Előző oldal"]</button><span>@data.Page / @data.Pages</span><button disabled="@(busy||data.Page>=data.Pages)" @onclick="()=>ChangePage(data.Page+1)">@L["Következő oldal"]</button></div>}
+ @if(!busy&&data is null){<button @onclick="Load">@L["Újrapróbálás"]</button>}
+ @if(preview is {} p){<section class="lifecycle-details"><h2>@p.Character.Name · GUID @p.Character.Guid</h2><dl><dt>@L["Eredeti account"]</dt><dd>@p.Character.OriginalAccountName · @p.Character.OriginalAccountId</dd><dt>@L["Visszaállítás utáni név"]</dt><dd>@p.Name</dd><dt>@L["Előnézet érvényessége"]</dt><dd>@p.ExpiresAt.ToString("u")</dd></dl><p>@L["Guild és Arena team tagság nem állítható vissza automatikusan."]</p><div class="notice" id="restore-blocker"><ul>@foreach(var blocker in p.Blockers){<li>@L.Text(blocker)</li>}</ul></div><button class="primary" disabled aria-describedby="restore-blocker">@L["Karakter visszaállítása"]</button></section>}
+</section>
+@code{
+ private string realm="",search="",account="",sort="deleted",message="";private int page=1,generation;private bool busy=true;private DeletedCharacterPage? data;private RestorePreview? preview;private readonly CancellationTokenSource lifetime=new();
+ protected override async Task OnAfterRenderAsync(bool first){if(Session.Actor is not null&&(first||realm!=Session.RealmId)){realm=Session.RealmId;page=1;preview=null;await Load();if(!lifetime.IsCancellationRequested)StateHasChanged();}}
+ private async Task RealmChanged(ChangeEventArgs e){realm=e.Value?.ToString()??"";Session.SelectRealm(realm);page=1;preview=null;await Load();}
+ private async Task Search(){page=1;preview=null;await Load();}
+ private async Task ChangePage(int value){page=value;preview=null;await Load();}
+ private async Task Load(){if(Session.Actor is not {} actor)return;var turn=++generation;var query=new DeletedCharacterQuery(realm,search,account,page,sort);busy=true;message="";data=null;try{var result=await Backend.GetDeletedCharactersAsync(actor,query,lifetime.Token);if(turn==generation)data=result;}catch(Exception e)when(Handled(e)){if(turn==generation)message="A törölt karakterek nem tölthetők be. Próbáld újra.";}finally{if(turn==generation)busy=false;}}
+ private async Task Preview(DeletedCharacter row){if(Session.Actor is not {} actor||busy)return;var turn=generation;busy=true;message="";preview=null;try{var result=await Backend.PreviewCharacterRestoreAsync(actor,new(row.Realm,row.Guid),lifetime.Token);if(turn==generation)preview=result;}catch(Exception e)when(Handled(e)){if(turn==generation)message="A karakter előnézete nem tölthető be. Frissítsd az adatokat.";}finally{if(turn==generation)busy=false;}}
+ private bool Handled(Exception e)=>e is HttpRequestException or TaskCanceledException or DemoException||e is OperationCanceledException&&lifetime.IsCancellationRequested;
+ public override async ValueTask DisposeAsync(){lifetime.Cancel();lifetime.Dispose();await base.DisposeAsync();}
+}

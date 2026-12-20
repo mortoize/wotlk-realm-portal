@@ -42,7 +42,7 @@ Use the existing host's authenticated MySQL backup procedure; do not put SQL pas
 
 5. Check health/readiness, welcome, public Armory, signed-in layout and admin authorization. Confirm the native container IDs/start times, config hashes, keys, mail/profiles, audit and data remain as expected. Test actual game/service/provider behavior only with an explicitly chosen test account/action.
 
-The nine current EF migrations are `InitialPortalData`, `CharacterPoliciesPayments`, `AccountSecurityAndMail`, `ConfigurableDailyReward`, `AccountProfiles`, `PlayerServiceOrders`, `WelcomePage`, `NativeStoreCatalog` and `ConfigurableStoreRulesAndSets`. Their identifiers and code are in `src/RealmPortal.Native/Persistence/Migrations`. The initial schema and later add-only columns/tables must not be confused with native importer migrations.
+The current candidate has fourteen EF migrations through `20261220103030_CharacterLifecycle`; see the complete [portal migration inventory](PORTAL-DATA.md#aktuális-migrációk). Their identifiers and code are in `src/RealmPortal.Native/Persistence/Migrations`. The lifecycle delta adds only three portal tables and indexes. Keep native execution disabled until the separate verification/completion gates pass; see [character lifecycle operations](CHARACTER-LIFECYCLE.md). Portal migrations must not be confused with native importer migrations.
 
 Functions restart ends its in-memory authentication sessions. Users sign in again; their accounts, factors, profiles, mail and business data remain persisted. Keep the restart's scope limited to these two portal services.
 

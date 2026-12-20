@@ -32,6 +32,7 @@
 | [Operation log](OPERATION-LOG.md) | Persistent events, filters, pagination and GM visibility |
 | [Welcome](WELCOME.md) | Editable localized greetings and connection instructions |
 | [Recommended addons](ADDONS.md) | Public own/fork Stable/RC ZIP downloads, GM catalog and persistent refresh |
+| [Character lifecycle preparation](CHARACTER-LIFECYCLE.md) | Implemented Warmane discovery, durable requests/policies and retained-deletion previews; native execution remains gated |
 | [Profession API1 contract](PROFESSION-EXECUTOR-CONTRACT.md) | Implemented portal adapter for the existing native profession/recipe module; explicit activation and native constraints |
 
 ## Planned modules

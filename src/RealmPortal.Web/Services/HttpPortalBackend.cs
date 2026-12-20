@@ -3,7 +3,7 @@ using System.Text.Json;
 using RealmPortal.Contracts;
 namespace RealmPortal.Web.Services;
 
-public sealed partial class HttpPortalBackend(HttpClient http, IConfiguration config) : IPortalBackend, IPortalPayments, IPortalOperations, IPortalSecurity, IPortalPlayerServices, IPortalStore, IPortalStoreEditor,IPortalProfessions, IPortalTrade, IPortalAddons
+public sealed partial class HttpPortalBackend(HttpClient http, IConfiguration config) : IPortalBackend, IPortalPayments, IPortalOperations, IPortalSecurity, IPortalPlayerServices, IPortalStore, IPortalStoreEditor,IPortalProfessions, IPortalTrade, IPortalAddons, IPortalCharacterLifecycle
 {
     public Task<AdminProfessionStatus> GetAdminProfessionStatusAsync(PortalActor actor,string realm,CancellationToken token=default)=>Send<AdminProfessionStatus>("v1/services/professions/admin?realm="+Uri.EscapeDataString(realm),actor,token:token);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

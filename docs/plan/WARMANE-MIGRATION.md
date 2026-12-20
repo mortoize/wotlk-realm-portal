@@ -4,6 +4,8 @@ Status: analysis and proposed design, 2026-12-20. No migration feature, verifier
 
 ## Accepted product decisions
 
+The first implemented portal preparation phase is documented in [Character lifecycle](../CHARACTER-LIFECYCLE.md). It does not satisfy the source-verifier or native-creation gates below.
+
 - An admin can enable/disable the feature and configure source/target realms and migration rules. Default: disabled; missing prerequisites guide the admin through setup.
 - Successful source-character verification leads to automatic processing under the configured policy. An admin does not approve every ordinary request. Unverified requests never become automatically eligible.
 - Only a newly created target character is permitted. Existing characters are never selected, overwritten or merged, including an apparently unused level 1 character.

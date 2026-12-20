@@ -20,7 +20,11 @@ A normál `compose.yaml` ugyanezt a `.env.example` `PORTAL_DATA_*` változóin k
 
 ## Séma és migráció
 
-Táblák: `portal_configuration`, `portal_realms`, `portal_prices`, `portal_services`, `portal_providers`, `portal_secrets`, `portal_receipts`, `portal_audit`, `portal_packages`, `portal_payments`, `portal_wallets`, `portal_ledger`, `portal_payment_events`, `portal_security`, `portal_profiles`, `portal_service_quotes`, `portal_service_orders`, `portal_store_policies`, `portal_store_items`, `portal_store_sets`, valamint az EF migrációtörténete (összesen 21 tábla). A beállítások és nyugták külön EF entitások. A security aggregate titkosított dokumentum a saját táblájában; a lokalizált welcome értékobjektum külön nullable `WelcomeJson` oszlop. Nem egyetlen teljes portálállapot-blob kerül SQL-be. A `PortalPolicies` értékobjektum típusos oszlopokra képeződik.
+Az aktuális EF-modell 28 portáltáblát használ, az `__EFMigrationsHistory` mellett. Alaptáblák: `portal_configuration`, `portal_realms`, `portal_prices`, `portal_services`, `portal_providers`, `portal_secrets`, `portal_receipts`, `portal_audit`, `portal_packages`, `portal_payments`, `portal_wallets`, `portal_ledger`, `portal_payment_events`, `portal_security`, `portal_profiles`, `portal_service_quotes`, `portal_service_orders`, `portal_store_policies`, `portal_store_items`, `portal_store_sets`.
+
+A [Trade](TRADE.md) külön `portal_trade_listings`, `portal_trade_escrows`, `portal_trade_operations` és `portal_trade_policies` táblát kapott; az [addonkatalógus](ADDONS.md) a `portal_addon_catalog` táblában él. A [karaktermigrálás és visszaállítás előkészítése](CHARACTER-LIFECYCLE.md) a `portal_lifecycle_policies`, `portal_migration_requests` és `portal_restore_previews` táblákat használja. Ezek a portál saját adatai; a táblák jelenléte nem engedélyez natív karakter- vagy Trade-műveletet.
+
+A beállítások és nyugták külön EF entitások. A security aggregate titkosított dokumentum a saját táblájában; a lokalizált welcome értékobjektum külön nullable `WelcomeJson` oszlop. Nem egyetlen teljes portálállapot-blob kerül SQL-be. A `PortalPolicies` értékobjektum típusos oszlopokra képeződik.
 
 ```sh
 dotnet tool restore
@@ -63,7 +67,9 @@ A második migráció (`20261215063031_CharacterPoliciesPayments`) botláthatós
 
 ## Aktuális migrációk
 
-Kilenc migráció: InitialPortalData; CharacterPoliciesPayments; AccountSecurityAndMail; ConfigurableDailyReward; AccountProfiles; PlayerServiceOrders; WelcomePage; NativeStoreCatalog; ConfigurableStoreRulesAndSets. Az utolsó (`20261216044134_ConfigurableStoreRulesAndSets`) a Store vetület szabály-/altípus-/forrásmezőit és a realm szerinti itemszetteket adja hozzá. Az új Included mező alapból false; friss katalógus és a mentett szabályok újraszámolása szükséges. Egyik migráció sem módosít natív sémát. Profil, security, service quote/order, welcome, Store-szabályok és itemszettek újranyitását izolált valódi MySQL-tesztek ellenőrzik.
+Tizennégy migráció: InitialPortalData; CharacterPoliciesPayments; AccountSecurityAndMail; ConfigurableDailyReward; AccountProfiles; PlayerServiceOrders; WelcomePage; NativeStoreCatalog; ConfigurableStoreRulesAndSets; NativeProfessionServices; StoreSourceFreshness; TradeEscrow; RecommendedAddons; CharacterLifecycle. A pontos azonosítók és az EF-modell a `src/RealmPortal.Native/Persistence/Migrations` könyvtárban találhatók.
+
+Az utolsó (`20261220103030_CharacterLifecycle`) kizárólag a fenti három lifecycle táblát és indexeiket adja hozzá. Egyik migráció sem módosít natív sémát. A portáladatok újranyitását és párhuzamos írásait elkülönített, valódi MySQL-tesztek ellenőrzik. Visszaállításkor a megfelelő image-párt és adatbázisverziót együtt kell értékelni; egy korábbi image kedvéért nem töröljük az új táblákat.
 
 
 ## Profession API1 and source freshness (0.4.0-RC1 candidate)

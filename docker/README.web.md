@@ -1,5 +1,7 @@
 # RealmPortal Web image
 
+Character lifecycle screens are `/account/migration`, `/admin/migrations` and `/admin/characters/deleted`. They use typed Functions HTTP calls and retain the authenticated shell in all templates/locales. Source discovery and saved previews do not authorize a native grant. See the included `docs/CHARACTER-LIFECYCLE.md`.
+
 The public Blazor UI. The portal account is the WotLK account; this image never connects directly to SQL or SOAP. It calls the private Functions API over HTTP.
 
 - Entry: dotnet /app/RealmPortal.Web.dll; internal HTTP port 8080; UID/GID 1654.
