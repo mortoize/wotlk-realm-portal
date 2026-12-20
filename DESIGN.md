@@ -1,6 +1,6 @@
 ---
-name: RealmPortal — Dalaran tervjavaslat
-description: A megvalósított helyi HTML-demó vizuális rendszere; nem elfogadott termékdesign.
+name: "RealmPortal — Dalaran szolgáltatási központ"
+description: "A megvalósított Blazor portál háromsablonos, lapos felületi rendszere."
 colors:
   plum-action: "#654586"
   paper-bg: "#f5f2f8"
@@ -14,6 +14,15 @@ colors:
   lilac-soft: "#ece5f3"
   shard-gold: "#86621e"
   shard-tint: "#faf0d7"
+  success-ink: "#27634c"
+  success-tint: "#edf5f0"
+  error-ink: "#9a343f"
+  error-tint: "#fff0f1"
+  info-ink: "#325772"
+  epic-ink: "#752a9e"
+  rare-ink: "#255a9c"
+  uncommon-ink: "#26623c"
+  legendary-ink: "#8b4b12"
 typography:
   headline:
     fontFamily: "'Segoe UI', system-ui, sans-serif"
@@ -25,7 +34,7 @@ typography:
     fontFamily: "'Segoe UI', system-ui, sans-serif"
     fontSize: "17px"
     fontWeight: 600
-    lineHeight: 1.5
+    lineHeight: 1.4
   body:
     fontFamily: "'Segoe UI', system-ui, sans-serif"
     fontSize: "14px"
@@ -33,30 +42,22 @@ typography:
     lineHeight: 1.5
   label:
     fontFamily: "'Segoe UI', system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.5
+  caption:
+    fontFamily: "'Segoe UI', system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.5
-  control:
-    fontFamily: "'Segoe UI', system-ui, sans-serif"
-    fontSize: "14px"
-    fontWeight: 400
-    lineHeight: 1.4
-  balance:
-    fontFamily: "'Segoe UI', system-ui, sans-serif"
-    fontSize: "38px"
-    fontWeight: 400
-    lineHeight: 1.2
-    letterSpacing: "-.025em"
   brand:
     fontFamily: "Georgia, serif"
-    fontSize: "23px"
+    fontSize: "22px"
     fontWeight: 400
     lineHeight: 1.3
 rounded:
-  shell: "14px"
   panel: "12px"
   character-level: "10px"
-  fieldset: "8px"
   control: "7px"
   chip: "6px"
   tag: "5px"
@@ -64,144 +65,120 @@ spacing:
   small: "8px"
   field: "12px"
   form: "16px"
-  panel-gap: "20px"
+  panel-gap: "24px"
   panel-inset: "22px"
-  page-inset: "26px"
+  page-inset: "24px"
+  mobile-inset: "16px"
 components:
   button-primary:
     backgroundColor: "{colors.plum-action}"
     textColor: "{colors.white-surface}"
-    typography: "{typography.control}"
     rounded: "{rounded.control}"
-    padding: "9px 12px"
+    padding: "10px 12px"
   button-secondary:
     backgroundColor: "{colors.white-surface}"
     textColor: "{colors.plum-ink}"
-    typography: "{typography.control}"
     rounded: "{rounded.control}"
-    padding: "9px 12px"
+    padding: "10px 12px"
   input:
     backgroundColor: "{colors.white-surface}"
     textColor: "{colors.plum-ink}"
-    typography: "{typography.control}"
     rounded: "{rounded.control}"
-    padding: "9px 12px"
+    padding: "10px 12px"
   select:
     backgroundColor: "{colors.white-surface}"
     textColor: "{colors.plum-ink}"
-    typography: "{typography.control}"
     rounded: "{rounded.control}"
-    padding: "9px 12px"
-  nav-button:
-    backgroundColor: "transparent"
+    padding: "10px 12px"
+  nav-link:
     textColor: "{colors.nav-lilac}"
-    typography: "{typography.control}"
-    rounded: "{rounded.control}"
-    padding: "11px 12px"
-  shard-tag:
+    rounded: "{rounded.chip}"
+    padding: "10px 12px"
+  shard-chip:
     backgroundColor: "{colors.shard-tint}"
     textColor: "{colors.shard-gold}"
-    typography: "{typography.label}"
+    rounded: "{rounded.chip}"
+    padding: "8px 11px"
+  status-tag:
+    backgroundColor: "{colors.lilac-soft}"
+    textColor: "{colors.plum-ink}"
     rounded: "{rounded.tag}"
     padding: "4px 8px"
-  reward-card:
+  panel:
     backgroundColor: "{colors.white-surface}"
     textColor: "{colors.plum-ink}"
     rounded: "{rounded.panel}"
     padding: "22px"
-  character-row:
-    textColor: "{colors.plum-ink}"
-    typography: "{typography.body}"
-    padding: "16px 0"
 ---
 
-# Design System: RealmPortal tervjavaslat
+# Design System: RealmPortal
 
 ## Overview
 
 **Creative North Star: "Dalaran szolgáltatási központ"**
 
-Tervjavaslat és a helyi, kattintható HTML-demó megfigyelt megjelenésének leírása. Nem elfogadott végleges termékarculat és nem megvalósított Blazor alkalmazás. A leírt tokenek ezen a prototípuson belül irányadók.
-
-A briefből átvett vezérkép a Dalaran szolgáltatási központ: világos munkafelület, szilvalila navigáció és műveletek, arany SHARD-jelölés. A felület feladatvégzésre készült (Operate); a jutalomállapot és a következő művelet a fő tájékozódási pont. A két alternatíva a szerkezetet is módosítja.
+A megvalósított Blazor felület feladatvégzésre készül (Operate): olvasható adatok, egyértelmű árak és állapotok, közvetlen műveletek. Dalaran a lila-arany alapnézet; Icecrown és Chronicle önálló elrendezési változat.
 
 **Key Characteristics:**
 
-- Dalaran az alapértelmezett; Icecrown és Chronicle választható.
-- Rendszerbetűs, magyar kezelőfelület; visszafogott Georgia szójel a Dalaran/Icecrown márkanévnél.
-- Lapos, körvonalakkal és tónusokkal elválasztott felületek.
-- Kódalapú vázlat; generált kép és raszteres illusztráció nélkül.
+- Rendszerbetű, szöveges navigáció, lapos felületek.
+- SHARD-összegek és műveleti állapotok külön színjelöléssel.
+- Magyar alapnyelv és négy további nyelv; a WoW-kifejezések angolok maradnak.
+- Közös shell és lábléc, külön admin URL és elrendezés.
 
-Forrás: a `realmportal-dalaran.html` scoped `#realmportal-plan` felülete, a `surface-brief.md`, valamint a `.impeccable/review/desktop.png`, `mobile.png` és `admin-mobile.png` ellenőrző képek. A képek a Dalaran játékosnézetet és mobiladmin felületet mutatják; a többi nézet és sablon itt kódból dokumentált. A kreatív elnevezés a rögzített briefet követi, új arculati elfogadást nem jelent.
+Forrás: [közös CSS](src/RealmPortal.Web/wwwroot/app.css), [shell](src/RealmPortal.Web/Components/Layout/AppFrame.razor). A tokeneket a helyben futó felület 1440/390 px-es computed stílusai ellenőrzik.
 
 ## Colors
 
-A Dalaran palettája törtfehér munkafelületre és sötétlila navigációra épül.
+A Dalaran frontmatter normatív palettája törtfehér munkafelületet, szilvalila műveletet és arany SHARD-jelölést használ. A siker, hiba és információ külön szöveg/háttér szerepet kap; állapotot szöveg is közöl.
 
-- **Primary:** `plum-action` az elsődleges művelet; `shard-gold` és `shard-tint` az egyenleg és a napi SHARD címkéje.
-- **Neutral:** `paper-bg` a munkaterület; `white-surface` a kártya és az űrlap; `plum-ink` a fő szöveg; `muted-plum` a kiegészítő szöveg.
-- **Navigation:** `plum-nav`, `nav-white`, `nav-lilac`; az aktív/hover navigációs tónus `#ffffff18`.
-- **Structure:** `lilac-line` a körvonal, `lilac-soft` a másodlagos hover és a karakterszint háttere.
-
-| Sablon | Munkafelület / navigáció | Művelet / szöveg | SHARD |
+| Sablon | Munkafelület / navigáció | Művelet / fő szöveg | SHARD |
 |---|---|---|---|
-| Dalaran | a frontmatter alapértékei | a frontmatter alapértékei | a frontmatter alapértékei |
-| Icecrown | `#152335` / `#101b2a` | `#b9daf7` / `#f0f5fb` | `#d9c18c` |
-| Chronicle | `#fff` / `#f0f1f3` | `#305b75` / `#202d39` | `#725817` |
+| Dalaran | #f5f2f8 / #2b203e | #654586 / #2c2238 | #86621e |
+| Icecrown | #152335 / #101b2a | #b9daf7 / #f0f5fb | #d9c18c |
+| Chronicle | #fff / #f0f1f3 | #305b75 / #202d39 | #725817 |
 
-Az alternatívák teljes CSS-változó felülírása a sidecar `extensions.themes` mezőjében található. A demó felső jelzése és külső előnézeti vezérlői a befogadó `--muted-foreground` színét öröklik, `#8f8799` tartalékkal; ez nem a belső olvasható törzsszöveg tokenje.
+A teljes `--rp-*` felülírás a sidecar `extensions.themes` mezőjében szerepel. Az item rarity színe tartalomjelzés; a közös item-tooltip minden sablonban saját sötét, olvasható palettát tart.
 
 ## Typography
 
-**Body / Control:** Segoe UI, system-ui, sans-serif. A navigáció és az űrlapok ugyanazt a rendszerbetűt használják. A Dalaran és Icecrown realm-szójel Georgia; Chronicle ezt rendszerbetűre cseréli (19 px, 500, 1.3).
-
-- **Headline:** a főcím a frontmatter `headline` szerepe; mobilon 24 px.
-- **Title / Subheading:** szakaszcím 17 px/600; belső állapotcím 16 px/600.
-- **Body / Label:** 14 px törzsszöveg; 12 px címke és kiegészítő sor; a lábléc 11 px.
-- **Balance:** a 38 px-es összeg tabuláris számjegyekkel jelenik meg; a SHARD egység 14 px, .03em betűközzel.
-- **Brand:** mobilon 21 px; a márka alcíme rendszerbetűs, 12 px.
+Segoe UI és rendszerbetűs tartalék a kezelőfelület; Georgia a Dalaran/Icecrown szójel, Chronicle rendszerbetűt használ. A frontmatter szerepei a közös skála tényleges értékei. A főcím mobilon 24 px; a mezők mobilon 16 px-esek. Táblázatok 13 px-esek, kiegészítő sorok 12 px-esek. Pénzügyi értékek tabuláris számjegyet és tördelhető hosszú összegeket kapnak.
 
 ## Layout
 
-- **Dalaran:** 196 px bal oldali navigáció és rugalmas munkaterület. Fehér felső sávban realm- és sablonválasztó; a jutalom/egyenleg két oszlopa 1.35:1 arányú.
-- **Icecrown:** sötét paletta, felső vízszintes navigáció, egyetlen külső oszlop; a jutalom/egyenleg aránya 1.6:1.
-- **Chronicle:** világos, tömör felső navigáció; egymás alatti jutalom és vízszintes egyenlegsor, kártyakeret helyett alsó elválasztóval. A karakterek jegyzéksorokként maradnak olvashatók.
-- **Közös:** a főtartalom felső/belső távolsága 28 px / 26 px; a jutalomkártyák között 20 px; a pénztárca/admin két egyenlő oszlopa között 30 px.
-- **760 px-nél vagy alatta:** egyoszlopos külső szerkezet és tartalom, tördelődő navigáció, 16 px oldalsó főtartalmi távolság. A karakter sor törik, a művelet a név alá kerül; a fiókfelirat és oldalsó mottó eltűnik. Az előnézeti vezérlők teljes szélességűek.
+Dalaran oldalsávja 232 px, 1100 px alatt 210 px; a tartalom rugalmas. Icecrown és Chronicle felső navigációt használ. A shell teljes nézetmagasságú, külső lekerekítés nélkül; a főtartalom oldalsó távolsága 24 px.
+
+760 px-nél és alatta egy oszlop, 16 px oldalsó távolság és kétoszlopos fejlécmezők működnek; a navigáció Menü gombbal nyitható. A lábléc a munkaterülethez igazodik. A lapozott grid szűrői a saját fejléchez tartoznak; a hosszú cella törik, a széles adatrács saját görgetőteret használ. Az egyedi Store/Trade/Armory szabályok komponensszintűek.
 
 ## Elevation & Depth
 
-Nincs `box-shadow`. A mélységet a navigáció sötét tónusa, a felületek és az 1 px-es elválasztóvonalak adják. Nincs raszteres háttér vagy illusztráció; az ikonhelyek dekoratívak.
-
-A gombokon 160 ms `ease` színátmenet van; csökkentett mozgás beállításnál ez kikapcsol. Nincs külön betöltési vagy belépési animáció.
+A közös rendszerben és item-tooltipben `box-shadow: none`; a felületeket tónus és 1 px-es körvonal választja el. A gombok háttér-/szövegszíne 160 ms `ease` átmenettel vált; `prefers-reduced-motion` esetén az átmenet kikapcsol.
 
 ## Shapes
 
-Lágy, de visszafogott sarkok: a külső keret 14 px, a Dalaran/Icecrown kártya 12 px, a vezérlő 7 px. A SHARD-címke 5 px, a szolgáltatási jelölők 6 px, a szintjelző 10 px sugarú. A Chronicle jutalom- és egyenlegsávja 0 px sarkot használ. A külső keret levágja a túlnyúló tartalmat.
+A panel 12 px, vezérlő és tooltip 7 px, chip 6 px, státuszcímke 5 px, karakterszint 10 px sugarú. A Chronicle panel 0 px sugarú, alsó elválasztóval.
 
 ## Components
 
-- **Buttons:** 44 px minimális magasság, 9 × 12 px belső tér. A másodlagos hover lágy tónusú; az elsődleges a saját színét tartja és .92 fényességet kap. Tiltott állapotban .65 átlátszatlanság; külön egyedi pressed állapot nincs.
-- **Inputs / Selects:** natív, címkézett mezők; az olvasási mező háttérszíne a munkafelületé. A rádió 17 × 17 px, de a címkézett sora minimum 44 px. A pénztárca érvénytelen mennyisége szöveges `role="alert"` választ kap.
-- **Navigation:** szöveges gombok, aktuális nézetnél `aria-current="page"`; a váltás a demó nézeteit mutatja/elrejti.
-- **Cards / Ledger rows:** a jutalom szöveges jogosultsági és átvételi állapotot különít el; a karaktersor szintet, nevet, státuszt és szolgáltatási belépőt tartalmaz.
-- **SHARD chip:** tömör, nem interaktív címke. Az egyenleg olvasható száma a fő pénzügyi tájékozódási pont.
-- **Focus / Feedback:** a gombok, mezők és választók 3 px-es arany `focus-visible` körvonalat kapnak, 3 px eltolással. Az eredménymezők `role="status"` régiók; a dekoratív ikonok `aria-hidden="true"` jelölésűek.
-
-A pénztárca, a napi jutalom és a szerkeszthető realm/host/port kizárólag helyi mintaállapotot szemléltetnek. A Dummy helyi egyenleg-előnézet, a PayPal folyamatszöveg; a kapcsolatpróba mintaeredmény. Nincs valódi fizetés, SOAP-hívás, konfigurációmentés vagy játékadat-módosítás. A dokumentum a megfigyelt hozzáférhetőségi megoldásokat rögzíti, nem teljes WCAG- vagy képernyőolvasó-tanúsítás.
+- **Buttons:** legalább 44 px magasak; közös padding 10 × 12 px. Az elsődleges hover fényessége .94, a nyomott gombé .95; disabled opacity .6. A fókusz 3 px arany körvonal, 3 px eltolással.
+- **Inputs / Selects:** natív, címkézett mezők; ugyanaz a 7 px-es forma és fókusz. Az autocomplete billentyűzettel kezelhető.
+- **Navigation:** valódi linkek, aktív útvonaljelölés; a márkanév a főoldalra mutat. A nyelv kiválasztása azonnal alkalmazódik. Adminnavigáció csak az adminterületen jelenik meg.
+- **Chips / Panels:** SHARD-chip arany tónussal; szöveges státuszcímke külön siker/hiba-változattal. A panel a közös belső távolságot használja, a Chronicle változat lapos jegyzéksor.
+- **Grids / Item preview:** szerveroldali lapozás és szűrés; az item előnézete hoverre és billentyűfókuszra nyílik. A részletes megnyitás külön link marad.
+- **Feedback:** betöltéskor a kapcsolódó vezérlők zároltak; hiba, üres találat és bizonytalan művelet külön szöveges állapot. A tiltott művelet mellett a blokkoló ok olvasható. A Dummy állapot mindig láthatóan szintetikus.
 
 ## Do's and Don'ts
 
 ### Do:
 
 - **Do** tartsd meg a Dalaran lila műveletszínét és az arany SHARD-hierarchiát.
-- **Do** válts valódi elrendezést a sablonválasztóval, és 760 px-nél vagy alatta törd egy oszlopba a munkafelületet.
-- **Do** őrizd meg a minimum 44 px-es kezelőfelületet, a 3 px-es látható fókuszt és a szöveges állapotjelzést.
-- **Do** jelöld a helyi demóműveleteket és a mintaadatokat egyértelműen.
+- **Do** őrizd meg a 44 px-es kezelőfelületet, a 3 px-es látható fókuszt és a szöveges állapotokat.
+- **Do** ellenőrizd a hosszú árakat és fordításokat mindhárom sablonban, mobilon is.
+- **Do** tartsd angolul a WoW-neveket, rarity/skill/stat és BoP/BoE kifejezéseket.
 
 ### Don't:
 
-- **Don't** adj árnyékot vagy képi díszletet a megfigyelt lapos rendszerhez.
-- **Don't** használd az aranyat általános elsődleges gombszínként; a gombok a sablon műveletszínét követik.
-- **Don't** kezeld a fizetési, jutalom- vagy SOAP-előnézetet valódi integráció vagy éles jóváírás bizonyítékaként.
-- **Don't** állítsd a javaslatról, hogy elfogadott termékdesign vagy teljesen auditált akadálymentes felület.
+- **Don't** adj dekoratív árnyékot vagy képi díszletet a lapos munkafelülethez.
+- **Don't** használd az aranyat általános elsődleges gombszínként.
+- **Don't** tüntesd fel a Dummy választ vagy a bizonytalan műveletet igazolt éles teljesítésként.
+- **Don't** cseréld a közös shellt vagy az admin/játékos határt oldalspecifikus kerülőútra.

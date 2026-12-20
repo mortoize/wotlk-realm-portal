@@ -63,7 +63,7 @@ The protected `/setup` wizard handles missing configuration and the first human 
 | Payment adapters | Dummy, PayPal and Stripe; credentials, currency, packages and activation configured by admin | Dummy top-up; no payment details |
 | Store | AH categories, configurable source/quality/iLvl rules, reference-iLvl/Heroic pricing, FF/manual item sets, verified native mail purchases; inactive until configured | Synthetic preview |
 | Profession/recipes | Fixed450 boost, trainer/all recipes, specialization, next-human-login receipt proof; explicit admin opt-in | Synthetic catalog and receipt simulation |
-| Trade | **Not connected to native fulfillment** | Clickable synthetic preview |
+| [Trade](docs/TRADE.md) | EF/MySQL escrow and shared SHARD holds implemented; native asset movement remains disabled pending its safety gate | Synthetic listing, exact-instance detail, purchase, return and admin policy flow |
 | Welcome, languages, appearance | Editable per-language message and realmlist guide; hu/en/de/es/ru; Dalaran/Icecrown/Chronicle | Same UI components |
 
 Daily reward amount, timezone and claim policy are configurable; native automatic world-entry reward processing remains separate from the implemented admin settings. Missing native data or capabilities are shown explicitly. A saved stat sheet is not a live game inspect. Payment adapters are not automatically enabled and automated tests do not prove a live purchase.

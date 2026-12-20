@@ -27,9 +27,14 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
     public DbSet<PortalPaymentEventRow> PaymentEvents=>Set<PortalPaymentEventRow>();
 
     public DbSet<PortalStoreSetRow> StoreSets=>Set<PortalStoreSetRow>();
+    public DbSet<PortalTradeListingRow> TradeListings => Set<PortalTradeListingRow>();
+    public DbSet<PortalTradeEscrowRow> TradeEscrows => Set<PortalTradeEscrowRow>();
+    public DbSet<PortalTradeOperationRow> TradeOperations => Set<PortalTradeOperationRow>();
+    public DbSet<PortalTradePolicyRow> TradePolicies => Set<PortalTradePolicyRow>();
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.UseCollation("utf8mb4_bin");
+        TradeModel.Configure(model);
         model.Entity<PortalStorePolicyRow>().Property(x=>x.SourceFingerprint).HasMaxLength(64).HasDefaultValue("");
         model.Entity<PortalStorePolicyRow>().Property(x=>x.RefreshLease).HasMaxLength(32);
         model.Entity<PortalStoreSetRow>(b=>{b.ToTable("portal_store_sets");b.HasKey(x=>new{x.RealmId,x.Id});b.Property(x=>x.RealmId).HasMaxLength(32);b.Property(x=>x.Id).HasMaxLength(32);b.Property(x=>x.Name).HasMaxLength(120);b.Property(x=>x.Revision).IsConcurrencyToken();b.HasIndex(x=>new{x.RealmId,x.Name,x.Id});});

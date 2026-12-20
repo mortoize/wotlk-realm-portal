@@ -26,7 +26,7 @@ if(args.Length==2&&args[0]=="--inspect-store-catalog"||args.Length==3&&args[0]==
 
 if(args.Length==2&&args[0]=="--healthcheck"){using var http=new HttpClient{Timeout=TimeSpan.FromSeconds(4)};try{return(await http.GetAsync(args[1])).IsSuccessStatusCode?0:1;}catch(Exception e)when(e is HttpRequestException or TaskCanceledException){return 1;}}
 var host=new HostBuilder().ConfigureAppConfiguration(config=>{if(Environment.GetEnvironmentVariable("PortalConfigPath") is {} path)config.AddJsonFile(path,optional:false,reloadOnChange:false);config.AddEnvironmentVariables();})
-    .ConfigureFunctionsWorkerDefaults().ConfigureServices(services=>{services.AddSingleton<PortalEngineHost>();services.AddHostedService<PortalMailWorker>();services.AddHostedService<PortalServiceWorker>();services.AddHostedService<PortalStoreSourceWorker>();}).Build();
+    .ConfigureFunctionsWorkerDefaults().ConfigureServices(services=>{services.AddSingleton<PortalEngineHost>();services.AddHostedService<PortalMailWorker>();services.AddHostedService<PortalServiceWorker>();services.AddHostedService<PortalStoreSourceWorker>();services.AddHostedService<PortalTradeWorker>();}).Build();
 var portal=host.Services.GetRequiredService<PortalEngineHost>();
 if(args.Length==1&&args[0]=="--setup-token"){Console.WriteLine(portal.Installation.IssueOwnerToken(DateTimeOffset.UtcNow));return 0;}
 if(args.Length==2&&args[0]=="--recover-admin")

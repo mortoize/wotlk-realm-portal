@@ -1,0 +1,25 @@
+<section class="preview trade-detail" aria-labelledby="trade-detail-title">
+ <div class="row between"><h2 @ref="heading" tabindex="-1" id="trade-detail-title">@Detail.Listing.Name</h2><button @onclick="OnClose" disabled="@Busy">@L["Előnézet bezárása"]</button></div>
+ <p class="tag">@L[TradePresentation.Status(Detail.Listing.Status)]</p>
+ <dl><div><dt>@L["Eladó"]</dt><dd>@Detail.Listing.Seller</dd></div><div><dt>@L["Ár"]</dt><dd>@Detail.Listing.Price SHARD</dd></div><div><dt>@L["Vevői díj"]</dt><dd>@Detail.Listing.Fee SHARD</dd></div><div><dt>@L["Összesen"]</dt><dd class="auction-price">@TradeRules.Sum(Detail.Listing.Price,Detail.Listing.Fee) SHARD</dd></div><div><dt>@L["Lejárat"]</dt><dd>@Detail.Listing.ExpiresAt.ToLocalTime().ToString("g")</dd></div></dl>
+ @if(Detail.Details.Length>0){<ul class="trade-manifest">@foreach(var line in Detail.Details){<li>@L.Text(line)</li>}</ul>}
+ @if(Detail.Listing.Status!="active"){<p role="status">@L.Text(Detail.Message)</p>}
+ @if(Detail.CanBuy){
+  @if(Detail.Listing.Kind!="character"){<CharacterSelector/><p class="note">@L["Az átvételhez a célkarakternek ki kell lépnie a világból."]</p>}
+  <p>@L["Jóváhagyás után a teljes összeg foglalásba kerül az átadás befejezéséig."]</p>
+  @if(DisabledReason.Length>0){<p id="trade-purchase-blocker" role="status">@L.Text(DisabledReason)</p>}
+  <button class="primary" aria-describedby="@(DisabledReason.Length>0?"trade-purchase-blocker":null)" disabled="@(Busy||!ReceiverReady)" @onclick="OnBuy">@L["Vásárlás jóváhagyása"]</button>
+ }
+ @if(Detail.CanReturn){<p>@L["Visszavonáskor a jószág visszakerül az eladóhoz. A lezárt hirdetés az előzményekben megmarad."]</p><button disabled="@Busy" @onclick="OnReturn">@L["Hirdetés visszavonása"]</button>}
+</section>
+@code{
+ [Parameter,EditorRequired] public TradeDetail Detail{get;set;}=null!;
+ [Parameter] public bool Busy{get;set;}
+ [Parameter] public bool ReceiverReady{get;set;}
+ [Parameter] public string DisabledReason{get;set;}="";
+ [Parameter] public EventCallback OnBuy{get;set;}
+ [Parameter] public EventCallback OnReturn{get;set;}
+ [Parameter] public EventCallback OnClose{get;set;}
+ private ElementReference heading;private string focused="";
+ protected override async Task OnAfterRenderAsync(bool first){var key=Detail.Listing.Id+":"+Detail.Listing.Revision;if(key!=focused){focused=key;await heading.FocusAsync();}}
+}

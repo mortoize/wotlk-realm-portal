@@ -43,3 +43,5 @@ Current character spell reads use guid/spell/specMask. The admin journal has bou
 ## Reference pricing candidate0.5.0-RC2
 
 Functions owns exact reference-iLvl/Heroic calculation, read-only bounded before/after preview and revision-checked bulk pricing. Source adapter v2 resolves verified ToC scripts and ICC transport context; table-specific native readers need SELECT on world.instance_template. No native code/schema/data migration or portal EF migration. See docs/STORE.md and docs/STORE-REFERENCE-PRICING-VERIFICATION.md.
+
+Trade adds portal-owned EF escrow/operation/policy tables and an in-host reconciliation worker. Apply the portal migration through the normal migration step. SHARD holds share the existing service-order/wallet tables. Native Trade mutation remains disabled until its session/save/cache and exact-asset adapter is verified; category switches do not bypass that gate. Dummy Trade is explicitly synthetic and process-local. See the included `docs/TRADE.md` and `docs/TRADE-VERIFICATION.md`.

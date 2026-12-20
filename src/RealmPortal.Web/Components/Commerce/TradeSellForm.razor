@@ -1,0 +1,32 @@
+<section class="trade-sell preview" aria-labelledby="trade-sell-title">
+ <div class="row between"><h2 id="trade-sell-title">@L["Új hirdetés"]</h2><button @onclick="OnClose" disabled="@Busy">@L["Bezárás"]</button></div>
+ <label>@L["Eladó karakter"]<select value="@CharacterId" @onchange="e=>OnCharacter.InvokeAsync(e.Value?.ToString()??string.Empty)" disabled="@Busy"><option value="">@L["Válassz karaktert"]</option>@foreach(var c in Characters){<option value="@c.Id">@c.Name · @c.Level · @(c.Online?L["Online"]:L["Offline"])</option>}</select></label>
+ @if(Candidates is not null){
+  <label>@L["Eladó jószág"]<select @bind="selected" @bind:after="Changed" disabled="@Busy"><option value="">@L["Válassz jószágot"]</option>@foreach(var a in Candidates.Rows){<option value="@a.Reference" disabled="@(!a.Eligible)">@a.Name · @TradePresentation.Quantity(a.Kind,a.Quantity)</option>}</select></label>
+  @if(Asset is {} asset){
+   <ul class="trade-manifest">@foreach(var line in asset.Details??[]){<li>@L.Text(line)</li>}</ul>
+   @if(asset.Kind=="gold"){<label>@L["Gold mennyiség"]<input type="number" min="0.0001" step="0.0001" @bind="gold" @bind:event="oninput" disabled="@Busy"/></label>}
+   <label>@L["Csomagár SHARD-ban"]<input inputmode="numeric" maxlength="50" @bind="price" @bind:event="oninput" disabled="@Busy"/></label>
+   <p>@L["Vevői díj"]: @Policy.Fee SHARD · @L["Lejárat"]: @Policy.ListingHours h</p>
+   <p class="note">@L["A jószág a hirdetés idejére letétbe kerül, ezért nem használható a játékban."]</p>
+   <button class="primary" disabled="@(Busy||!Valid)" @onclick="Submit">@L["Letét és hirdetés jóváhagyása"]</button>
+  }
+  @if(Candidates.Rows.Length==0){<p role="status">@L.Text(Candidates.Availability.Message)</p>}
+ }else if(CharacterId.Length>0){<p role="status">@L["Betöltés…"]</p>}
+</section>
+@code{
+ [Parameter] public IReadOnlyList<CharacterInfo> Characters{get;set;}=[];
+ [Parameter] public string CharacterId{get;set;}="";
+ [Parameter] public TradeAssets? Candidates{get;set;}
+ [Parameter,EditorRequired] public TradePolicy Policy{get;set;}=null!;
+ [Parameter] public bool Busy{get;set;}
+ [Parameter] public EventCallback<string> OnCharacter{get;set;}
+ [Parameter] public EventCallback<(TradeAsset Asset,string Price,string? Quantity)> OnSubmit{get;set;}
+ [Parameter] public EventCallback OnClose{get;set;}
+ private string selected="",price="",source="";private decimal gold;
+ private TradeAsset? Asset=>Candidates?.Rows.FirstOrDefault(x=>x.Reference==selected);
+ protected override void OnParametersSet(){if(source!=CharacterId){source=CharacterId;selected="";price="";gold=0;}}
+ private void Changed(){if(Asset?.Kind=="gold"&&decimal.TryParse(Asset.Quantity,out var n))gold=n/10000;}
+ private bool Valid=>Asset is{Eligible:true,Online:false}a&&TradeRules.Enabled(Policy,a.Kind)&&price.Length is >0 and <=50&&price.All(char.IsAsciiDigit)&&BigInteger.TryParse(price,out var p)&&p>0&&(a.Kind!="gold"||gold>0&&gold<=(decimal)TradeRules.Amount(a.Quantity)/10000&&gold*10000==decimal.Truncate(gold*10000));
+ private Task Submit()=>Valid?OnSubmit.InvokeAsync((Asset!,price,Asset!.Kind=="gold"?(gold*10000).ToString("0",System.Globalization.CultureInfo.InvariantCulture):null)):Task.CompletedTask;
+}
