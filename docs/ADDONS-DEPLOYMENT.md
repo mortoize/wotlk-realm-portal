@@ -1,6 +1,6 @@
-# Addon candidate delivery receipt
+# Initial addon candidate delivery receipt
 
-Published2026-12-20 from clean source `fe0a9c3298ef73b75af3f2e38494677c69dd4f04`, on `feature/recommended-addons`. This is a deployable test candidate, not a replacement release/tag for v0.5.0-RC3 or an integration into main. The image product version is inherited0.5.0-RC3; the Git revision and immutable digest identify this newer build. The rolling `latest` tags were not changed.
+Initial publication2026-12-20 from clean source `fe0a9c3298ef73b75af3f2e38494677c69dd4f04`, on `feature/recommended-addons`. This is a deployable test candidate, not a replacement release/tag for v0.5.0-RC3 or an integration into main. The image product version is inherited0.5.0-RC3; the Git revision and immutable digest identify this newer build. The rolling `latest` tags were not changed.
 
 | Image | Immutable reference |
 |---|---|
@@ -8,6 +8,8 @@ Published2026-12-20 from clean source `fe0a9c3298ef73b75af3f2e38494677c69dd4f04`
 | Web | `proget.ovinet.hu/eu-ronique-docker/acore/ac-wotlk-portal-web@sha256:064969e485c86401da2b907fbecb7316e29e1bf9a060c93d9135f550fe5c0166` |
 
 Both use tag `git-fe0a9c3298ef`. The publisher verifies registry manifests/config digests and OCI source labels. Internal image documentation includes `IMAGE.md`, the central README, `docs/ADDONS.md`, EF migration instructions and the other operator documents under `/usr/share/doc/realmportal`.
+
+Subsequent candidates use new immutable Git tags and retain this initial publication. Current deployment source/digests, including the metadata-quota optimization, are recorded in [PR13](https://github.com/mortoize/wotlk-realm-portal/pull/13).
 
 ## Monster rollout evidence
 

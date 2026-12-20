@@ -21,3 +21,7 @@ Impeccable4.13.16 is enabled and `.agents` hook wiring is present, with no confi
 ## Delivery evidence
 
 The published candidate source is `fe0a9c3298ef73b75af3f2e38494677c69dd4f04`, image tag `git-fe0a9c3298ef`. Publication and rollback details are in [the delivery receipt](ADDONS-DEPLOYMENT.md); current CI and observed Monster promotion evidence are recorded in [PR13](https://github.com/mortoize/wotlk-realm-portal/pull/13). The additive EF migration creates only `portal_addon_catalog` and its own EF history entry in the portal database. The native stack/network and game data remain outside the change.
+
+## Metadata quota follow-up
+
+The first live candidate passed760 .NET tests,112 HTTP/browser checks and9 security checks; both live Stable/RC ZIPs matched their publisher SHA256 metadata. A follow-up removes repeated metadata API reads from cached downloads: an anonymous no-cookie/no-token HEAD proves exact public ZIP access, while the worker retains metadata discovery and expiry. Thirty focused addon tests passed, including repeated downloads during metadata rate backoff, unchanged cache freshness, private/missing packages, trusted redirect hosts and a source edit/delete racing verification. UI contracts/design and EF schema are unchanged. The final candidate's current image pins and complete CI checks are tracked in PR13; the initial image publication remains a historical receipt.

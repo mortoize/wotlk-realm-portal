@@ -16,13 +16,14 @@ public sealed class AddonCatalogTests
     private sealed class Handler(Func<HttpRequestMessage, int, HttpResponseMessage> respond) : HttpMessageHandler
     {
         public int Count;
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) { Assert.Equal("api.github.com", request.RequestUri!.Host); return Task.FromResult(respond(request, Interlocked.Increment(ref Count))); }
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) { Assert.Equal(request.Method == HttpMethod.Head ? "github.com" : "api.github.com", request.RequestUri!.Host); return Task.FromResult(respond(request, Interlocked.Increment(ref Count))); }
     }
     private sealed class Remote : IAddonReleaseClient
     {
-        public AddonFetchResult Result = Published(); public int Calls;
+        public AddonFetchResult Result = Published(); public int Calls, AssetChecks;
         public Func<Task>? Wait;
         public async Task<AddonFetchResult> FetchAsync(AddonSourceState source, CancellationToken token) { Interlocked.Increment(ref Calls); if (Wait is not null) await Wait(); token.ThrowIfCancellationRequested(); return Result; }
+        public async Task<bool> IsPublicAssetAsync(AddonSource source, string url, CancellationToken token) { Interlocked.Increment(ref AssetChecks); if (Wait is not null) await Wait(); token.ThrowIfCancellationRequested(); return Result.Public; }
     }
     private static HttpResponseMessage Json(object body, HttpStatusCode status = HttpStatusCode.OK) => new(status) { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };
     private static object Repository(bool privacy = false, bool fork = false) => new { @private = privacy, fork, full_name = "owner/Example-WOTLK", description = "Public addon" };
@@ -112,7 +113,7 @@ public sealed class AddonCatalogTests
     [Fact] public async Task DownloadRechecksPrivacyInsteadOfTrustingCachedPublicFlag()
     {
         var f=await Fixture();await f.Service.RefreshOneAsync(Token);var page=await f.Service.BrowseAsync(new(),Token);f.Remote.Result=new(false,"",null,null);
-        var error=await Assert.ThrowsAsync<DemoException>(()=>f.Service.DownloadAsync(page.Rows[0].Id,"stable",Token));Assert.Equal(404,error.StatusCode);Assert.Equal(2,f.Remote.Calls);Assert.Empty((await f.Service.BrowseAsync(new(),Token)).Rows);
+        var error=await Assert.ThrowsAsync<DemoException>(()=>f.Service.DownloadAsync(page.Rows[0].Id,"stable",Token));Assert.Equal(404,error.StatusCode);Assert.Equal(1,f.Remote.Calls);Assert.Equal(1,f.Remote.AssetChecks);Assert.Empty((await f.Service.BrowseAsync(new(),Token)).Rows);
     }
     [Fact] public async Task SourceDisabledDuringFetchCannotPublishOrRedirectAndLeasePreventsDuplicateWork()
     {
@@ -133,6 +134,28 @@ public sealed class AddonCatalogTests
     [Fact] public async Task OwnerChangeCannotExposePreviousOwnersCatalog()
     {
         var f=await Fixture();await f.Service.RefreshOneAsync(Token);var next=new AddonCatalogService(f.Store,f.Remote,new(){Owner="other"},f.Clock);Assert.Empty((await next.BrowseAsync(new(),Token)).Rows);
+    }
+    [Theory]
+    [InlineData(302,"https://release-assets.githubusercontent.com/published.zip?public=signed",true)]
+    [InlineData(302,"https://objects.githubusercontent.com/published.zip?public=signed",true)]
+    [InlineData(302,"https://github.com/login",false)]
+    [InlineData(302,"https://evil.example/asset.zip",false)]
+    [InlineData(302,"http://release-assets.githubusercontent.com/published.zip",false)]
+    [InlineData(404,"",false)]
+    public async Task ExactAssetProbeIsAnonymousAndDoesNotFollowRedirects(int status,string location,bool expected)
+    {
+        var h=new Handler((q,_)=>{Assert.Equal(HttpMethod.Head,q.Method);Assert.Null(q.Headers.Authorization);var response=new HttpResponseMessage((HttpStatusCode)status);if(location.Length>0)response.Headers.Location=new(location);return response;});
+        var client=new GitHubAddonClient(new(h),new(){Owner="owner",GitHubToken="fixture-api-token-never-sent-to-assets"});
+        Assert.Equal(expected,await client.IsPublicAssetAsync(Source,Published().Stable!.DownloadUrl,Token));Assert.Equal(1,h.Count);
+    }
+    [Fact] public async Task ManyCachedDownloadsWorkDuringMetadataRateBackoffWithoutRenewingFreshness()
+    {
+        var f=await Fixture();await f.Service.RefreshOneAsync(Token);var before=(await f.Store.ReadAsync(Token)).Sources.Single();
+        await f.Store.UpdateAsync(s=>{s.RetryAt=f.Clock.Current.AddHours(1);return true;},Token);
+        for(var i=0;i<12;i++)Assert.Equal("v1",(await f.Service.DownloadAsync(before.Source.Id,"stable",Token)).Version);
+        Assert.Equal(1,f.Remote.Calls);Assert.Equal(12,f.Remote.AssetChecks);var after=(await f.Store.ReadAsync(Token)).Sources.Single();Assert.Equal(before.CheckedAt,after.CheckedAt);Assert.Equal(before.PublicUntil,after.PublicUntil);
+        f.Clock.Current=f.Clock.Current.AddHours(13);f.Remote.Result=new(false,"",null,null);
+        Assert.Equal(404,(await Assert.ThrowsAsync<DemoException>(()=>f.Service.DownloadAsync(before.Source.Id,"stable",Token))).StatusCode);Assert.Equal(2,f.Remote.Calls);
     }
     [Fact] public async Task PagingAndCaseInsensitiveSearchStayBounded()
     {

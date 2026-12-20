@@ -10,6 +10,7 @@ namespace RealmPortal.Native.Addons;
 public interface IAddonReleaseClient
 {
     Task<AddonFetchResult> FetchAsync(AddonSourceState source, CancellationToken token);
+    Task<bool> IsPublicAssetAsync(AddonSource source, string url, CancellationToken token);
 }
 
 public sealed class AddonRemoteException(string code, DateTimeOffset? retryAt = null) : Exception(code)
@@ -24,6 +25,24 @@ public sealed class GitHubAddonClient(HttpClient http, AddonCatalogOptions optio
     private static readonly Regex RcTag = new(@"(?:^|[-_.])rc[.-]?[1-9][0-9]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50));
     private static readonly Regex OtherPrerelease = new(@"(?:^|[-_.])(alpha|beta|rc|dev|nightly|preview)(?:[-_.]?[0-9]*)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50));
     private const int MaximumBody = 4 * 1024 * 1024;
+
+    public async Task<bool> IsPublicAssetAsync(AddonSource source, string url, CancellationToken token)
+    {
+        if (!AddonRules.GitHubUrl(url, options.Owner, source.Repository, "/releases/download/")) return false;
+        // Anonymous HEAD proves the exact cached package is still public, without spending metadata API quota.
+        // Never attach the optional API token or follow the temporary signed asset redirect.
+        using var request = new HttpRequestMessage(HttpMethod.Head, url);
+        request.Headers.UserAgent.ParseAdd("RealmPortal-addon-catalog/1.0");
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone) return false;
+        if ((int)response.StatusCode is 302 or 307)
+        {
+            var location = response.Headers.Location;
+            return location is { IsAbsoluteUri: true } && location.Scheme == "https" && location.IsDefaultPort && location.UserInfo.Length == 0 && location.Host is "release-assets.githubusercontent.com" or "objects.githubusercontent.com";
+        }
+        if (response.StatusCode == HttpStatusCode.OK) return response.Content.Headers.ContentLength > 0 && response.Content.Headers.ContentType?.MediaType is "application/zip" or "application/octet-stream" or "application/x-zip-compressed";
+        throw new AddonRemoteException("asset-unavailable");
+    }
 
     public async Task<AddonFetchResult> FetchAsync(AddonSourceState source, CancellationToken token)
     {

@@ -121,13 +121,37 @@ public sealed class AddonCatalogService(IAddonCatalogStore store, IAddonReleaseC
         await Ensure(token);
         var source = await store.UpdateAsync(s =>
         {
-            if (s.RetryAt > Now) throw new DemoException("A GitHub most nem érhető el. Próbáld újra később.", 503);
             var row = s.Sources.SingleOrDefault(x => x.Source.Id == id && x.Source.Enabled) ?? throw new DemoException("A letöltés nem található.", 404);
+            var cached = channel == "stable" ? row.Stable : row.Rc;
+            if (s.RetryAt > Now && !(row.PublicUntil > Now && cached?.Release.Available == true)) throw new DemoException("A GitHub most nem érhető el. Próbáld újra később.", 503);
             if (row.LeaseUntil > Now) throw new DemoException("A letöltés ellenőrzése folyamatban van. Próbáld újra.", 409);
             row.Lease = Guid.NewGuid().ToString("N"); row.LeaseUntil = Now.AddMinutes(2);
             return JsonSerializer.Deserialize<AddonSourceState>(JsonSerializer.Serialize(row))!;
         }, token);
-        // Revalidate public visibility and published release immediately before redirecting. Never proxy a token or asset body.
+        var selected = channel == "stable" ? source.Stable : source.Rc;
+        if (source.PublicUntil > Now && selected?.Release.Available == true)
+        {
+            bool publicAsset;
+            try { publicAsset = await github.IsPublicAssetAsync(source.Source, selected.DownloadUrl, token); }
+            catch (Exception e) when (e is AddonRemoteException or HttpRequestException or OperationCanceledException)
+            {
+                await store.UpdateAsync(s => { var row = Current(s, source); if (row is null) return false; row.Lease = null; row.LeaseUntil = null; return true; }, CancellationToken.None);
+                if (e is OperationCanceledException && token.IsCancellationRequested) throw;
+                throw new DemoException("A GitHub most nem érhető el. Próbáld újra később.", 503);
+            }
+            var current = await store.UpdateAsync(s =>
+            {
+                var row = Current(s, source); if (row is null) return false;
+                row.Lease = null; row.LeaseUntil = null;
+                if (!publicAsset) { row.PublicUntil = null; row.Stable = row.Rc = null; row.RepositoryEtag = row.ReleasesEtag = null; row.DueAt = default; row.Status = "not-public"; }
+                // Asset access does not renew repository metadata freshness or its public-listing lifetime.
+                return true;
+            }, token);
+            if (!current) throw new DemoException("A letöltés megváltozott. Frissítsd az oldalt.", 409);
+            if (!publicAsset || !AddonRules.GitHubUrl(selected.DownloadUrl, options.Owner, source.Source.Repository, "/releases/download/")) throw new DemoException("A ZIP-csomag még nem érhető el.", 404);
+            return new(selected.DownloadUrl, selected.Release.AssetName, selected.Release.Version);
+        }
+        // A missing/expired metadata snapshot needs a bounded metadata refresh; no archive is proxied.
         AddonFetchResult fresh;
         try
         {

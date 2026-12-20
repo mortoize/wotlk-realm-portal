@@ -17,7 +17,7 @@ public sealed class PortalAddonHost
         IAddonCatalogStore store = portal.Mode == "Native"
             ? new MySqlAddonCatalogStore(() => { portal.Data.Validate(portal.Native); return portal.Data; }, portal.Native.Realms.FirstOrDefault()?.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")
             : new MemoryAddonCatalogStore();
-        var client = new GitHubAddonClient(new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(25) }, options);
+        var client = new GitHubAddonClient(new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(25) }, options);
         Service = new(store, client, options, TimeProvider.System);
     }
 }
