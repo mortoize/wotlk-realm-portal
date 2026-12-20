@@ -2,6 +2,8 @@
 
 This is the first portal implementation of the [Warmane migration plan](plan/WARMANE-MIGRATION.md) and [deleted-character recovery plan](plan/DELETED-CHARACTER-RECOVERY.md). It implements real source discovery, portal persistence and read-only recovery previews. **Native character creation and restore execution remain unavailable** until the source verification and native completion/concurrency acceptance gates pass. No character is created, restored, transferred or overwritten by these endpoints.
 
+The later [full transfer completion plan](plan/WARMANE-FULL-TRANSFER.md) adds the selected applicant-side addon, full quest/achievement/pet/mount/inventory scope and GM review of publicly unverifiable packages. It is planning only and does not change the available implementation described here.
+
 ## Available screens
 
 | Route | Access | Behavior |

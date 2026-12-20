@@ -42,6 +42,7 @@ These are analysis/handoff documents, not implemented or enabled services.
 | Plan | Scope and activation gate |
 | --- | --- |
 | [Verified Warmane migration](plan/WARMANE-MIGRATION.md) | Automatic admission after successful source-character verification, admin policies, new target characters only; source identity and native creation proofs required |
+| [Full Warmane transfer completion](plan/WARMANE-FULL-TRANSFER.md) | Selected player-side export addon, quests/achievements/pets/mounts/inventory, GM review of publicly unverifiable packages, source claims and native import receipts; planning only |
 | [Deleted-character recovery](plan/DELETED-CHARACTER-RECOVERY.md) | Realm-scoped GM listing/preview/restore of retained soft deletions; retention and native completion/concurrency acceptance required |
 | [Native Trade module](plan/NATIVE-TRADE-MODULE.md) | Separate server-session handoff for admission, asset custody and durable receipts; server code is outside this portal task |
 
