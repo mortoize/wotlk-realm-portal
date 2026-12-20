@@ -57,6 +57,127 @@ namespace RealmPortal.Native.Persistence.Migrations
                     b.ToTable("portal_profiles", (string)null);
                 });
 
+            modelBuilder.Entity("RealmPortal.Native.Lifecycle.LifecyclePolicyRow", b =>
+                {
+                    b.Property<string>("Realm")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Document")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Realm");
+
+                    b.ToTable("portal_lifecycle_policies", (string)null);
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Lifecycle.MigrationRequestRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("AccountId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("ActorKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<long>("CreatedTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Realm")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("RequestId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<string>("Snapshot")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("SourceName")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("varchar(12)");
+
+                    b.Property<string>("SourceRealm")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<long>("UpdatedTicks")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorKey", "RequestId")
+                        .IsUnique();
+
+                    b.HasIndex("Realm", "ActorKey", "CreatedTicks");
+
+                    b.HasIndex("Realm", "Status", "CreatedTicks");
+
+                    b.ToTable("portal_migration_requests", (string)null);
+                });
+
+            modelBuilder.Entity("RealmPortal.Native.Lifecycle.RestorePreviewRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("ActorKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<string>("CharacterGuid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Document")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<long>("ExpiresTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Realm")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresTicks");
+
+                    b.ToTable("portal_restore_previews", (string)null);
+                });
+
             modelBuilder.Entity("RealmPortal.Native.Persistence.PortalAddonCatalogRow", b =>
                 {
                     b.Property<int>("Id")

@@ -15,12 +15,16 @@ public partial class StoreItemLink
     private CancellationTokenSource? close;
     private ElementReference anchor, tooltip;
     private ItemInfo? item;
-    private bool open, failed;
+    private bool open, failed, hovered, focused;
     private string loadedKey = "";
     private ItemPreviewInterop? interop;
     private DotNetObjectReference<StoreItemLink>? reference;
 
     private void KeepOpen() => close?.Cancel();
+    private Task Enter() { hovered = true; return Open(); }
+    private Task Focus() { focused = true; return Open(); }
+    private void HoverTooltip() { hovered = true; KeepOpen(); }
+    private Task Blur() { focused = false; return ScheduleClose(); }
     private Task HandleKey(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs args) => args.Key == "Escape" ? Dismiss() : Task.CompletedTask;
     protected override void OnParametersSet()
     {
@@ -44,11 +48,14 @@ public partial class StoreItemLink
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or DemoException) { failed = true; }
     }
     private async Task Leave()
+    { hovered = false; await ScheduleClose(); }
+    private async Task ScheduleClose()
     {
         KeepOpen();
+        if (hovered || focused) return;
         using var delay = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         close = delay;
-        try { await Task.Delay(150, delay.Token); open = false; }
+        try { await Task.Delay(150, delay.Token); if (!hovered && !focused) open = false; }
         catch (OperationCanceledException) when (delay.IsCancellationRequested) { }
         finally { if (ReferenceEquals(close, delay)) close = null; }
     }

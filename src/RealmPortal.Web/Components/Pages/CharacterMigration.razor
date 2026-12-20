@@ -1,0 +1,32 @@
+@page "/account/migration"
+@attribute [Authorize]
+@inherits PortalPage
+@inject IPortalCharacterLifecycle Backend
+<PageTitle>@L["Karakter áthozása"] · RealmPortal</PageTitle>
+<section class="lifecycle-page" aria-busy="@(busy?"true":"false")" data-ready="@(!busy?"true":"false")">
+ <PageHeading Title="@L["Karakter áthozása"]" Description="@L["Warmane-karakter előnézete és ellenőrzött áthozásának előkészítése."]"/>
+ @if(message.Length>0){<p class="@(error?"notice":"notification")" role="@(error?"alert":"status")">@L.Text(message)</p>}
+ @if(pending is not null){<button disabled="@busy" @onclick="Retry">@L["Előző kérés ellenőrzése"]</button>}
+ @if(options is {} o){
+  @if(o.Policy.MigrationEnabled){
+   @if(!o.Readiness.SourceVerification||!o.Readiness.MigrationExecution){<p class="notice lifecycle-readiness">@L["Az előnézet használható; az áthozás végrehajtása még nincs engedélyezve."]</p>}
+   <MigrationSourceForm Realms="@(o.Policy.SourceRealms??o.SourceRealms)" Busy="@(busy||pending is not null)" OnSubmit="Discover"/>
+  }
+  else{<p class="notice">@L["A karakter áthozását az üzemeltető még nem engedélyezte."]</p>}
+  @if(selected is not null){<MigrationRequestDetails Request="selected" Busy="busy" CanCancel="true" OnCancel="Cancel"/>}
+  <h2>@L["Korábbi kérelmeim"]</h2>
+  @if(data is not null){<MigrationRequestsGrid Page="data" Busy="busy" OnSelect="Select" OnPage="ChangePage"/>}
+ }else if(busy){<p role="status">@L["Betöltés…"]</p>}else{<button @onclick="Load">@L["Újrapróbálás"]</button>}
+</section>
+@code{
+ private string realm="",message="";private bool busy=true,error;private int page=1,generation;private LifecycleOptions? options;private MigrationRequestPage? data;private MigrationRequestInfo? selected;private MigrationDraftRequest? pending;private readonly CancellationTokenSource lifetime=new();
+ protected override async Task OnAfterRenderAsync(bool first){if(Session.Actor is not null&&(first||realm!=Session.RealmId)){realm=Session.RealmId;page=1;selected=null;pending=null;await Load();if(!lifetime.IsCancellationRequested)StateHasChanged();}}
+ private async Task Load(){if(Session.Actor is not {} actor)return;var turn=++generation;var target=realm;busy=true;options=null;data=null;error=false;message="";try{var o=await Backend.GetLifecycleOptionsAsync(actor,target,lifetime.Token);var rows=await Backend.GetMigrationRequestsAsync(actor,new(target,Page:page),token:lifetime.Token);if(turn!=generation)return;options=o;data=rows;}catch(Exception e)when(Handled(e)){if(turn==generation){error=true;message="A kérelmek nem tölthetők be. Próbáld újra.";}}finally{if(turn==generation)busy=false;}}
+ private Task Discover((string Realm,string Name) source){pending=new(Guid.NewGuid().ToString("N"),realm,source.Realm,source.Name);return Retry();}
+ private async Task Retry(){if(Session.Actor is not {} actor||pending is not {} input||busy)return;var turn=generation;busy=true;error=false;message="";try{var result=await Backend.CreateMigrationDraftAsync(actor,input,lifetime.Token);var rows=await Backend.GetMigrationRequestsAsync(actor,new(input.Realm),token:lifetime.Token);if(turn!=generation)return;selected=result;data=rows;pending=null;message="A forrás adatai lekérve; ellenőrzésre vár.";}catch(DemoException e){if(turn==generation){pending=null;error=true;message=e.Message;}}catch(Exception e)when(Handled(e)){if(turn==generation){error=true;message="A válasz nem érkezett meg. Ellenőrizd az előző kérés eredményét.";}}finally{if(turn==generation)busy=false;}}
+ private async Task Cancel(string id){if(Session.Actor is not {} actor||busy)return;var turn=generation;var target=realm;busy=true;try{var result=await Backend.ExecuteMigrationActionAsync(actor,new(id,"cancel"),lifetime.Token);var rows=await Backend.GetMigrationRequestsAsync(actor,new(target,Page:page),token:lifetime.Token);if(turn!=generation)return;selected=result;data=rows;message="A kérelem visszavonva.";error=false;}catch(Exception e)when(Handled(e)){if(turn==generation){error=true;message="A kérelem nem vonható vissza. Frissítsd az adatokat.";}}finally{if(turn==generation)busy=false;}}
+ private void Select(MigrationRequestInfo value)=>selected=value;
+ private async Task ChangePage(int value){page=value;await Load();}
+ private bool Handled(Exception e)=>e is HttpRequestException or TaskCanceledException or DemoException||e is OperationCanceledException&&lifetime.IsCancellationRequested;
+ public override async ValueTask DisposeAsync(){lifetime.Cancel();lifetime.Dispose();await base.DisposeAsync();}
+}

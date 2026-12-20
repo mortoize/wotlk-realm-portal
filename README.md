@@ -10,6 +10,8 @@ A self-hosted WotLK player and administrator portal by **Mortoize**. Two Linux i
 
 The portal account **is the WotLK account**. Functions authenticates against the existing AzerothCore account and talks to each realm's SOAP interface. Portal-owned settings, profiles, payments, orders and audit data live in a **separate MySQL database through EF Core**. Only Functions accesses SQL/SOAP; the browser talks to Web.
 
+[Character lifecycle preparation](docs/CHARACTER-LIFECYCLE.md) adds Warmane source previews, saved requests and GM retained-deletion search. Source ownership verification and native create/restore execution remain gated; discovery does not grant or overwrite a character.
+
 ```mermaid
 flowchart LR
     Browser --> Web[RealmPortal Web]
