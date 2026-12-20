@@ -70,7 +70,7 @@ The portal sends account identities derived from its authenticated WotLK session
 - Native asset reservation precedes an active listing. Buyer SHARD hold precedes native commit. Only durable `committed` proof enables one own-DB transaction for buyer debit, seller net credit, fee and final order state. Unique operation/ledger keys prevent repeated settlement after restart.
 - A bounded in-host Functions worker leases pending reconciliation records from the existing portal MySQL. Unknown native state retains the hold. Native-disabled or unsupported kinds remain truthfully unavailable; synthetic flows stay explicitly Dummy.
 
-Current phase: the [portal Trade candidate](TRADE.md) now implements EF/MySQL escrow/settlement, the Functions API and the synthetic player/admin flow. Native adapter feasibility/acceptance gates remain pending. No native sale is implemented or claimed, and this feature branch has not changed main/Monster RC3.
+Current phase: the [portal Trade candidate](TRADE.md) implements EF/MySQL escrow/settlement, the Functions API and the synthetic player/admin flow; its separately authorized Monster rollout is recorded in [deployment evidence](TRADE-DEPLOYMENT.md). No native sale is implemented or claimed. The follow-up read-only assessment confirms the specific [human-session prerequisite on the deployed version](TRADE-NATIVE-PREREQUISITE.md); native-source authorization remains separate from the Web/Functions scope.
 
 ## Required acceptance for any executor before activation
 
