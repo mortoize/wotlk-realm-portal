@@ -4,7 +4,7 @@
 {
  <section class="welcome-screen">
   <div class="welcome-intro"><h1>@Title</h1><p class="welcome-message">@(Message.Length>0?Message:L["Üdvözlünk a szerveren! Fiókod, karaktereid és a közös kaland itt várnak."])</p>
-   <div class="actions"><a class="primary" href="/login">@L["Belépés WotLK accounttal"]</a>@if(RuntimeInfo?.RegistrationEnabled==true){<a href="/register">@L["Regisztráció"]</a>}<a href="/armory">Armory</a></div>
+   <div class="actions"><a class="primary" href="/login">@L["Belépés WotLK accounttal"]</a>@if(RuntimeInfo?.RegistrationEnabled==true){<a href="/register">@L["Regisztráció"]</a>}<a href="/armory">Armory</a><a href="/addons">@L["Javasolt addonok"]</a></div>
   </div>
   <section class="connection-guide" aria-labelledby="connection-title"><h2 id="connection-title">@L["Csatlakozás a szerverhez"]</h2>
    <ol><li><h3>@L["Készítsd elő a klienst"]</h3><p>@L.Format("Szükséges WotLK kliens: {0}. A beállítás előtt zárd be a játékot.",settings.ClientVersion)</p></li>
@@ -16,7 +16,7 @@
   </section>
  </section>
 }
-else{<h1>@Title</h1><div class="actions"><a href="/login">@L["Belépés WotLK accounttal"]</a><a href="/armory">Armory</a><a href="/status">@L["Szerverstátusz"]</a></div>}
+else{<h1>@Title</h1><div class="actions"><a href="/login">@L["Belépés WotLK accounttal"]</a><a href="/armory">Armory</a><a href="/addons">@L["Javasolt addonok"]</a><a href="/status">@L["Szerverstátusz"]</a></div>}
 @code{
  [Parameter]public PortalRuntime? RuntimeInfo{get;set;}
  [Parameter,EditorRequired]public string Title{get;set;}="";

@@ -57,6 +57,27 @@ namespace RealmPortal.Native.Persistence.Migrations
                     b.ToTable("portal_profiles", (string)null);
                 });
 
+            modelBuilder.Entity("RealmPortal.Native.Persistence.PortalAddonCatalogRow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DocumentJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("portal_addon_catalog", (string)null);
+                });
+
             modelBuilder.Entity("RealmPortal.Native.Persistence.PortalAuditRow", b =>
                 {
                     b.Property<long>("Id")

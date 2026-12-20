@@ -1,0 +1,11 @@
+<li class="addon-row">
+ <div class="addon-identity"><h2><a href="@Addon.RepositoryUrl" target="_blank" rel="noopener noreferrer">@Addon.Name</a></h2><span class="addon-category">@L["Addon kategória: "+Addon.Category]</span>@if(Addon.Description.Length>0){<p>@Addon.Description</p>}</div>
+ <div class="addon-releases">
+  @if(Channel!="rc"){<AddonReleaseChoice AddonId="@Addon.Id" Name="@Addon.Name" Channel="Stable" Release="Addon.Stable"/>}
+  @if(Channel!="stable"){<AddonReleaseChoice AddonId="@Addon.Id" Name="@Addon.Name" Channel="RC" Release="Addon.Rc"/>}
+ </div>
+</li>
+@code{
+ [Parameter,EditorRequired]public RecommendedAddon Addon{get;set;}=default!;
+ [Parameter]public string Channel{get;set;}="all";
+}

@@ -58,7 +58,7 @@ The pinned [Functions escrow analysis](plan/TRADE-FUNCTIONS-ESCROW.md) inventori
 
 Two isolated MySQL experiments accompany this candidate: one verifies commit/rollback across schemas on one connection; the other deliberately simulates a late stale save and demonstrates that a correct SQL escrow transaction plus an offline flag does not prevent it. **These are SQL experiments, not tests of a running worldserver.**
 
-Next activation gate: demonstrate a native exclusion/flush/cache protocol with existing interfaces in an isolated world, then implement and test the exact-asset adapter. If that cannot be established, document the concrete missing primitive for a small separate native task. The current feature does not assume or require a whole native marketplace module.
+The current pinned native code lacks a human-character admission/save barrier and an exact-instance durable transfer API. Native Trade is therefore deferred by explicit user decision to a separate server-development session; server code must not be changed here. The concrete handoff is [Native Trade module plan](plan/NATIVE-TRADE-MODULE.md), supported by [source evidence](TRADE-NATIVE-PREREQUISITE.md). The portal adapter must follow the actual future module contract; no planned command is claimed to exist today.
 
 ## Running verification
 

@@ -1,0 +1,25 @@
+<form class="addon-source-form" @onsubmit="Save" @onsubmit:preventDefault>
+ <h2>@L["Addonforrás szerkesztése"]</h2>
+ <p>@L.Format("GitHub-tulajdonos: {0}. Csak publikus WotLK addon repository-t adj meg.",Owner)</p>
+ <fieldset disabled="@Busy"><div class="source-fields">
+  <label>@L["Repository neve"]<input required maxlength="100" @bind="repository" @bind:event="oninput"/></label>
+  <label>@L["Megjelenített név"]<input required maxlength="120" @bind="name" @bind:event="oninput"/></label>
+  <label>@L["Kategória"]<select @bind="category">@foreach(var c in categories){<option value="@c">@L["Addon kategória: "+c]</option>}</select></label>
+  <label>@L["ZIP-fájlnévminta"]<input required maxlength="160" @bind="pattern" @bind:event="oninput" placeholder="Addon-*.zip"/></label>
+  <label>@L["Sorrend"]<input type="number" min="0" max="1000" @bind="order"/></label>
+  <label class="enabled"><input type="checkbox" @bind="enabled"/>@L["Engedélyezett"]</label>
+  <label class="description">@L["Leírás"]<textarea maxlength="1000" rows="3" @bind="description"></textarea></label>
+ </div><div class="actions"><button class="primary" type="submit" disabled="@(!Valid)">@L["Mentés"]</button><button type="button" @onclick="()=>OnClose.InvokeAsync()">@L["Mégse"]</button></div></fieldset>
+</form>
+@code{
+ [Parameter,EditorRequired]public AddonSource Source{get;set;}=default!;
+ [Parameter]public string Owner{get;set;}="";
+ [Parameter]public bool Busy{get;set;}
+ [Parameter]public EventCallback<AddonSource> OnSave{get;set;}
+ [Parameter]public EventCallback OnClose{get;set;}
+ private AddonSource? previous;private string repository="",name="",category="Utilities",pattern="*.zip",description="";private bool enabled=true;private int order;
+ private static readonly string[] categories=["UI","Raid","Combat","Utilities","Library"];
+ protected override void OnParametersSet(){if(previous==Source)return;previous=Source;repository=Source.Repository;name=Source.Name;description=Source.Description;category=Source.Category;pattern=Source.AssetPattern;enabled=Source.Enabled;order=Source.SortOrder;}
+ private bool Valid=>!string.IsNullOrWhiteSpace(repository)&&!string.IsNullOrWhiteSpace(name)&&pattern.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)&&order is >=0 and <=1000;
+ private Task Save()=>Valid?OnSave.InvokeAsync(new(Source.Id,repository.Trim(),name.Trim(),description.Trim(),category,pattern.Trim(),enabled,order)):Task.CompletedTask;
+}

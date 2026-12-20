@@ -1,0 +1,38 @@
+@page "/admin/addons"
+@attribute [Authorize(Policy="PortalAdmin")]
+@layout AdminLayout
+@inherits PortalPage
+@inject IPortalAddons Backend
+<PageTitle>@L["Javasolt addonok"] · RealmPortal Admin</PageTitle>
+<section class="addon-admin" aria-busy="@(busy?"true":"false")">
+<PageHeading Title="@L["Javasolt addonok"]" Description="@L["Publikus addonforrások, kiadási csatornák és automatikus frissítés."]"/>
+@if(message.Length>0){<p class="@(error?"notice":"notification")" role="@(error?"alert":"status")">@L.Text(message)</p>}
+@if(pending is not null){<button disabled="@busy" @onclick="Retry">@L["Előző kérés ellenőrzése"]</button>}
+@if(data is {} catalog){
+ <div class="addon-admin-actions"><a href="/addons">@L["Publikus addonlista megnyitása"]</a><button disabled="@Locked" @onclick="NewSource">@L["Új addonforrás"]</button><button disabled="@Locked" @onclick="RefreshSources">@L["Frissítés ütemezése"]</button><button disabled="@Locked" @onclick="Load">@L["Adatok frissítése"]</button></div>
+ <form class="refresh-settings" @onsubmit="Settings" @onsubmit:preventDefault><label>@L["Ellenőrzési időköz (óra)"]<select @bind="hours">@for(var i=1;i<=24;i++){<option value="@i">@i</option>}</select></label><button disabled="@Locked" type="submit">@L["Mentés"]</button></form>
+ <p class="small">@L.Format("GitHub-tulajdonos: {0}",catalog.Owner) · @L[catalog.TokenConfigured?"GitHub-hitelesítés beállítva":"GitHub-hitelesítés nélkül"]</p>
+ @if(catalog.RetryAt is {} retry&&retry>DateTimeOffset.UtcNow){<p class="notice" role="status">@L.Format("GitHub-korlát; következő próbálkozás: {0}",retry.ToLocalTime().ToString("g"))</p>}
+ @if(editing is not null){<AddonSourceForm Source="editing" Owner="@catalog.Owner" Busy="Locked" OnSave="Save" OnClose="Close"/>}
+ <ul class="addon-sources">@foreach(var row in catalog.Sources){<li @key="row.Source.Id"><div><strong>@row.Source.Name</strong><span>@catalog.Owner/@row.Source.Repository</span><span>@L[Status(row)] @if(!row.Source.Enabled){<text> · @L["Letiltva"]</text>}</span><span>Stable: @(row.Stable??"—") · RC: @(row.Rc??"—")</span>@if(row.CheckedAt is {} check){<time datetime="@check.ToString("O")">@L.Format("Ellenőrizve: {0}",check.ToLocalTime().ToString("g"))</time>}</div><div class="source-actions"><button disabled="@Locked" @onclick="()=>Edit(row.Source)">@L["Szerkesztés"]</button><button disabled="@Locked" @onclick="()=>Delete(row.Source)">@L["Törlés"]</button></div></li>}</ul>
+ @if(deleting is not null){<div class="notice" role="alert"><p>@L.Format("Törlöd ezt az addonforrást: {0}?",deleting.Name)</p><div class="actions"><button disabled="@Locked" @onclick="ConfirmDelete">@L["Törlés megerősítése"]</button><button disabled="@Locked" @onclick="()=>deleting=null">@L["Mégse"]</button></div></div>}
+}else if(busy){<p role="status">@L["Betöltés…"]</p>}else{<button @onclick="Load">@L["Újrapróbálás"]</button>}
+</section>
+@code{
+ private AddonAdministration? data;private AddonSource? editing,deleting;private AddonAdminCommand? pending;private bool busy=true,error;private string message="";private int hours=6;private readonly CancellationTokenSource lifetime=new();
+ private bool Locked=>busy||pending is not null;
+ protected override async Task OnAfterRenderAsync(bool first){if(first){await Load();if(!lifetime.IsCancellationRequested)StateHasChanged();}}
+ private async Task Load(){if(Session.Actor is not {} actor)return;busy=true;error=false;message="";try{data=await Backend.GetAddonAdministrationAsync(actor,lifetime.Token);hours=data.RefreshHours;}catch(OperationCanceledException)when(lifetime.IsCancellationRequested){}catch(Exception e)when(e is HttpRequestException or TaskCanceledException or DemoException){error=true;message="Az addonbeállítások nem tölthetők be. Próbáld újra.";}finally{busy=false;}}
+ private void NewSource(){editing=new("","","");deleting=null;}
+ private void Edit(AddonSource source){editing=source;deleting=null;}
+ private void Delete(AddonSource source){deleting=source;editing=null;}
+ private void Close()=>editing=null;
+ private Task Save(AddonSource source)=>Execute(new(Guid.NewGuid().ToString("N"),data!.Revision,"save",source));
+ private Task RefreshSources()=>Execute(new(Guid.NewGuid().ToString("N"),data!.Revision,"refresh"));
+ private Task Settings()=>Execute(new(Guid.NewGuid().ToString("N"),data!.Revision,"settings",RefreshHours:hours));
+ private Task ConfirmDelete()=>Execute(new(Guid.NewGuid().ToString("N"),data!.Revision,"delete",Id:deleting!.Id));
+ private Task Retry()=>pending is {} command?Execute(command):Task.CompletedTask;
+ private async Task Execute(AddonAdminCommand command){if(busy||Session.Actor is not {} actor)return;busy=true;pending=command;error=false;message="";try{data=await Backend.ExecuteAddonAdministrationAsync(actor,command,lifetime.Token);hours=data.RefreshHours;pending=null;editing=deleting=null;message=command.Action=="refresh"?"A frissítés ütemezve. Az eredményhez frissítsd az adatokat rövidesen.":"Az addonbeállítások elmentve.";}catch(OperationCanceledException)when(lifetime.IsCancellationRequested){}catch(DemoException e){pending=null;error=true;message=e.StatusCode==409?(e.Message=="Ez a repository már szerepel a listában."?"Ez a repository már szerepel a listában. Szerkeszd a meglévő forrást, vagy adj meg másik repository-t.":"A beállítás megváltozott. Frissítsd az oldalt."):"Az addonbeállítások mentése nem sikerült. Ellenőrizd a mezőket.";}catch(Exception e)when(e is HttpRequestException or TaskCanceledException){error=true;message="A válasz nem érkezett meg. Ellenőrizd az előző kérés eredményét.";}finally{busy=false;}}
+ private static string Status(AddonSourceStatus row)=>row.Status switch{"public"=>"Publikus forrás","not-public"=>"Nem publikus vagy nem elérhető","error"=>"A GitHub ellenőrzése nem sikerült",_=>"Ellenőrzésre vár"};
+ public override async ValueTask DisposeAsync(){lifetime.Cancel();lifetime.Dispose();await base.DisposeAsync();}
+}

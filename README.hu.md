@@ -29,3 +29,7 @@ A [Store](docs/STORE.md) realm szerinti AH-kategóriákkal, konfigurálható min
 [Biztonság és levélküldés](docs/SECURITY-SETUP.md) · [Portáladatok/EF](docs/PORTAL-DATA.md) · [Játékos-szolgáltatások](docs/PLAYER-SERVICES.md) · [Docker image-ek](docs/CONTAINER-IMAGES.md) · [Üzemeltetés](docs/OPERATIONS.md)
 
 Copyright ©2026 Mortoize · [MIT](LICENSE) · [Külső függőségek és kreditek](THIRD-PARTY-NOTICES.md).
+
+## Javasolt addonok
+
+A `/addons` belépés nélkül is elérhető: kereshető, lapozható lista a saját publikus WotLK addonok és karbantartott forkok legújabb Stable/RC ZIP-csomagjaival és telepítési útmutatóval. A GM a külön `/admin/addons` oldalon kezeli a forrásokat és a frissítést. Az EF/MySQL-adatokat és a frissítő workert a meglévő Functions konténer kezeli; nincs új szolgáltatás vagy szervermódosítás. [Beállítás és frissítés](docs/ADDONS.md), [ellenőrzés](docs/ADDONS-VERIFICATION.md), [Docker-jelölt és telepítési bizonyíték](docs/ADDONS-DEPLOYMENT.md). A natív Trade külön sessionre marad: [modulterv](docs/plan/NATIVE-TRADE-MODULE.md).

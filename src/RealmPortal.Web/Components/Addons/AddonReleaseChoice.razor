@@ -1,0 +1,16 @@
+<div class="release-choice">
+ <strong>@Channel</strong>
+ @if(Release is {} release){
+  <a class="release-version" href="@release.ReleaseUrl" target="_blank" rel="noopener noreferrer">@release.Version</a>
+  <time datetime="@release.PublishedAt.ToString("O")">@release.PublishedAt.ToLocalTime().ToString("d",System.Globalization.CultureInfo.CurrentCulture)</time>
+  @if(release.Available){<a class="download" href="@($"/addons/download/{AddonId}/{release.Channel}")" data-enhance-nav="false" aria-label="@L.Format("{0} · {1} ZIP letöltése",Name,Channel)">@L["ZIP letöltése"] <span>@Size(release.Bytes)</span></a>}
+  else{<span class="package-note">@L["A kiadáshoz még nincs letölthető ZIP."]</span>}
+ }else{<span class="package-note">@L["Még nincs ilyen kiadás."]</span>}
+</div>
+@code{
+ [Parameter]public string AddonId{get;set;}="";
+ [Parameter]public string Name{get;set;}="";
+ [Parameter]public string Channel{get;set;}="Stable";
+ [Parameter]public AddonRelease? Release{get;set;}
+ private static string Size(long bytes)=>bytes>=1048576?$"{bytes/1048576d:0.#} MB":$"{Math.Max(1,bytes/1024):0} KB";
+}

@@ -105,3 +105,7 @@ The separate Functions host is required in development too. For native persisten
 ## License and credits
 
 Copyright ©2026 **Mortoize**. RealmPortal-owned code is [MIT licensed](LICENSE). Third-party libraries retain their own licenses and authors; see [third-party notices](THIRD-PARTY-NOTICES.md). AzerothCore and the native modules retain their original upstream/fork credits and licenses. Game client data is provided separately by the operator.
+
+## Recommended addons
+
+Public WotLK addon downloads at `/addons`, separate GM source management at `/admin/addons`, with latest published Stable/RC ZIPs and an in-host Functions refresh worker. See [configuration, installation and upgrade details](docs/ADDONS.md). Native Trade remains deferred pending the separate [native module](docs/plan/NATIVE-TRADE-MODULE.md).

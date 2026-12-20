@@ -1,0 +1,1 @@
+.addon-guide{margin:24px 0 8px;padding:12px 0;border-block:1px solid var(--rp-line)}summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;color:var(--rp-accent);font-weight:600}summary:focus-visible{outline:3px solid var(--rp-gold);outline-offset:3px}ol{max-width:70ch;padding-left:24px}li{padding:6px 0;color:var(--rp-muted)}

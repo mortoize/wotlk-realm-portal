@@ -10,7 +10,7 @@ using MySqlConnector;
 using Microsoft.Extensions.Logging;
 namespace RealmPortal.Functions;
 
-public sealed partial class PortalFunctions(PortalEngineHost host, IConfiguration config, ILogger<PortalFunctions> logger)
+public sealed partial class PortalFunctions(PortalEngineHost host, PortalAddonHost addons, IConfiguration config, ILogger<PortalFunctions> logger)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web){RespectNullableAnnotations=true,MaxDepth=32};
     [Function("PortalDummy")]
@@ -24,6 +24,7 @@ public sealed partial class PortalFunctions(PortalEngineHost host, IConfiguratio
             if (request.Method == "GET" && path == "health") return await Reply(request,host.Mode=="Native"?(object)new { status = "healthy", mode = "native", check = "liveness" }:new{status="healthy",mode="dummy",nativeConnections=false});
             var expected = config["BackendServiceKey"] ?? "";
             if (expected.Length < 16 || !request.Headers.TryGetValues("X-Portal-Service-Key", out var keys) || !keys.Contains(expected, StringComparer.Ordinal)) return await Reply(request, new { error = "Internal service key required." }, HttpStatusCode.Unauthorized);
+            if (request.Method == "GET" && (path == "addons" || path.StartsWith("addons/download/", StringComparison.Ordinal))) return await PublicAddonRoute(request, path, token);
             if(path=="setup")
             {
                 var owner=request.Headers.TryGetValues("X-Portal-Setup-Token",out var ownerValues)?ownerValues.FirstOrDefault()??"":"";
@@ -77,6 +78,7 @@ public sealed partial class PortalFunctions(PortalEngineHost host, IConfiguratio
             if(path=="security"&&request.Method=="GET")return await Reply(request,await host.Security.GetAsync(actor,token));
             if(path=="security/actions"&&request.Method=="POST"){var input=await JsonSerializer.DeserializeAsync<SecurityCommand>(request.Body,Json,token)??throw new DemoException("Érvénytelen biztonsági kérés.");return await Reply(request,await host.Security.ExecuteAsync(actor,input,token));}
             if(actor.SecurityOnly&&path is not ("auth/session" or "auth/logout"))throw new DemoException("Előbb fejezd be a TOTP párosítását.",403);
+            if(path == "admin/addons") return await AdminAddonRoute(request, engine, actor, token);
             if(path=="trade"||path.StartsWith("trade/",StringComparison.Ordinal))return await TradeRoute(request,path,engine,actor,token);
             if(path=="store"||path=="store/review"||path=="store/sets"||path.StartsWith("store/admin/",StringComparison.Ordinal))
             {
