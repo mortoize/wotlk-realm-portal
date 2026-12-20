@@ -37,3 +37,5 @@ The user has repeatedly prohibited native core/module edits in this Web/Function
 ## Queued follow-up
 
 After complete Trade: public recommended-addons page, offering the owner's latest published Stable and RC assets from public repositories only, with an in-host Functions refresh worker. This is queued, not a substitute for completing Trade.
+
+The user confirmed that native code stays in a separate session. The concrete handoff is [mod-portal-trade implementation plan](plan/NATIVE-TRADE-MODULE.md); other portal features continue independently.
