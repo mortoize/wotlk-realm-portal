@@ -6,6 +6,9 @@ Status: planning only, 2026-12-20. No addon, portal feature, native module, sche
 
 - The collector runs in the **applicant's own ordinary Warmane client**. No operator-controlled Warmane witness client is required; that earlier proposal was rejected.
 - A dedicated transfer addon collects in-game data and exports a bounded package. The player uploads/pastes it into the portal, which validates it before creating an import plan.
+- The addon guides the player through required collection steps, then asks for a separate export password and confirmation. The exported package is actually password-encrypted; the same password is required at import.
+- This product uses **only original WotLK 3.3.5a capabilities**: stock Lua 5.1 and stock game APIs. No ElvUI, DataStore, LuaJIT, WrathClassicAPI, injected/native extension, desktop helper or modified client is a runtime requirement. This explicit task constraint supersedes the general preference for optional extended APIs.
+- Significant addon obfuscation was requested as a deterrent. It is recorded as a packaging decision under discussion, not as evidence authenticity or an implemented protection. The policy/public-source concerns below must be addressed before choosing that direction.
 - Required transfer scope includes completed and active quests, achievements, combat pets, companions, mounts and inventory. Inventory means equipment, carried bags/items, personal bank and keyring; exact instances and container relationships matter. Existing level, skills, spells, professions/recipes, talents and Glyphs must also be represented by an explicit capability map.
 - **An admin reviews packages containing data that public sources cannot verify.** Approval permits automatic execution of the frozen plan; it does not turn applicant-reported data into provider-authenticated facts. Inventory/bank make this a real admin step for most complete transfers, not an exceptional screen that ordinary full requests bypass.
 - Only a newly created destination character is allowed. The authenticated portal/WotLK account owns it. The Warmane source remains unchanged.
@@ -45,7 +48,7 @@ No live source change challenge, source rename test or character import has been
 
 1. **Start in the portal.** Select the destination realm and Warmane source. Functions issues a short-lived request/capture code bound to the signed-in account and source realm/name. Capture code binds a session; it does not authenticate exported values.
 2. **Collect in-game.** Enter the code in the transfer addon. A checklist guides the player through quest history, achievements, bags/bank, learned collections and any combat-pet/stable steps. Only the current source character is collected.
-3. **Export and upload.** Copy a JSON package from the addon into the portal, or upload the corresponding JSON file. The ordinary addon uses supported Lua APIs and its own SavedVariables; arbitrary HTTP/file writing is not assumed. Optional future desktop conversion must not become an extra required server service.
+3. **Password-protected export and upload.** After collection is complete, the player sets and confirms a separate export password. Export an authenticated encrypted envelope, not plaintext JSON. Upload/paste it and enter the same password in the portal. The ordinary addon uses stock Lua APIs and its own SavedVariables; arbitrary HTTP/file writing and a desktop crypto helper are not assumed. Wrong password or failed authentication cannot produce a partial import.
 4. **Validate and corroborate.** Functions validates package/version/identity binding, completeness and local content compatibility, fetches admitted public evidence and builds a per-section comparison. Unavailable public data stays unknown.
 5. **Preview.** Show the new character, exact sections/counts, exclusions or unresolved fields, and destination compatibility. The player confirms the exact plan. A required unsupported section blocks a complete import instead of being silently dropped.
 6. **Admin review where required.** Show public matches, reported-only sections, identity confidence, contradictions and previous source claims. GM approves or rejects the exact snapshot/plan/policy revision and scope. Reasons remain optional; the structured decision, actor and time are mandatory. Editing data or material policy/plan changes invalidate both confirmation and approval.
@@ -72,9 +75,28 @@ flowchart LR
 
 ## Transfer addon and collection contract
 
-Proposed independent product: `Mortoizes_CharacterTransfer`, original WotLK 3.3.5a / Interface 30300 / Lua 5.1. No mandatory ElvUI or DataStore installation. Use a valid Wrath API capability where available, with complete legacy support; a version/namespace alone is not evidence that an API works.
+Proposed independent product: `Mortoizes_CharacterTransfer`, original WotLK 3.3.5a / Interface 30300 / stock Lua 5.1 only. No ElvUI/DataStore installation or optional extended-client API path. The sole client acceptance baseline is the ordinary supported 3.3.5a client, including its stock bit library. Standalone Lua functional tests do not replace that client acceptance.
 
-Our maintained DataStore already demonstrates completed-quest queries, achievement collection, containers and companion/mount enumeration. Reuse reviewed patterns or optional read-only adapters; do not copy foreign SavedVariables, take over InspectData's inspect queue, or export stale alt records as current evidence. Existing DataStore_Pets covers CRITTER/MOUNT; that is not a Hunter-stable collector. Reused licensed code keeps its license and attribution.
+Our maintained DataStore already demonstrates completed-quest queries, achievement collection, containers and companion/mount enumeration. Its reviewed stock-API patterns are design references, not addon dependencies or optional capture providers. Do not copy foreign SavedVariables, take over InspectData's inspect queue, or export stale alt records as current evidence. Existing DataStore_Pets covers CRITTER/MOUNT; that is not a Hunter-stable collector. Reused licensed code keeps its license and attribution.
+
+### Guided collection and export
+
+The wizard presents the next necessary action, a reason, observed progress and a completion state. Opening a window is not proof that its data finished loading. It waits for the relevant stock event/cache response and checks the current character/capture generation before marking a section complete.
+
+| Step | Player action / completion condition |
+| --- | --- |
+| Identity | Confirm the current character and paste the portal capture code; source realm/name/GUID remain visible |
+| Quest history and log | Run the supported completed-quest query and await its response; collect active objectives. Request a window only when the tested stock collector needs it |
+| Achievements | Collect the admitted IDs/criteria in bounded batches; show counts and unresolved entries, not a blocking full scan |
+| Inventory and bank | Scan equipment/bags/keyring; ask the player to open the personal bank and wait for its current contents/bags |
+| Professions and builds | Guide through required profession windows/filters. Read supported spec/Glyph data without requiring an unnecessary paid respec or spec switch |
+| Mounts and companions | Collect learned entries through stock companion APIs; distinguish an empty list from an unavailable collection |
+| Combat pets | Guide applicable Classes through active pet/stable collection and any actually necessary player-performed pet changes; unknown pets remain incomplete |
+| Final check | List complete/incomplete sections and counts. Freeze one exact payload; relevant changes require a refreshed section/payload |
+| Password and encryption | Separate masked password + confirmation, optional reveal, progress and cancellation; no source/target account password reuse requirement |
+| Save and import | Report encrypted package ready separately from file saved. Copy bounded output or save through ordinary SavedVariables persistence, then guide to the matching portal import |
+
+The addon does not automatically operate bank/stable/profession gameplay controls. Cancel, logout/reload or source changes have explicit outcomes. Raw collection and password stay out of SavedVariables; a reload before an encrypted export is ready requires recollection. Only the encrypted envelope and safe operational metadata may persist.
 
 Each section carries schema version, source GUID/name/realm binding, capture generation, observed time, expected/observed counts, completeness and errors. States include not_started, collecting, complete, not_applicable, stale and failed. Complete-empty is distinct from an unopened bank or unavailable API. Only a genuine inapplicable Class feature can be not_applicable.
 
@@ -97,11 +119,38 @@ Useful legacy references: [quest history](https://warcraft.wiki.gg/wiki/API_GetQ
 
 Exact item fidelity is not established by an ItemID/link alone. Binding, charges, durability, expiry and other instance properties need their own capture/support evidence. Unknown properties cannot silently become full charges, full durability or a different binding state. Any proposed normalization is an explicitly revised preview requiring approval; unsupported mandatory preservation remains blocked.
 
-### Package format and intake
+### Password-encrypted package and intake
 
-Versioned JSON has request/capture identity, source identity, client/addon capabilities, sections and their diagnostics. Proposed initial decoded limit: 4 MiB, depth 16, strict section/row/string limits derived from reviewed WotLK fixtures. No executable Lua, runtime types, arbitrary archives/URLs or credential fields. File size limits alone do not replace per-array validation. Compression, if later needed, has explicit decoded-size limits and uses established libraries.
+The plaintext inside the encryption envelope is versioned JSON with request/capture identity, source identity, stock capabilities, sections and diagnostics. Proposed initial decoded limit: 4 MiB, depth 16, strict section/row/string limits derived from reviewed WotLK fixtures. Encoded/encrypted upload limits account for envelope/Base64 overhead separately. No executable Lua, runtime types, arbitrary archives/URLs or credential fields. Compression, if later needed, has explicit decoded-size limits and uses established libraries.
+
+Requirements for the encryption profile:
+
+- Use established authenticated encryption or a reviewed Encrypt-then-MAC construction, with a password KDF and separate keys where required. No proprietary cipher, embedded addon secret or encoding presented as encryption. The final wire profile is not selected merely because a library exposes an encrypt(password, text) helper.
+- A stock-Lua feasibility candidate is a reviewed pure-Lua implementation of AES-256-CBC + HMAC-SHA-256, with PBKDF2-HMAC-SHA-256 key derivation. This is a candidate for functional/library review, not an accepted production cryptographic implementation. Prefer an established authenticated-encryption library/profile if actual stock-client support can be demonstrated. Never silently negotiate a weaker suite.
+- The original game APIs are not assumed to provide a cryptographic random-byte API. A proposed source of salt/IV/other required randomness is a fresh Functions-issued export ticket, copied via the portal. Do not use game timestamps, character attributes or math.random as the security randomness source.
+- The entropy/ticket lifecycle is an explicit feasibility gate: each new payload needs fresh parameters; ticket reuse, interrupted export, client restart and repeated copy must be handled without encrypting different payloads under reused parameters. One possible exchange freezes the payload first, submits its digest as an export intent, and binds the returned ticket to those exact bytes. This exchange requires review and interoperability tests; it is not a newly invented replacement cipher or an already validated protocol.
+- KDF parameters, suite/version and lengths have strict approved bounds. The stock-client cost/memory/UI budget must be demonstrated without silently lowering the security profile. Password encoding is specified identically in Lua and .NET, with no undocumented trimming/normalization.
+- The envelope authenticates its relevant metadata and ciphertext. Import verifies the envelope before parsing/decompressing its contents. Wrong password or a damaged envelope returns a safe failure; no partial fields become usable evidence.
+- The export password is supplied again at import over the existing protected session, never through a URL. Do not log, persist, mail or store it in browser storage, SavedVariables, evidence or receipts. Clear UI values/references after use; Lua string garbage collection is not a guaranteed secure-memory erasure facility.
+- If a password is lost before successful unlock, create a fresh export with a fresh ticket/password. There is no password-reset backdoor for that encrypted file. The same saved ciphertext may be copied again; a changed package is a new export.
+
+Stock Lua has no arbitrary file/network API. Large output should not require rendering megabytes into an EditBox. A primary file route can persist **one armored encrypted string** as this addon's own SavedVariable through normal UI reload/logout. The portal may extract it with a narrowly specified declarative wrapper parser that accepts only that expected scalar and bounded ciphertext, never by executing Lua. Direct pasted armored ciphertext is another transport. Plaintext JSON export/import is not a fallback for this feature.
+
+After the owner successfully unlocks and validates the package, store the private canonical snapshot under the portal's existing server-managed at-rest encryption for later GM review and background execution. Keep the original encrypted envelope as bounded evidence. The background worker/admin does not need the player's export password; their access is governed by portal authorization. This is therefore not a promise that the operator cannot access the reviewed character data.
+
+The password protects package confidentiality and authenticated packaging. Because the player knows it and controls the client, it does not attest that exported possessions/progress are true. Public-source corroboration, GM acceptance and both ledgers remain mandatory under the accepted policy.
+
+References: [OWASP cryptographic storage](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html), [stock Lua/bit-library boundary](https://warcraft.wiki.gg/wiki/Lua_functions). [Lua Lockbox](https://github.com/somesocks/lua-lockbox) and [aeslua](https://github.com/bighil/aeslua) demonstrate pure-Lua primitives, not an approved ready-made exporter: compatibility, packaging, maintenance/license, KDF/randomness handling, responsiveness and .NET interoperability still need acceptance.
 
 Keep raw-file digest, normalized snapshot digest and frozen plan digest distinct. Functions computes these from the received/canonical data; it does not trust a digest supplied by the addon. A different nonce/timestamp makes a different file without making a different source character. Source passwords, cookies, OTP secrets and unrelated account/alt data are never collected. UI labels and error text use localization catalogs; WoW identifiers and names retain their canonical form.
+
+### Requested obfuscation and release constraints
+
+Significant obfuscation is a requested deterrence layer, not a trust or cryptographic boundary. This plan does not select a bytecode packer, encrypted code loader, virtual machine or native extension. Shipping readable source remains necessary under the existing publication workflow unless that product policy is explicitly changed; obfuscating one artifact would not make public source a secret.
+
+There is a concrete policy issue: Blizzard's published [UI Add-On Development Policy](https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534/1), point 2, requires visible code and prohibits hiding/obfuscating addon code. This is a statement of that published policy, not a determination that Warmane has granted or denied a separate exception. Do not claim that a private target realm automatically resolves the source-platform/distribution policy.
+
+Recommendation: keep intentional heavy obfuscation unapproved as the default packaging direction and put the authoritative checks in Functions/native code. Preserve source, licenses, reproducible artifact/version identity, diagnostics and the stock-client performance budget. A package manifest or client-reported self-check is useful for delivery/diagnostics, not proof that an unmodified addon ran or that its data is authentic. Password-encrypting the user's exported data is a separate requirement from hiding executable addon code.
 
 ## Public control check without an operator client
 
@@ -159,7 +208,7 @@ Whether a companion core adapter is needed is for the native implementation to p
 
 Extend the existing migration request/policy records with immutable package/section snapshots, proof observations, review decisions, preview/plan revisions, global source claims, durable jobs and native receipt projections. Scope every read/write to the WotLK account or current realm GM. Add EF migrations only when implementation starts.
 
-Admin settings separate discovery, admission, execution pause and reconciliation. Configure allowed source realms, compatible content, required sections, review policy, account allowance, capture expiry and evidence retention. Full named scope is the default target; a narrower optional product tier is labelled partial and cannot masquerade as full transfer. Proposed retention: raw export 7 days after terminal state, approved snapshot/proof 30 days, minimal claim/receipt tombstones long term; show the policy before upload.
+Admin settings separate discovery, admission, execution pause and reconciliation. Configure allowed source realms, compatible content, required sections, review policy, account allowance, capture expiry and evidence retention. Full named scope is the default target; a narrower optional product tier is labelled partial and cannot masquerade as full transfer. Proposed retention: original password-encrypted envelope 7 days after terminal state, server-encrypted approved snapshot/proof 30 days, minimal claim/receipt tombstones long term; show the policy before upload. Export passwords are not a retained field.
 
 Player flow becomes Source → Addon checklist/export → Validation/preview → Admin review if needed → Import progress/result. The admin grid shows source identity confidence, account, realm, required review sections, claim conflicts and selected job details. Each section shows collected, incomplete, corroborated, reported, admin accepted, blocked, applying or completed with counts and reasons. Required bank/stable steps have one clear recovery action. No mandatory free-text reason or separate quote button.
 
@@ -169,17 +218,19 @@ The browser receives section summaries and bounded pages, not thousands of quest
 
 ## Work packages and acceptance before activation
 
-1. **Read-only collection spike:** ordinary 3.3.5a client fixtures for quests, achievement criteria, item instances/bank/keyring and every combat-pet/stable case. Demonstrate complete/empty/unavailable distinctly, invalidation and bounded scan cost. User drives the client; no current native gameplay acceptance is claimed.
+1. **Read-only collection and encrypted-export feasibility:** ordinary stock 3.3.5a client fixtures for quests, achievement criteria, item instances/bank/keyring and every combat-pet/stable case. Demonstrate complete/empty/unavailable distinctly, invalidation and bounded scan cost. Separately prove the selected password format's Lua/.NET functional interoperability, approved randomness/ticket lifecycle, password handling, bounded file wrapper and responsive operation with no extended-client dependencies. No weakening/fallback on failure. User drives the client; no current native gameplay acceptance is claimed.
 2. **Source corroboration spike:** versioned fixtures per admitted realm; test reversible Armory transitions, cache delay, duplicate ItemIDs, HTTP 200 empty/error, rate limit, rename and declared GUID ambiguity. Record which fields remain GM-reviewed.
 3. **Native importer in the separate server session:** publish the typed bulk/capability/receipt contract; prove quarantine, all required sections, reward suppression and crash recovery on disposable accounts/realm.
 4. **Addon and portal implementation:** separate addon product, versioned JSON, guided capture, EF claim/job/review records, exact-plan confirmation and reconciliation. No secret embedded in the addon.
 5. **End-to-end isolated acceptance:** known source fixture → addon package → visible comparison → GM approval where needed → one playable new destination. Compare all required records and mappings; verify source unchanged and that rejecting/retrying does not grant anything extra.
 6. **Controlled operator activation:** missing mandatory capabilities block admission; take coordinated backups and publish/deploy only through their normal accepted workflows. No activation or deployment occurs in this planning task.
 
-Required failure tests include repeat export/new request/different target realm/account; changed name/declared GUID; reused capture code; modified file after approval; missing/unopened bank; stale mixed-character sections; localized/ambiguous quest progress; unsupported custom item/spell/quest/pet; closed stable; stack/bag/unique-equipped conflicts; double quest/achievement rewards; pending FF reservation; target name/capacity race; crash before/after each native component/publication/receipt; lost response; cancel versus commit; database restore with missing claims; target deletion/Trade transfer after completion; inaccessible realm during reconciliation and privacy leakage. An unsupported required record blocks or awaits an explicitly revised plan; it is not silently discarded.
+Required failure tests include wrong export password, envelope/header alteration, unsupported suite/parameters, ticket reuse/restart, file-wrapper code rejection and password persistence/logging; repeat export/new request/different target realm/account; changed name/declared GUID; reused capture code; modified file after approval; missing/unopened bank; stale mixed-character sections; localized/ambiguous quest progress; unsupported custom item/spell/quest/pet; closed stable; stack/bag/unique-equipped conflicts; double quest/achievement rewards; pending FF reservation; target name/capacity race; crash before/after each native component/publication/receipt; lost response; cancel versus commit; database restore with missing claims; target deletion/Trade transfer after completion; inaccessible realm during reconciliation and privacy leakage. An unsupported required record blocks or awaits an explicitly revised plan; it is not silently discarded.
 
 ## Remaining decisions and engineering proofs
 
 The source-client collector and GM review rule are selected. No operator witness client is planned. Still settle scope for gold/currencies and external mail/AH assets separately if desired. Completed quest history, active quests, achievements, pets/mounts and personal inventory/bank stay in the required design.
+
+The guided wizard, password-encrypted export and stock-only client constraint are selected. The actual reviewed encryption profile/library, randomness/ticket lifecycle and client cost remain technical acceptance gates. Requested heavy obfuscation remains a disputed packaging choice with the explicit policy/public-source constraints above; it is not recorded as an accepted security guarantee.
 
 Before implementation estimates or automatic activation can be promised, the collection spike must establish the exact legacy fields for pet species/state, active/timed/reset quest progress and item instance properties. The native session must prove complete import plus receipt/publication consistency. Manual acceptance handles trust; it cannot manufacture missing data or make an unsupported native write safe.
