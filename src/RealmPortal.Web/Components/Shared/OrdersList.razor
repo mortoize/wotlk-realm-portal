@@ -6,7 +6,8 @@
  {
   <article class="order" @key="order.Id"><div class="row between"><h2>@L.Text(order.Name) · @order.Target</h2><span class="tag @(order.Status=="completed"?"ok":order.Status=="failed"?"bad":"")">@L[NativeStatus(order.Status)]</span></div>
   <p>@order.RealmId · @order.Price SHARD · @order.Id</p><p>@L.Text(order.Note)</p>
-  @if(order.Status is not ("completed" or "failed" or "cancelled" or "expired" or "no_changes"))
+  @if(order.Name.StartsWith("Trade · ",StringComparison.Ordinal)){<a href="@(AdminView?"/admin/trade":"/trade")">@L["Trade · játékospiac"]</a>}
+  else if(order.Status is not ("completed" or "failed" or "cancelled" or "expired" or "no_changes"))
   {
    <div class="actions">
    @if(!AdminView){<button @onclick="()=>NativeCommand(order,DemoOperation.RefreshServiceOrder)" disabled="@Session.Busy">@L["Állapot ellenőrzése"]</button>

@@ -35,3 +35,5 @@ Current character spell reads use guid/spell/specMask. The admin journal has bou
 ## Reference pricing candidate0.5.0-RC2
 
 The focused Store rule editor places reference-iLvl/Heroic fields first, automatic before/after preview next, and explicit save last. Five locales, three templates and shared Heroic item tooltips use the typed Functions contract. Browser-side catalog or money calculation is not introduced. See docs/STORE.md and docs/STORE-REFERENCE-PRICING-VERIFICATION.md.
+
+Trade pages are `/trade` and the separate GM-only `/admin/trade`. The Web uses typed Functions HTTP calls for paging, asset selection, confirmation and policy updates; it never accesses a game or portal database. The native readiness notice is authoritative and no client-side switch enables fulfillment. See the included `docs/TRADE.md`.

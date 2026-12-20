@@ -1,0 +1,15 @@
+<form @onsubmit="Apply" @onsubmit:preventDefault><fieldset class="auction-filters trade-filters @(Query.Scope!="market"?"has-status":null)" disabled="@Busy">
+ <label class="auction-wide">@L["Hirdetés keresése"]<input type="search" @bind="search" maxlength="80" placeholder="@L["Tárgy, karakter vagy eladó"]"/></label>
+ <label>@L["Kategória"]<select @bind="kind" @bind:after="Apply"><option value="all">@L["Minden hirdetés"]</option><option value="item">Epic items</option><option value="gold">Gold</option><option value="character">@L["Teljes karakterek"]</option></select></label>
+ <label>@L["Rendezés"]<select @bind="sort" @bind:after="Apply"><option value="newest">@L["Legújabb elöl"]</option><option value="name">@L["Név szerint"]</option><option value="price-asc">@L["Ár növekvő"]</option><option value="price-desc">@L["Ár csökkenő"]</option></select></label>
+ @if(Query.Scope!="market"){<label>@L["Állapot"]<select @bind="status" @bind:after="Apply"><option value="all">@L["Minden állapot"]</option>@foreach(var value in new[]{"reserving","active","sale-pending","sold","return-pending","returned","rejected"}){<option value="@value">@L[TradePresentation.Status(value)]</option>}</select></label>}
+ <button type="submit" disabled="@Busy">@L["Keresés"]</button>
+</fieldset></form>
+@code {
+ [Parameter,EditorRequired] public TradeQuery Query{get;set;}=null!;
+ [Parameter] public bool Busy{get;set;}
+ [Parameter] public EventCallback<TradeQuery> OnChange{get;set;}
+ private string search="",kind="all",sort="newest",status="all";
+ protected override void OnParametersSet(){search=Query.Search;kind=Query.Kind;sort=Query.Sort;status=Query.Status;}
+ private Task Apply()=>Busy?Task.CompletedTask:OnChange.InvokeAsync(Query with{Search=search,Kind=kind,Sort=sort,Status=status,Page=1});
+}

@@ -67,7 +67,7 @@ public sealed partial class DummyEngine
             case DemoOperation.ValidateTheme: Admin(a); ValidateTheme(r.Value); return "A theme-manifest alakja és színei érvényesek; csomagtelepítés nem történt.";
             case DemoOperation.ActivateTheme: Admin(a); ValidateTheme(r.Value); settings = settings with { ThemeManifest = r.Value! }; audit.Insert(0, new(a.Name, "Theme-minta", r.Reason ?? "Előnézet", "Validált tokenek memóriában", Now)); return "A saját theme mintája mentve; teljes RCL-template betöltés nincs.";
             case DemoOperation.ResetDemo:
-                accounts[a.AccountId] = new(); characters.RemoveAll(c => c.AccountId == a.AccountId); characters.AddRange(DemoSeed.Characters().Where(c => c.AccountId == a.AccountId)); foreach (var id in quotes.Keys.Where(id => quoteOwners[id] == a.AccountId).ToArray()) { quotes.Remove(id); quoteOwners.Remove(id); }
+                ResetTrade(a); accounts[a.AccountId] = new(); characters.RemoveAll(c => c.AccountId == a.AccountId); characters.AddRange(DemoSeed.Characters().Where(c => c.AccountId == a.AccountId&&!characters.Any(existing=>existing.Id==c.Id))); foreach (var id in quotes.Keys.Where(id => quoteOwners[id] == a.AccountId).ToArray()) { quotes.Remove(id); quoteOwners.Remove(id); }
                 foreach (var key in requests.Keys.Where(k => k.StartsWith(a.AccountId + ":")).ToArray()) requests.Remove(key); return "Csak a saját dummy walletet és rendeléseket állítottuk alaphelyzetbe.";
             default: throw new DemoException("Ismeretlen művelet.");
         }

@@ -1,0 +1,21 @@
+<div class="trade-grid" aria-busy="@Busy.ToString().ToLowerInvariant()">
+ <table class="auction-table"><caption class="auction-caption">@L["Trade · teljes csomagár SHARD-ban"]</caption>
+ <thead><tr><th>@L["Hirdetés"]</th><th>@L["Mennyiség / eladó"]</th><th>@L["Ár"]</th>@if(ShowStatus){<th>@L["Állapot"]</th>}<th>@L["Művelet"]</th></tr></thead>
+ <tbody>@foreach(var row in Page.Rows){<tr @key="row.Id">
+  <td data-label="@L["Hirdetés"]">@if(int.TryParse(row.ItemId,out var item)){<StoreItemLink Product="@(new(item,row.Name,"armor","",4,0,0,"","",row.Price,false,""))" RealmId="@row.Realm"/>}else{<strong class="@(row.Kind=="item"?"rarity-4":null)">@row.Name</strong>}</td>
+  <td data-label="@L["Mennyiség / eladó"]">@TradePresentation.Quantity(row.Kind,row.Quantity)<span class="auction-meta">@row.Seller @if(row.Owned){<span> · @L["Saját hirdetés"]</span>}</span></td>
+  <td data-label="@L["Ár"]" class="auction-price">@TradeRules.Sum(row.Price,row.Fee) SHARD</td>
+  @if(ShowStatus){<td data-label="@L["Állapot"]">@L[TradePresentation.Status(row.Status)]</td>}
+  <td><button disabled="@Busy" @onclick="()=>OnSelect.InvokeAsync(row)">@L["Részletek"]</button></td>
+ </tr>}
+ @if(Page.Rows.Length==0){<tr><td colspan="@(ShowStatus?5:4)"><div class="auction-empty"><h2>@L["Nincs megfelelő hirdetés"]</h2><p>@L["Válassz másik keresést, kategóriát vagy realmet."]</p></div></td></tr>}
+ </tbody></table>
+ <div class="row between trade-pager"><button disabled="@(Busy||Page.Page<=1)" @onclick="()=>OnPage.InvokeAsync(Page.Page-1)">@L["Előző oldal"]</button><span>@L.Format("{0}/{1}. oldal",Page.Page,Page.Pages) · @L.Format("{0} találat",Page.Total)</span><button disabled="@(Busy||Page.Page>=Page.Pages)" @onclick="()=>OnPage.InvokeAsync(Page.Page+1)">@L["Következő oldal"]</button></div>
+</div>
+@code{
+ [Parameter,EditorRequired] public TradePage Page{get;set;}=null!;
+ [Parameter] public bool Busy{get;set;}
+ [Parameter] public bool ShowStatus{get;set;}
+ [Parameter] public EventCallback<TradeListing> OnSelect{get;set;}
+ [Parameter] public EventCallback<int> OnPage{get;set;}
+}

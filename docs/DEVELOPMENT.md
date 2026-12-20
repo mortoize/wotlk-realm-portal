@@ -24,6 +24,7 @@ Use only the guarded local test database:
 
 ```powershell
 docker compose -f compose.persistence-test.yaml up -d --wait
+docker exec -e MYSQL_PWD=local-root-test-only realmportal-persistence-tests-mysql-1 mysql -uroot -e "CREATE DATABASE IF NOT EXISTS realmportal_trade_probe_20261220; GRANT ALL PRIVILEGES ON realmportal_trade_probe_20261220.* TO 'realmportal_tests'@'%';"
 $env:PORTAL_TEST_MYSQL='Server=127.0.0.1;Port=17831;Database=realmportal_tests;User=realmportal_tests;Password=local-test-only;SslMode=None;AllowPublicKeyRetrieval=True'
 dotnet test tests/RealmPortal.Native.Tests/RealmPortal.Native.Tests.csproj -c Release --no-build --logger trx --results-directory artifacts/native-unit
 ```

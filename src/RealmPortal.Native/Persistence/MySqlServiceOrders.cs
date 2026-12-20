@@ -107,6 +107,7 @@ public sealed class MySqlServiceOrders(PortalDataOptions options)
     {
         await using var db=Context();await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted,token);var root=await LockRoot(db,token);
         var row=await db.ServiceOrders.SingleAsync(x=>x.Id==id,token);
+        if(row.Kind=="trade")throw new DemoException("A Trade-rendelés a piactéren kezelhető.",409);
         if(Terminal(row.Status))return row;
         if(!manual&&row.Status==outcome.Status&&row.Message==outcome.Message&&(outcome.OperationId is null||outcome.OperationId==row.NativeOperationId)&&outcome.CanCancel==row.CanCancel)return row;
         if(manual&&row.Status is not ("unknown" or "dispatching"))throw new DemoException("Csak bizonytalan rendelés zárható le kézzel.",409);

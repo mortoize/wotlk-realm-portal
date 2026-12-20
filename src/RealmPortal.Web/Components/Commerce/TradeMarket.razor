@@ -1,0 +1,19 @@
+@inherits PortalPage
+@inject IPortalTrade Backend
+<div class="trade-market">
+<div class="title trade-heading"><div class="trade-title"><h1>@L["Trade · játékospiac"]</h1>@if(!AdminMode){<button class="primary" disabled="@(Locked||!Available)" @onclick="NewListing">@L["Új hirdetés"]</button>}</div><p>@L["Eladható Epic itemek bármely tárgyosztályból, gold és teljes karakter — SHARD-ért, játékosoktól."]</p></div>
+@if(message.Length>0){<p class="@(failed?"notice":"notification")" role="@(failed?"alert":"status")">@L.Text(message)</p>}
+@if(pending is not null){<button @onclick="Retry" disabled="@busy">@L["Előző kérés ellenőrzése"]</button>}
+@if(page is {} data){
+ @if(!data.Availability.Items&&!data.Availability.Gold&&!data.Availability.Characters){<p class="note" role="status">@L.Text(data.Availability.Message)</p>}
+ <div class="actions trade-tabs" role="group" aria-label="@L["Trade nézetek"]">
+  @foreach(var tab in tabs){<button class="@(query.Scope==tab.Key?"primary":null)" aria-pressed="@((query.Scope==tab.Key).ToString().ToLowerInvariant())" disabled="@busy" @onclick="()=>Scope(tab.Key)">@L[tab.Label]</button>}
+  @if(AdminMode){<button disabled="@busy" @onclick="Reload">@L["Adatok frissítése"]</button>}
+ </div>
+ @if(AdminMode&&policy is not null){<TradePolicyForm Policy="policy" Busy="Locked" OnSave="SavePolicy"/>}
+ <TradeFilters Query="query" Busy="busy" OnChange="Change"/>
+ @if(selling&&policy is not null){<TradeSellForm Characters="Session.OwnCharacters.Where(x=>!x.IsBot).ToArray()" CharacterId="@sellCharacter" Candidates="assets" Policy="policy" Busy="Locked" OnCharacter="LoadAssets" OnSubmit="Create" OnClose="CloseSell"/>}
+ @if(busy){<p role="status">@L["Betöltés…"]</p>}else{<TradeListingsTable Page="data" Busy="busy" ShowStatus="@(query.Scope!="market")" OnSelect="Select" OnPage="Paginate"/>}
+ @if(detail is not null){<TradeDetails Detail="detail" Busy="Locked" ReceiverReady="@(PurchaseBlocker.Length==0)" DisabledReason="@PurchaseBlocker" OnBuy="Buy" OnReturn="Return" OnClose="CloseDetail"/>}
+}else if(busy){<p role="status">@L["Betöltés…"]</p>}else if(Session.Actor is not null){<button @onclick="Reload">@L["Újrapróbálás"]</button>}
+</div>

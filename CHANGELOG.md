@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · Trade candidate
+
+- Add typed Functions Trade endpoints, portal EF/MySQL listing/escrow/operation/policy tables and SQL-leased recovery with existing SHARD holds, once-only buyer/seller settlement and persistent audit.
+- Add compact paged player marketplace, own listings/purchases, asset/price confirmation and separate GM policy/listing route across five locales and three themes.
+- Exercise exact item metadata, gold packages and same-GUID characters in explicit Dummy mode. Native asset movement remains disabled pending its session/save/cache safety gate; no native source/image or production game data changes are included.
+- Add real MySQL concurrency/recovery tests, isolated cross-schema/stale-save experiments and HTTP/browser coverage.
+
 ## 0.5.0-RC3 · sprint release
 
 - Integrate the accepted native Store, rule-based pricing/FF sets, profession API1, Store/journal corrections and reference iLvl/Heroic/faction eligibility work into main with preserved history.

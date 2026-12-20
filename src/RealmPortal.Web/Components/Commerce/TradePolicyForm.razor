@@ -1,0 +1,12 @@
+<details class="section trade-policy"><summary>@L["Trade beállítások"]</summary>
+ <div class="auction-filters"><label><input type="checkbox" @bind="items"/> Epic items</label><label><input type="checkbox" @bind="gold"/> Gold</label><label><input type="checkbox" @bind="characters"/> @L["Teljes karakterek"]</label><label>@L["Vevői díj"] · SHARD<input @bind="fee" inputmode="numeric" maxlength="50"/></label><label>@L["Hirdetés időtartama"]<select @bind="hours"><option value="24">24 h</option><option value="48">48 h</option><option value="72">72 h</option></select></label></div>
+ <p class="note">@L["A díj és az időtartam közös beállítás. A változás az új hirdetésekre érvényes."]</p><button disabled="@Busy" @onclick="Save">@L["Beállítások mentése"]</button>
+</details>
+@code{
+ [Parameter,EditorRequired] public TradePolicy Policy{get;set;}=null!;
+ [Parameter] public bool Busy{get;set;}
+ [Parameter] public EventCallback<TradePolicyRequest> OnSave{get;set;}
+ private bool items,gold,characters;private string fee="0";private int hours,revision=-1;
+ protected override void OnParametersSet(){if(revision==Policy.Revision)return;revision=Policy.Revision;items=Policy.Items;gold=Policy.Gold;characters=Policy.Characters;fee=Policy.Fee;hours=Policy.ListingHours;}
+ private Task Save()=>OnSave.InvokeAsync(new(Policy with{Items=items,Gold=gold,Characters=characters,Fee=fee,ListingHours=hours},Policy.Revision));
+}

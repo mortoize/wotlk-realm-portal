@@ -1,5 +1,7 @@
 # Trade: Functions-owned escrow
 
+Implementation follow-up: [Trade candidate behavior and limits](../TRADE.md). The assessment below records the design decision; it does not certify native fulfillment.
+
 Status: **architecture proposal, not an implemented or live-tested transfer**. Assessment 2026-12-20, following the user's request to reconsider the native-module prerequisite. This document supersedes the mandatory-module conclusion in the earlier [executor assessment](../TRADE-EXECUTOR-CONTRACT.md). No native source, game data, permissions, containers or running services were changed for this assessment.
 
 ## Decision
