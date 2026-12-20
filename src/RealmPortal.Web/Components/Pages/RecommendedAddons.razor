@@ -5,18 +5,18 @@
 @inject PortalRuntimeState Runtime
 @implements IAsyncDisposable
 <PageTitle>@L["Javasolt addonok"] · @Runtime.Title</PageTitle>
-<section class="addon-directory" aria-busy="@(busy?"true":"false")">
+<section class="addon-directory" data-ready="@(RendererInfo.IsInteractive&&!busy?"true":"false")" aria-busy="@(busy?"true":"false")">
  <PageHeading Title="@L["Javasolt addonok"]" Description="@L["Saját WotLK addonok és karbantartott forkok legújabb publikus Stable és RC csomagjai."]"/>
  @if(Download is "busy" or "unavailable"){<p class="notice" role="alert">@L[Download=="busy"?"A letöltés ellenőrzése folyamatban van. Próbáld újra.":"A csomag most nem tölthető le. Nyisd meg a kiadás oldalát, vagy próbáld újra később."]</p>}
  <AddonInstallGuide/>
- <AddonFilters Query="query" Busy="busy" OnChange="Load"/>
+ <AddonFilters Query="query" Busy="@(busy||!RendererInfo.IsInteractive)" OnChange="Load"/>
  @if(busy){<p role="status">@L["Betöltés…"]</p>}
  else if(error){<div class="notice" role="alert"><p>@L["Az addonlista most nem tölthető be. Próbáld újra."]</p><button @onclick="()=>Load(query)">@L["Újrapróbálás"]</button></div>}
  else if(data is {} result){
   <p class="addon-count" role="status">@L.Format("{0} addon",result.Total)</p>
   @if(result.Rows.Length==0){<div class="addon-empty"><h2>@L["Nincs elérhető addon"]</h2><p>@L["Változtasd meg a keresést vagy a szűrőket. Új forrásnál az első ellenőrzés után jelennek meg a kiadások."]</p></div>}
   else{<ul class="addon-list">@foreach(var addon in result.Rows){<AddonReleaseRow @key="addon.Id" Addon="addon" Channel="@query.Channel"/>}</ul>}
-  <nav class="addon-pager" aria-label="@L["Lapozás"]"><button disabled="@(result.Page<=1)" @onclick="()=>Load(query with{Page=result.Page-1})">@L["Előző oldal"]</button><span>@L.Format("{0}/{1}. oldal",result.Page,result.Pages)</span><button disabled="@(result.Page>=result.Pages)" @onclick="()=>Load(query with{Page=result.Page+1})">@L["Következő oldal"]</button></nav>
+  <nav class="addon-pager" aria-label="@L["Lapozás"]"><button disabled="@(!RendererInfo.IsInteractive||result.Page<=1)" @onclick="()=>Load(query with{Page=result.Page-1})">@L["Előző oldal"]</button><span>@L.Format("{0}/{1}. oldal",result.Page,result.Pages)</span><button disabled="@(!RendererInfo.IsInteractive||result.Page>=result.Pages)" @onclick="()=>Load(query with{Page=result.Page+1})">@L["Következő oldal"]</button></nav>
  }
 </section>
 @code{

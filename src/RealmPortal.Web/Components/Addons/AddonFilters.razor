@@ -1,7 +1,7 @@
 <form class="addon-filters" @onsubmit="Search" @onsubmit:preventDefault>
- <label>@L["Addon keresése"]<input type="search" maxlength="80" @bind="search" @bind:event="oninput"/></label>
- <label>@L["Kategória"]<select value="@Query.Category" @onchange="Category"><option value="all">@L["Összes kategória"]</option>@foreach(var c in categories){<option value="@c">@L["Addon kategória: "+c]</option>}</select></label>
- <label>@L["Kiadási csatorna"]<select value="@Query.Channel" @onchange="Channel"><option value="all">Stable + RC</option><option value="stable">Stable</option><option value="rc">RC</option></select></label>
+ <label>@L["Addon keresése"]<input type="search" maxlength="80" disabled="@Busy" @bind="search" @bind:event="oninput"/></label>
+ <label>@L["Kategória"]<select value="@Query.Category" disabled="@Busy" @onchange="Category"><option value="all">@L["Összes kategória"]</option>@foreach(var c in categories){<option value="@c">@L["Addon kategória: "+c]</option>}</select></label>
+ <label>@L["Kiadási csatorna"]<select value="@Query.Channel" disabled="@Busy" @onchange="Channel"><option value="all">Stable + RC</option><option value="stable">Stable</option><option value="rc">RC</option></select></label>
  <button class="primary" type="submit" disabled="@Busy">@L["Keresés"]</button>
 </form>
 @code{
