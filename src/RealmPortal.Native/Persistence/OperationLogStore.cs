@@ -14,7 +14,7 @@ public sealed partial class MySqlPortalDocumentStore : IOperationLogStore
   if(query.Actor.Trim().Length>0&&selection.ActorIds is null||query.Character.Trim().Length>0&&selection.CharacterKeys is null||query.TargetAccount.Trim().Length>0&&selection.OwnerCharacterKeys is null)throw new InvalidOperationException("Identity filters must be resolved before querying the journal.");
   if(query.Kind=="operations")
   {
-   var rows=db.Receipts.AsNoTracking().Where(r=>r.RealmId!="global"&&realms.Contains(r.RealmId));
+   var rows=db.Receipts.AsNoTracking().Where(r=>r.RealmId=="global"?global:realms.Contains(r.RealmId));
    if(query.Realm!="all")rows=rows.Where(r=>r.RealmId==query.Realm);
    if(query.Status!="all")rows=rows.Where(r=>r.Status==query.Status);
    if(selection.ActorIds is {} actors)rows=rows.Where(r=>actors.Contains(r.ActorId));

@@ -1,0 +1,13 @@
+.movements-page{min-width:0}
+.movement-entry{margin-block:12px}
+.movement-form{display:block;min-width:0;min-inline-size:0;max-width:760px;margin:0 0 24px;padding:0;border:0}
+.movement-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:12px}
+.movement-inputs label{min-width:0}
+.movement-inputs select{width:100%}
+.movement-form .note{max-width:70ch;border:0;margin:12px 0;padding:0}
+.movement-history-heading{margin-top:28px}
+.movement-history-heading h2{margin:0}
+.movement-grid{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;margin-block:16px}
+.movement-grid table{width:100%;min-width:600px;table-layout:auto}
+.movement-grid th,.movement-grid td{white-space:nowrap;word-break:normal;overflow-wrap:normal}
+@media(max-width:760px){.movement-inputs{gap:12px}.movement-history-heading{align-items:flex-start;gap:12px;flex-wrap:wrap}}

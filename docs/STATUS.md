@@ -1,6 +1,8 @@
-# Implemented scope — 0.6.0-RC1
+# Implemented scope — 0.6.0-RC2
 
-This release integrates the accepted portal work from PR12–15 with preserved history. It contains two self-hosted images and fifteen portal EF migrations, including thirty own tables plus EF history. Runtime migration settings remain off on an existing installation. No native server code/image/schema/configuration is changed by this release.
+[Account movements](ACCOUNT-MOVEMENTS.md) adds real participant-only invitations and two independent account approvals, one additional own EF table/migration and explicit Dummy execution. Native movement/retirement execution remains gated pending the actual Trade consumer adapter and the separate account-wide native contract.
+
+This release integrates the accepted account-movement work from PR16 on top of RC1, with preserved history. It contains two self-hosted images and sixteen portal EF migrations, including thirty-one own tables plus EF history. Runtime migration settings remain off on an existing installation. No native server code/image/schema/configuration is changed by this release.
 
 | Area | Implemented | Remaining activation/development |
 | --- | --- | --- |
@@ -10,10 +12,10 @@ This release integrates the accepted portal work from PR12–15 with preserved h
 | Payments | Dummy, PayPal and Stripe adapters, packages/currency, verified provider events and once-only wallet credit | Merchant Sandbox/Live acceptance; refund/dispute administrative settlement and further selected providers |
 | Daily reward | Amount, mode and timezone settings | Reliable native world-entry evidence and actual daily eligibility/credit processing |
 | Recommended addons | Public own and maintained fork Stable/RC release assets, admin catalog and refresh | No source-client transfer addon is included |
-| Trade | Typed API, EF custody/settlement/receipts, marketplace/admin controls and complete explicit Dummy scenarios | Native asset movement is gated in this release. A newly published server module must be inspected and integrated in the next feature; the illustrative contract is not an implemented adapter |
+| Trade | Typed API, EF custody/settlement/receipts, marketplace/admin controls, complete explicit Dummy scenarios and a protocol foundation checked against the deployed API1 module | Native asset movement remains gated pending the durable consumer adapter and live acceptance; command availability alone does not establish settlement |
 | Warmane | Discovery, encrypted review-package receiver, section comparisons, player confirmation, explicit GM acceptance and global source reservation | Exporter Addon, stock-client interoperability, native importer and full end-to-end acceptance. Approval does not create a character or attest ownership |
 | Deleted characters | Realm-scoped GM retained-deletion search and expiring previews | Loaded retention policy and verified native restore completion/concurrency flow |
-| Account merge / character transfer | Design baseline only | New product feature after this release; both-account/receiver proof, exact scope and native capabilities must be established first |
+| Account merge / character transfer | Private invitations, frozen previews, independent fresh proof and approval by both accounts, expiry/cancellation, own EF/MySQL and scoped audit; complete explicit Dummy simulation | Native character movement consumer adapter and live acceptance; account merge additionally requires the separate account-wide source freeze/retirement contract |
 
 Current behavioral references: [Trade](TRADE.md), [migration evidence](MIGRATION-EVIDENCE.md), [deferred addon handoff](plan/TRANSFER-ADDON-HANDOFF.md), [lifecycle](CHARACTER-LIFECYCLE.md), [profession API1](PROFESSION-EXECUTOR-CONTRACT.md). Historical plans and verification reports retain their original dated observations; they do not override these implemented-scope statements.
 

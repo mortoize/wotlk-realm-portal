@@ -16,6 +16,7 @@ public sealed partial class DummyEngine
             request.Area == "player" && name is not ("TESTACCOUNT" or "FAMILYTEST"))
             throw new DemoException("Érvénytelen mintakód vagy account.", 401);
         var actor = new PortalActor("family-auth", name == "SERVERADMIN" ? "9001" : name == "FAMILYTEST" ? "102" : "101", name!, request.Area == "admin");
+        lock(gate)State(actor);
         return Task.FromResult(new DemoLoginResponse(actor));
     }
 

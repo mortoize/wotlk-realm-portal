@@ -5,6 +5,7 @@ namespace RealmPortal.Native.Persistence;
 
 public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) : DbContext(options)
 {
+    public DbSet<RealmPortal.Native.Movements.MovementRow> AccountMovements => Set<RealmPortal.Native.Movements.MovementRow>();
     public DbSet<RealmPortal.Native.Lifecycle.MigrationEvidenceRow> MigrationEvidence => Set<RealmPortal.Native.Lifecycle.MigrationEvidenceRow>();
     public DbSet<RealmPortal.Native.Lifecycle.MigrationClaimRow> MigrationClaims => Set<RealmPortal.Native.Lifecycle.MigrationClaimRow>();
     public DbSet<RealmPortal.Native.Lifecycle.LifecyclePolicyRow> LifecyclePolicies => Set<RealmPortal.Native.Lifecycle.LifecyclePolicyRow>();
@@ -39,6 +40,7 @@ public sealed class PortalDbContext(DbContextOptions<PortalDbContext> options) :
     public DbSet<PortalTradePolicyRow> TradePolicies => Set<PortalTradePolicyRow>();
     protected override void OnModelCreating(ModelBuilder model)
     {
+        RealmPortal.Native.Movements.MovementModel.Configure(model);
         model.UseCollation("utf8mb4_bin");
         RealmPortal.Native.Lifecycle.LifecycleModel.Configure(model);
         RealmPortal.Native.Lifecycle.MigrationEvidenceModel.Configure(model);

@@ -66,6 +66,16 @@ public sealed partial class AccountSecurityService(ISecurityStore store,IGameSec
     }
     public async Task<bool> IsRequiredAsync(string id,CancellationToken token=default){var a=await accounts.FindIdAsync(id,token)??throw Rejected();return Required(a,await store.ReadAsync(token));}
     public async Task<SecurityPolicy> GetPolicyAsync(CancellationToken token=default)=>Policy(await store.ReadAsync(token));
+    /// <summary>Fresh proof for an account-owned sensitive action; never issues another login identity.</summary>
+    public async Task<string> VerifySensitiveActionAsync(PortalActor actor,string password,string code,CancellationToken token=default)
+    {
+        if(actor.SecurityOnly)throw new DemoException("Előbb fejezd be a TOTP párosítását.",403);
+        var a=await Account(actor,token);
+        if(a.Totp is null&&Required(a,await store.ReadAsync(token)))throw new DemoException("Előbb állítsd be a TOTP-védelmet.",403);
+        if(a.Totp is not null&&!await accounts.IsFactorConfigurationValidAsync(token))throw new DemoException("A TOTP beállítását az üzemeltetőnek ellenőriznie kell.",503);
+        if(!await Proof(a,password,code,"",false,token))throw Rejected();
+        return a.CredentialFingerprint;
+    }
     public async Task<AccountSecurity> GetAsync(PortalActor actor,CancellationToken token=default)
     {
         var a=await Account(actor,token);var d=await store.ReadAsync(token);var f=d.Factors.GetValueOrDefault(a.Key);var matching=f?.Fingerprint==a.FactorFingerprint;

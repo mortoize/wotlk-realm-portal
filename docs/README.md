@@ -28,6 +28,7 @@
 | [Player services](PLAYER-SERVICES.md) | Automatic pricing, SHARD holds, fulfillment, FF reservations and reconciliation |
 | [Store](STORE.md) | Source-based Pre-ICC catalog, admin review/prices and verified one-item delivery |
 | [Trade](TRADE.md) | Portal EF escrow/settlement, typed Functions API, player/admin Dummy flow and explicit native activation gate |
+| [Account movements](ACCOUNT-MOVEMENTS.md) | Private invitations, two independent WotLK approvals, own EF persistence, Dummy completion and native retirement handoff |
 | [Trade Functions escrow plan](plan/TRADE-FUNCTIONS-ESCROW.md) | Functions-owned custody/settlement, existing SOAP/SQL candidates and native session/cache acceptance gates; planning only |
 | [Optional Trade executor](TRADE-EXECUTOR-CONTRACT.md) | Pinned native capability assessment and an optional extension contract if existing interfaces cannot meet the escrow guarantees |
 | [Payments](PAYMENTS.md) | Dummy/PayPal/Stripe, packages, currency and webhook/provider state |

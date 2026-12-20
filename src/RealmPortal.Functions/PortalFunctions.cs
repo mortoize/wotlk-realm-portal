@@ -10,7 +10,7 @@ using MySqlConnector;
 using Microsoft.Extensions.Logging;
 namespace RealmPortal.Functions;
 
-public sealed partial class PortalFunctions(PortalEngineHost host, PortalAddonHost addons, PortalCharacterLifecycleHost lifecycle, IConfiguration config, ILogger<PortalFunctions> logger)
+public sealed partial class PortalFunctions(PortalEngineHost host, PortalAddonHost addons, PortalCharacterLifecycleHost lifecycle, PortalAccountMovementHost movements, IConfiguration config, ILogger<PortalFunctions> logger)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web){RespectNullableAnnotations=true,MaxDepth=32};
     [Function("PortalDummy")]
@@ -78,6 +78,7 @@ public sealed partial class PortalFunctions(PortalEngineHost host, PortalAddonHo
             if(path=="security"&&request.Method=="GET")return await Reply(request,await host.Security.GetAsync(actor,token));
             if(path=="security/actions"&&request.Method=="POST"){var input=await JsonSerializer.DeserializeAsync<SecurityCommand>(request.Body,Json,token)??throw new DemoException("Érvénytelen biztonsági kérés.");return await Reply(request,await host.Security.ExecuteAsync(actor,input,token));}
             if(actor.SecurityOnly&&path is not ("auth/session" or "auth/logout"))throw new DemoException("Előbb fejezd be a TOTP párosítását.",403);
+            if(path=="account-movements"||path.StartsWith("account-movements/",StringComparison.Ordinal))return await AccountMovementRoute(request,path,actor,token);
             if(path.StartsWith("lifecycle/",StringComparison.Ordinal)||path.StartsWith("admin/lifecycle/",StringComparison.Ordinal))return await CharacterLifecycleRoute(request,path,actor,token);
             if(path == "admin/addons") return await AdminAddonRoute(request, engine, actor, token);
             if(path=="trade"||path.StartsWith("trade/",StringComparison.Ordinal))return await TradeRoute(request,path,engine,actor,token);
