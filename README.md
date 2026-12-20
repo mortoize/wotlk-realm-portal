@@ -1,5 +1,6 @@
 # RealmPortal
 
+[Implemented scope and remaining work](docs/STATUS.md)
 [![Checks](https://github.com/mortoize/wotlk-realm-portal/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mortoize/wotlk-realm-portal/actions/workflows/ci.yml)
 [![Releases](https://img.shields.io/github/v/release/mortoize/wotlk-realm-portal?include_prereleases)](https://github.com/mortoize/wotlk-realm-portal/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)

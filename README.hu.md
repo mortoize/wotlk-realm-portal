@@ -1,5 +1,6 @@
 # RealmPortal · WotLK portál
 
+[Elkészült funkciók és hátralévő feladatok](docs/STATUS.md)
 Saját szerveren futtatható játékos- és adminportál, Mortoize fejlesztése. Két Linux Docker image: Blazor Web és privát Azure Functions host. Azure, Service Bus és Azurite nem szükséges. A portálfiók a meglévő WotLK account; nincs külön jelszó. A kiegészítő portáladatokat külön MySQL-adatbázisban, EF Core DAL tárolja.
 
 [English README](README.md) · [Dokumentációs tartalomjegyzék](docs/README.md) · [Teljes telepítési HOWTO](docs/INSTALLATION.md)

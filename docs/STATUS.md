@@ -1,0 +1,20 @@
+# Implemented scope — 0.6.0-RC1
+
+This release integrates the accepted portal work from PR12–15 with preserved history. It contains two self-hosted images and fifteen portal EF migrations, including thirty own tables plus EF history. Runtime migration settings remain off on an existing installation. No native server code/image/schema/configuration is changed by this release.
+
+| Area | Implemented | Remaining activation/development |
+| --- | --- | --- |
+| Foundation, identity, UI | WotLK account identity, GM scope, profiles, five locales, three templates, SQL/SOAP adapters, EF/MySQL, Docker/Compose and operator docs | Full independently packaged template loader is separate from manifest/token validation |
+| Security/mail | Shared enrolled TOTP, recovery export, setup, email verification/recovery, localized outbox and mail logs | Provider-specific live acceptance; cross game/portal OTP replay coordination is not implemented |
+| Store/services | Rule-driven catalog, reference iLvl/Heroic/faction prices, sets, native service/FF/profession API1 adapters and receipt reconciliation | Operator realm opt-in and representative live game acceptance remain distinct from automated fixtures |
+| Payments | Dummy, PayPal and Stripe adapters, packages/currency, verified provider events and once-only wallet credit | Merchant Sandbox/Live acceptance; refund/dispute administrative settlement and further selected providers |
+| Daily reward | Amount, mode and timezone settings | Reliable native world-entry evidence and actual daily eligibility/credit processing |
+| Recommended addons | Public own and maintained fork Stable/RC release assets, admin catalog and refresh | No source-client transfer addon is included |
+| Trade | Typed API, EF custody/settlement/receipts, marketplace/admin controls and complete explicit Dummy scenarios | Native asset movement is gated in this release. A newly published server module must be inspected and integrated in the next feature; the illustrative contract is not an implemented adapter |
+| Warmane | Discovery, encrypted review-package receiver, section comparisons, player confirmation, explicit GM acceptance and global source reservation | Exporter Addon, stock-client interoperability, native importer and full end-to-end acceptance. Approval does not create a character or attest ownership |
+| Deleted characters | Realm-scoped GM retained-deletion search and expiring previews | Loaded retention policy and verified native restore completion/concurrency flow |
+| Account merge / character transfer | Design baseline only | New product feature after this release; both-account/receiver proof, exact scope and native capabilities must be established first |
+
+Current behavioral references: [Trade](TRADE.md), [migration evidence](MIGRATION-EVIDENCE.md), [deferred addon handoff](plan/TRANSFER-ADDON-HANDOFF.md), [lifecycle](CHARACTER-LIFECYCLE.md), [profession API1](PROFESSION-EXECUTOR-CONTRACT.md). Historical plans and verification reports retain their original dated observations; they do not override these implemented-scope statements.
+
+Release verification and the exact source/image digests are recorded in the GitHub Release assets. A published module or successful generic SOAP response alone does not activate a native adapter. Inspect the module actually running on the selected realm and keep unsupported asset kinds unavailable.
