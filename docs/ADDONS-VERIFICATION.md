@@ -5,18 +5,18 @@ The candidate is implemented on `feature/recommended-addons`, stacked on the cur
 ## Functional evidence
 
 - Release build: zero warnings/errors.
-- Full .NET suite at the initial addon implementation: 758 passed, zero skipped. After the additional malformed-metadata guard/test, all 22 focused addon tests passed, including real guarded local MySQL durability, concurrent claims and audit replay. The final CI run checks the complete current set.
-- Six focused addon HTTP/browser checks passed against the actual Functions boundary and an isolated publication fixture. They cover anonymous projection, GM authorization, revision/idempotent replay, source edits, loading/error/recovery, unavailable download, long text, three themes and five languages.
+- Full .NET suite at the initial addon implementation: 758 passed, zero skipped. After the additional malformed-metadata guard/test, all 23 focused addon tests passed, including real guarded local MySQL durability, concurrent claims and audit replay. The final CI run checks the complete current set.
+- Seven focused addon HTTP/browser checks passed against the actual Functions boundary and an isolated publication fixture. They cover anonymous projection, GM authorization, revision/idempotent replay, source edits, loading/error/recovery, unavailable download, long text, three themes and five languages.
 - Nine account/profile/session security checks passed.
 - The first broad local browser attempt had 108/111 passes. Two login tests collided with a simultaneously running security suite on the same Dummy state; one journal test lost its trace files to another Playwright run's shared output cleanup. All 13 unrelated rechecks passed when run sequentially after resetting only the isolated Dummy Functions host. No product assertion was removed and no journal code was changed. This partial broad run is not described as an all-green run.
-- The fresh public download-state check exposed initial prerender controls accepting input before the interactive connection was ready. Filters/pager now stay disabled until interactive, and filters remain disabled while loading. Screenshot capture waits for a successful live channel-filter round trip and ready state. Six addon checks passed after this correction.
-- Five catalogs contain 1,914 keys each; placeholders and 95 protected WoW terms pass.
+- The fresh public download-state check exposed initial prerender controls accepting input before the interactive connection was ready. Filters/pager now stay disabled until interactive, and filters remain disabled while loading. Screenshot capture waits for a successful live channel-filter round trip and ready state. Seven addon checks passed after the final correction batch, including successful admin load retry clearing the prior alert and a duplicate-repository rejection showing the correct edit-or-change recovery.
+- Five catalogs contain 1,915 keys each; placeholders and 95 protected WoW terms pass.
 
 ## Visual evidence
 
 Impeccable4.13.16 is enabled and `.agents` hook wiring is present, with no configured ignores. This is a code-led local extension of the existing Dalaran/Icecrown/Chronicle portal. DESIGN.md and its sidecar remain unchanged; no shipping raster or new visual world was added.
 
-22 rendered addon captures cover anonymous, player and GM views at390/1440 widths, five languages, all three templates, guide/empty/loading/error/missing-package/long-name/editing states. A reviewer rejected one premature partial download-error capture; it was recaptured through both release choices, pager and footer. Fresh first-viewport checks from the current Web DLL passed at390x844 and1440x900: heading and action visible, action responds, no oversized gaps. Finish review is recorded separately before deployment.
+25 rendered addon captures cover anonymous, player and GM views at390/1440 widths, five languages, all three templates, guide/empty/loading/error/missing-package/long-name/editing states. A reviewer rejected one premature partial download-error capture; it was recaptured through both release choices, pager and footer. Fresh first-viewport checks from the current Web DLL passed at390x844 and1440x900: heading and action visible, action responds, no oversized gaps. Finish review is recorded separately before deployment.
 
 ## Delivery evidence
 

@@ -45,3 +45,5 @@ Build in Release; run the .NET tests with the guarded local MySQL described in [
 For an explicitly isolated process, `dotnet RealmPortal.Functions.dll --refresh-addons` performs a bounded operator refresh. In Native mode it uses the configured own database; in Dummy the memory result is process-local. Do not use a separate Dummy CLI process to populate a running host.
 
 Native Trade remains deferred by user decision. The separate server-session handoff is [Native Trade module plan](plan/NATIVE-TRADE-MODULE.md); this feature neither implements nor activates it.
+
+GitHub integration references: [releases API](https://docs.github.com/en/rest/releases/releases?apiVersion=2022-11-28) and [REST API best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api). Conditional requests and primary/secondary Retry-After handling use these response contracts.

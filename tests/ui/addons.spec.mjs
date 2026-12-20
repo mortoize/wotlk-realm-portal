@@ -12,7 +12,7 @@ const release=channel=>({channel,version:channel==='rc'?'v0.16.7-RC1':'v0.16.1',
 async function fixture(request,run){
  expect(['127.0.0.1','localhost']).toContain(new URL(fn).hostname);
  expect((await(await request.get(fn+'/runtime',{headers:{'X-Portal-Service-Key':key}})).json()).mode).toBe('dummy');
- const state={fail:false,delay:0,empty:false,long:false,missing:false,revision:1,source:{...source},commands:[]};
+ const state={fail:false,delay:0,empty:false,long:false,missing:false,adminFail:false,duplicate:false,revision:1,source:{...source},commands:[]};
  const proxy=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://fixture');let body='';for await(const chunk of req)body+=chunk;
   const json=(value,status=200)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify(value));};
@@ -22,6 +22,8 @@ async function fixture(request,run){
    return json({rows:empty?[]:[{...state.source,name:state.long?'ExtremelyLongAddonNameWithoutBreaks'.repeat(4):state.source.name,repositoryUrl:'https://github.com/mortoize/GuildDKP-WOTLK',stable:release('stable'),rc:{...release('rc'),available:!state.missing},checkedAt:'2026-12-20T08:00:00Z'}],total:empty?0:1,page:1,pages:1,checkedAt:null});
   }
   if(url.pathname==='/api/v1/admin/addons'){
+   if(req.method==='GET'&&state.adminFail)return json({error:'Injected admin read outage'},503);
+   if(req.method==='POST'&&state.duplicate)return json({error:'Ez a repository már szerepel a listában.'},409);
    if(req.method==='POST'){const command=JSON.parse(body);state.commands.push(command);state.revision++;if(command.action==='save')state.source=command.source;}
    return json({revision:state.revision,refreshHours:6,owner:'mortoize',tokenConfigured:false,retryAt:null,sources:[{source:state.source,status:'public',message:'',checkedAt:'2026-12-20T08:00:00Z',nextCheck:null,stable:'v0.16.1',rc:'v0.16.7-RC1'}]});
   }
@@ -57,4 +59,11 @@ test('Admin addon source can be edited and refresh scheduled; player cannot ente
  await page.getByRole('button',{name:'Szerkesztés',exact:true}).click();await page.getByRole('textbox',{name:'Megjelenített név',exact:true}).fill('Changed addon');await shot(page,'admin-edit');await page.locator('.addon-source-form').getByRole('button',{name:'Mentés',exact:true}).click();await expect(page.getByRole('status')).toContainText('Az addonbeállítások elmentve');expect(state.source.name).toBe('Changed addon');
  await page.getByRole('button',{name:'Frissítés ütemezése'}).click();await expect(page.getByRole('status')).toContainText('A frissítés ütemezve');expect(state.commands.at(-1).action).toBe('refresh');
  await page.context().clearCookies();await login(page,base);await page.goto(base+'/admin/addons');await expect(page.locator('.addon-sources')).toHaveCount(0);
+}));
+
+ test('Admin addon recovery clears resolved alerts and explains duplicate repositories',async({page,request})=>fixture(request,async({base,state})=>{
+ await login(page,base,true);state.adminFail=true;await page.goto(base+'/admin/addons');await expect(page.getByRole('alert')).toContainText('Az addonbeállítások nem tölthetők be');await shot(page,'admin-load-error');
+ state.adminFail=false;await page.getByRole('button',{name:'Újrapróbálás',exact:true}).click();await expect(page.locator('.addon-sources li')).toHaveCount(1);await expect(page.getByRole('alert')).toHaveCount(0);await shot(page,'admin-recovered');
+ await page.getByRole('button',{name:'Szerkesztés',exact:true}).click();state.duplicate=true;await page.locator('.addon-source-form').getByRole('button',{name:'Mentés',exact:true}).click();await expect(page.getByRole('alert')).toContainText('Szerkeszd a meglévő forrást');await expect(page.getByRole('alert')).not.toContainText('Frissítsd az oldalt');await expect(page.locator('.addon-source-form')).toBeVisible();await shot(page,'admin-conflict');
+ state.duplicate=false;await page.getByRole('textbox',{name:'Repository neve',exact:true}).fill('Different-WOTLK');await page.locator('.addon-source-form').getByRole('button',{name:'Mentés',exact:true}).click();await expect(page.getByRole('status')).toContainText('Az addonbeállítások elmentve');await expect(page.getByRole('alert')).toHaveCount(0);
 }));

@@ -115,7 +115,7 @@ public sealed class GitHubAddonClient(HttpClient http, AddonCatalogOptions optio
     private static void Check(HttpResponseMessage response)
     {
         if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.NotModified) return;
-        if ((int)response.StatusCode == 429 || response.StatusCode == HttpStatusCode.Forbidden && response.Headers.TryGetValues("X-RateLimit-Remaining", out var remaining) && remaining.Contains("0"))
+        if ((int)response.StatusCode == 429 || response.StatusCode == HttpStatusCode.Forbidden && (response.Headers.RetryAfter is not null || response.Headers.TryGetValues("X-RateLimit-Remaining", out var remaining) && remaining.Contains("0")))
         {
             var retry = DateTimeOffset.UtcNow.AddMinutes(5);
             if (response.Headers.TryGetValues("X-RateLimit-Reset", out var reset) && long.TryParse(reset.FirstOrDefault(), out var seconds) && seconds is > 0 and < 253402300799) retry = DateTimeOffset.FromUnixTimeSeconds(seconds);

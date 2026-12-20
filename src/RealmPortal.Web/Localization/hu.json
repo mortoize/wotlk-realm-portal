@@ -1916,6 +1916,7 @@
     "Leírás": "Leírás",
     "Mentés": "Mentés",
     "Lapozás": "Lapozás",
-    "Törlés": "Törlés"
+    "Törlés": "Törlés",
+    "Ez a repository már szerepel a listában. Szerkeszd a meglévő forrást, vagy adj meg másik repository-t.": "Ez a repository már szerepel a listában. Szerkeszd a meglévő forrást, vagy adj meg másik repository-t."
   }
 }

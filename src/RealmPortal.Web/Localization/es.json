@@ -1916,6 +1916,7 @@
     "Leírás": "Descripción",
     "Mentés": "Guardar",
     "Lapozás": "Paginación",
-    "Törlés": "Eliminar"
+    "Törlés": "Eliminar",
+    "Ez a repository már szerepel a listában. Szerkeszd a meglévő forrást, vagy adj meg másik repository-t.": "Este repositorio ya está en la lista. Edita la fuente existente o introduce otro repositorio."
   }
 }

@@ -83,9 +83,9 @@ public sealed class AddonCatalogTests
         var h = new Handler((q,n) => { if(n==1)return Json(Repository()); var response=Json(new[]{Release(n==2?"v1":"v2",at:n==2?"2026-12-19T00:00:00Z":"2026-12-20T00:00:00Z")}); if(n==2)response.Headers.Add("Link","<https://evil.example>; rel=\"next\""); else Assert.Contains("page=2",q.RequestUri!.Query);return response; });
         var r=await Client(h).FetchAsync(new(){Source=Source},Token);Assert.Equal("v2",r.Stable!.Release.Version);Assert.Null(r.ReleasesEtag);Assert.Equal(3,h.Count);
     }
-    [Fact] public async Task RateLimitRetainsRetryTimeAndStopsBeforeReleases()
+    [Theory] [InlineData(429)] [InlineData(403)] public async Task RateLimitRetainsRetryTimeAndStopsBeforeReleases(int status)
     {
-        var h=new Handler((_,_)=>{var r=Json(new{},HttpStatusCode.TooManyRequests);r.Headers.RetryAfter=new(TimeSpan.FromMinutes(2));return r;});
+        var h=new Handler((_,_)=>{var r=Json(new{},(HttpStatusCode)status);r.Headers.RetryAfter=new(TimeSpan.FromMinutes(2));return r;});
         var error=await Assert.ThrowsAsync<AddonRemoteException>(()=>Client(h).FetchAsync(new(){Source=Source},Token));Assert.Equal("rate-limit",error.Code);Assert.NotNull(error.RetryAt);Assert.Equal(1,h.Count);
     }
     [Fact] public async Task MalformedAssetSizeAndOversizedMetadataFailClosed()

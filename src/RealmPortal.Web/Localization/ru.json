@@ -1916,6 +1916,7 @@
     "Leírás": "Описание",
     "Mentés": "Сохранить",
     "Lapozás": "Навигация по страницам",
-    "Törlés": "Удалить"
+    "Törlés": "Удалить",
+    "Ez a repository már szerepel a listában. Szerkeszd a meglévő forrást, vagy adj meg másik repository-t.": "Этот репозиторий уже добавлен. Измените существующий источник или укажите другой репозиторий."
   }
 }
