@@ -38,6 +38,37 @@ public sealed class AddonCatalogTests
         await service.ChangeAsync(Admin, new("create", admin.Revision, "save", Source with { Id = "" }), Token);
         return (store, remote, clock, service);
     }
+    [Fact] public async Task LegacyCatalogAddsOnlyNewForksOnceAndPreservesAdminChoices()
+    {
+        var store=new MemoryAddonCatalogStore();var firstFork=AddonDefaults.Since(1).First();
+        var edited=AddonDefaults.Sources[1] with{Name="Admin's name",Enabled=false,AssetPattern="kept-*.zip",SortOrder=999};
+        var manual=firstFork with{Id=Guid.NewGuid().ToString("N"),Name="Manual fork",Enabled=false};
+        await store.UpdateAsync(s=>{s.Seeded=true;s.Owner="mortoize";s.Sources=[new(){Source=edited,Revision=8,RepositoryEtag="\"keep\""},new(){Source=manual}];s.Requests["keep-request"]="payload";s.Revision=42;return true;},Token);
+        var service=new AddonCatalogService(store,new Remote(),new(),new Clock());
+        var upgraded=await service.AdministrationAsync(Admin,Token);Assert.Equal(43,upgraded.Revision);Assert.Equal(5,upgraded.Sources.Length);
+        Assert.Equal(edited,upgraded.Sources.Single(x=>x.Source.Id==edited.Id).Source);Assert.Equal(manual,upgraded.Sources.Single(x=>x.Source.Id==manual.Id).Source);
+        Assert.DoesNotContain(upgraded.Sources,x=>x.Source.Repository==AddonDefaults.Sources[0].Repository);
+        var snapshot=await store.ReadAsync(Token);Assert.Equal(AddonDefaults.Version,snapshot.DefaultsVersion);Assert.Equal("payload",snapshot.Requests["keep-request"]);Assert.Equal("\"keep\"",snapshot.Sources.Single(x=>x.Source.Id==edited.Id).RepositoryEtag);
+        var removed=upgraded.Sources.Single(x=>x.Source.Repository=="ElvUI_DTBars2").Source;
+        var afterDelete=await service.ChangeAsync(Admin,new("remove-fork",upgraded.Revision,"delete",Id:removed.Id),Token);
+        var reopened=new AddonCatalogService(store,new Remote(),new(),new Clock());var again=await reopened.AdministrationAsync(Admin,Token);
+        Assert.Equal(afterDelete.Revision,again.Revision);Assert.DoesNotContain(again.Sources,x=>x.Source.Id==removed.Id);
+    }
+    [Fact] public async Task ConcurrentInitializationIncludesAllCuratedForksExactlyOnce()
+    {
+        var store=new MemoryAddonCatalogStore();var service=new AddonCatalogService(store,new Remote(),new(),new Clock());
+        await Task.WhenAll(Enumerable.Range(0,8).Select(_=>service.AdministrationAsync(Admin,Token)));
+        var state=await store.ReadAsync(Token);Assert.Equal(29,state.Sources.Count);Assert.Equal(29,state.Sources.Select(x=>x.Source.Id).Distinct().Count());Assert.Equal(29,state.Sources.Select(x=>x.Source.Repository).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        foreach(var name in new[]{"ElvUI","WeakAuras-WotLK","DBM-Warmane","Cell-WotLK","ElvUI_AddOnSkins","ElvUI_ProjectZidras","WotLK-RSA","LibGetFrame","ElvUI_Enhanced","ElvUI_CustomTweaks","ElvUI_DTBars2","ElvUI_MicrobarEnhancement"})
+            Assert.Contains(state.Sources,x=>x.Source.Repository==name);
+        foreach(var row in state.Sources)AddonRules.Validate(row.Source);
+    }
+    [Theory] [InlineData("mortoize",100)] [InlineData("other-owner",1)]
+    public async Task DefaultUpgradeRespectsCapacityAndDoesNotSeedOtherOwners(string owner,int count)
+    {
+        var store=new MemoryAddonCatalogStore();await store.UpdateAsync(s=>{s.Seeded=true;s.Owner=owner;s.Sources=Enumerable.Range(0,count).Select(i=>new AddonSourceState{Source=new(Guid.NewGuid().ToString("N"),"Custom-"+i,"Custom "+i)}).ToList();return true;},Token);
+        var service=new AddonCatalogService(store,new Remote(),new(){Owner=owner},new Clock());var result=await service.AdministrationAsync(Admin,Token);Assert.Equal(count,result.Sources.Length);Assert.Equal(AddonDefaults.Version,(await store.ReadAsync(Token)).DefaultsVersion);
+    }
     [Theory]
     [InlineData(true)] [InlineData(false)]
     public async Task PrivateOrMissingRepositoryNeverRequestsReleases(bool privacy)

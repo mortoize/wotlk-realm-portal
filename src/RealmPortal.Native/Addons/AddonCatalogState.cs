@@ -16,6 +16,8 @@ public sealed class AddonCatalogState
 {
     public string Owner { get; set; } = "";
     public bool Seeded { get; set; }
+    // Documents written before versioned defaults implicitly contain the original version-one catalog.
+    public int DefaultsVersion { get; set; } = 1;
     public int Revision { get; set; } = 1;
     public int RefreshHours { get; set; } = 6;
     public DateTimeOffset? RetryAt { get; set; }

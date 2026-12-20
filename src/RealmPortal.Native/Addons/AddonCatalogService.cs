@@ -10,8 +10,28 @@ public sealed class AddonCatalogService(IAddonCatalogStore store, IAddonReleaseC
     {
         AddonRules.Owner(options.Owner);
         var existing = await store.ReadAsync(token);
-        if (existing.Seeded && existing.Owner.Equals(options.Owner, StringComparison.OrdinalIgnoreCase)) return;
-        await store.UpdateAsync(s => { if (!s.Seeded || !s.Owner.Equals(options.Owner, StringComparison.OrdinalIgnoreCase)) { s.Seeded = true; s.Owner = options.Owner; s.Sources.Clear(); s.Requests.Clear(); s.Revision++; if (options.Owner.Equals("mortoize", StringComparison.OrdinalIgnoreCase)) s.Sources.AddRange(AddonDefaults.Sources.Select(x => new AddonSourceState { Source = x })); } return true; }, token);
+        if (existing.Seeded && existing.Owner.Equals(options.Owner, StringComparison.OrdinalIgnoreCase) && existing.DefaultsVersion >= AddonDefaults.Version) return;
+        await store.UpdateAsync(s =>
+        {
+            if (!s.Seeded || !s.Owner.Equals(options.Owner, StringComparison.OrdinalIgnoreCase))
+            {
+                s.Seeded = true; s.Owner = options.Owner; s.Sources.Clear(); s.Requests.Clear(); s.Revision++; s.DefaultsVersion = AddonDefaults.Version;
+                if (options.Owner.Equals("mortoize", StringComparison.OrdinalIgnoreCase)) s.Sources.AddRange(AddonDefaults.Sources.Select(x => new AddonSourceState { Source = x }));
+                return true;
+            }
+            if (s.DefaultsVersion >= AddonDefaults.Version) return false;
+            if (options.Owner.Equals("mortoize", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var source in AddonDefaults.Since(s.DefaultsVersion))
+                {
+                    if (s.Sources.Count >= AddonCatalogOptions.MaximumSources) break;
+                    if (s.Sources.Any(x => x.Source.Id == source.Id || x.Source.Repository.Equals(source.Repository, StringComparison.OrdinalIgnoreCase))) continue;
+                    s.Sources.Add(new() { Source = source });
+                }
+            }
+            // Apply each catalog addition once; removed old defaults and all existing admin choices stay untouched.
+            s.DefaultsVersion = AddonDefaults.Version; s.Revision++; return true;
+        }, token);
     }
     public async Task<AddonPage> BrowseAsync(AddonQuery query, CancellationToken token)
     {

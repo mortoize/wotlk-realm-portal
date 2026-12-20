@@ -25,3 +25,11 @@ The published candidate source is `fe0a9c3298ef73b75af3f2e38494677c69dd4f04`, im
 ## Metadata quota follow-up
 
 The first live candidate passed760 .NET tests,112 HTTP/browser checks and9 security checks; both live Stable/RC ZIPs matched their publisher SHA256 metadata. A follow-up removes repeated metadata API reads from cached downloads: an anonymous no-cookie/no-token HEAD proves exact public ZIP access, while the worker retains metadata discovery and expiry. Thirty focused addon tests passed, including repeated downloads during metadata rate backoff, unchanged cache freshness, private/missing packages, trusted redirect hosts and a source edit/delete racing verification. UI contracts/design and EF schema are unchanged. The final candidate's current image pins and complete CI checks are tracked in PR13; the initial image publication remains a historical receipt.
+
+## Public fork completeness follow-up
+
+A complete public fork inventory found four omitted addon sources: ElvUI_Enhanced, ElvUI_CustomTweaks, ElvUI_DTBars2 and ElvUI_MicrobarEnhancement. All four publish maintained Mortoize RC release packages. The existing ElvUI, WeakAuras, DBM, Cell, AddOnSkins, ProjectZidras, WotLK-RSA and LibGetFrame sources remain; server/core/module forks are not client addons. LibGetFrame remains governed by the same published Stable/RC ZIP rules, with no source-archive fallback.
+
+Defaults version2 contains29 curated sources. A bounded, transactional one-time JSON document upgrade adds only newly introduced defaults to existing catalogs. It preserves customized/disabled/manual entries, replay history and cache fields; removed version-one defaults are not recreated. A default removed after the upgrade stays removed on reopen/restart. Other configured GitHub owners are not populated with Mortoize sources, and the100-source cap cannot break catalog loading. There is no EF schema migration, UI/layout change or server-code change.
+
+All35 focused addon tests passed, including a real MySQL legacy document deliberately missing DefaultsVersion, reopen/delete persistence, concurrent initialization and capacity/owner isolation. Current CI and immutable Monster deployment evidence continue in [PR13](https://github.com/mortoize/wotlk-realm-portal/pull/13).
