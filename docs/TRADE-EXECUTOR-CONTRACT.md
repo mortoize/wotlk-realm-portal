@@ -1,15 +1,16 @@
-# Trade: native executor prerequisite
+# Trade: optional native executor contract
 
-Status: **proposed native dependency; not an implemented Trade API**. Read-only assessment2026-12-20. The Web/Functions task does not edit/rebuild native core/modules, change game data or restart native services. The existing native implementation remains authoritative; the command spelling below is a proposal for the separate server task, and the portal must adapt to the actual published contract.
+Status: **optional native extension proposal; not an implemented Trade API**. Read-only assessment2026-12-20. The earlier conclusion that a dedicated native module is mandatory is superseded by the [Functions-owned escrow plan](plan/TRADE-FUNCTIONS-ESCROW.md). Functions owns the business workflow; existing SOAP plus scoped SQL is the first adapter to investigate. Its native session/cache/persistence guarantees remain unproven, not assumed. The contract below describes a possible extension only if an actual capability gap is established. This Web/Functions task does not edit/rebuild native core/modules, change game data or restart native services.
 
-## Observed server and blocking gap
+## Observed server and capability gaps
 
 Monster's running world OCI revision and source lock identify core `57cb2dc51d0b7575d939ad42a2439838714bf415`, native release `2026.12.17-Mortoize-RC1`. Playerbots is `61f6a5f99c4cdc56a8f77a6f7f2b007991d64ece`; profession-services remains `71a804d5e23162b4d1cf0377c3e826996658dade`. All nine deployed module pins were inspected. No dedicated Trade escrow/asset-transfer command family or durable Trade receipt protocol was found.
 
-The relevant current command implementations are byte-identical to the previously examined core2a359c8 versions:
+The send/modify/character implementations are byte-identical to the previously examined core2a359c8 versions. Follow-up review also found the existing negative-count item-removal command:
 
 | Existing command | Verified behavior | Missing Trade guarantee |
 |---|---|---|
+| `additem` with negative count | SOAP/console enabled; online removal or offline inventory-stack deletion/decrement by ItemID | No exact instance selector or atomic portal receipt; do not snapshot one GUID then destroy an unspecified template match |
 | `send items` | Parses ItemID/count and calls `Item::CreateItem`, then sends GM mail | Does not remove/reserve the seller's exact item instance or preserve its actual enchant/gem/random-property state |
 | `send money` | Adds the supplied amount to GM mail | Does not withdraw/reserve the seller's copper |
 | `modify money` | Requires an in-game selected player; registered `Console::No` | Not a SOAP target/escrow operation |
@@ -18,11 +19,11 @@ The relevant current command implementations are byte-identical to the previousl
 
 Source references: [send handlers](https://github.com/mortoize/azerothcore-wotlk/blob/57cb2dc51d0b7575d939ad42a2439838714bf415/src/server/scripts/Commands/cs_send.cpp#L54), [character transfer](https://github.com/mortoize/azerothcore-wotlk/blob/57cb2dc51d0b7575d939ad42a2439838714bf415/src/server/scripts/Commands/cs_character.cpp#L1061), [modify registration](https://github.com/mortoize/azerothcore-wotlk/blob/57cb2dc51d0b7575d939ad42a2439838714bf415/src/server/scripts/Commands/cs_modify.cpp#L54).
 
-Native SQL is useful for inventory/manifests and verification. An `online=0` read plus direct item/gold/account UPDATE is not a native login/cache/escrow lock: a concurrent login or pending in-memory save must be coordinated by the running server. SQL transactions in the portal's database do not provide that game-server coordination. Administrative item/gold creation is not a transfer and must not be used to manufacture a replacement asset.
+Native SQL can support mutations as well as readback. With the current same-instance topology, a single connection/transaction can atomically change eligible InnoDB native tables and portal escrow/receipt rows across schemas, after topology/engine/grant/provider checks. This solves the DB transaction boundary, not the native in-memory boundary. An `online=0` read plus direct UPDATE is not a native login/cache/escrow lock: a concurrent login or pending in-memory save still needs coordination. The Functions plan defines the required proof and lossless custody model. A template grant alone is not a transfer.
 
-## Native responsibilities
+## Optional native extension responsibilities
 
-Implement these guarantees in a native module or an appropriate extension, chosen in the separate server session. No new portal container, queue service or Azure resource is needed.
+If the existing interfaces cannot provide the required guarantees, the following is a candidate extension contract for a separate server session. It is not a request to implement a native marketplace or a prerequisite for portal planning/DAL/UI work. No new portal container, queue service or Azure resource is needed.
 
 1. **Capability discovery.** Read-only versioned JSON identifies API version, enabled asset kinds, realm identity, native limits and whether reserve/commit/return/status and durable receipts are supported. Unknown/missing versions disable native Trade; no Dummy fallback for native accounts.
 2. **Preview.** Read-only, bounded owner-scoped enumeration and a precise snapshot of one asset. Return native eligibility, current owner, revision/birth identity, full immutable manifest identity and refusal reasons. No item/gold/character changes.
@@ -60,7 +61,7 @@ Use the established SOAP administrative authorization and explicit realm/actor/o
 
 The portal sends account identities derived from its authenticated WotLK session and never accepts a public arbitrary account search as buyer authorization. Native capability and current rights are checked again before starting a mutation. Native operation tables and their migrations remain module-owned; the portal gets only the documented read/command access and no ad hoc game-table write grant.
 
-## Portal implementation after the native contract is available
+## Shared portal responsibilities
 
 - Own EF/MySQL entities: listing, immutable asset snapshot, purchase/hold, native operation reference and durable audit/reconciliation state. Preserve the existing account model, SHARD integer strings and wallet ledger.
 - Player UI: compact AH-style item/gold/character browsing, server-side search/filter/sort/paging, instance-aware item tooltip, listing preview/confirmation, buyer confirmation, own listings and purchase history. Retain all three templates/five locales and English WoW data names.
@@ -69,9 +70,9 @@ The portal sends account identities derived from its authenticated WotLK session
 - Native asset reservation precedes an active listing. Buyer SHARD hold precedes native commit. Only durable `committed` proof enables one own-DB transaction for buyer debit, seller net credit, fee and final order state. Unique operation/ledger keys prevent repeated settlement after restart.
 - A bounded in-host Functions worker leases pending reconciliation records from the existing portal MySQL. Unknown native state retains the hold. Native-disabled or unsupported kinds remain truthfully unavailable; synthetic flows stay explicitly Dummy.
 
-Current phase: requirements/source audit complete; no Trade DAL/API/UI execution or native sale has been implemented in this branch. Existing main/Monster RC3 is unchanged.
+Current phase: Functions-first architecture proposed; adapter feasibility/acceptance gates pending. No Trade DAL/API/UI execution or native sale has been implemented in this branch. This planning task has not changed main/Monster RC3.
 
-## Required acceptance before activation
+## Required acceptance for any executor before activation
 
 | Native scenario | Required evidence |
 |---|---|

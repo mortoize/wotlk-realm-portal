@@ -23,7 +23,8 @@
 | [Native administration](NATIVE-ADMINISTRATION.md) | GM scope, autocomplete, online state and audited SOAP actions |
 | [Player services](PLAYER-SERVICES.md) | Automatic pricing, SHARD holds, fulfillment, FF reservations and reconciliation |
 | [Store](STORE.md) | Source-based Pre-ICC catalog, admin review/prices and verified one-item delivery |
-| [Trade executor prerequisite](TRADE-EXECUTOR-CONTRACT.md) | Read-only native capability assessment and proposed escrow/transfer contract; implementation blocked on the separate native executor |
+| [Trade Functions escrow plan](plan/TRADE-FUNCTIONS-ESCROW.md) | Functions-owned custody/settlement, existing SOAP/SQL candidates and native session/cache acceptance gates; planning only |
+| [Optional Trade executor](TRADE-EXECUTOR-CONTRACT.md) | Pinned native capability assessment and an optional extension contract if existing interfaces cannot meet the escrow guarantees |
 | [Payments](PAYMENTS.md) | Dummy/PayPal/Stripe, packages, currency and webhook/provider state |
 | [Armory data](ARMORY-DATA.md) | Saved Stats, Talents/Specs, Professions, Achievements and filters |
 | [Armory/localization/media](ARMORY-LOCALIZATION.md) | Five JSON locales, English WoW names and optional local 3D assets |
