@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-20T07:07:17.611353+00:00",
+  "generatedAt": "2026-12-20T07:13:29.510975+00:00",
   "title": "Design System: RealmPortal",
   "extensions": {
     "status": "observed-blazor-implementation",
@@ -488,7 +488,7 @@
       "refersTo": "button-primary",
       "description": "44 px-es művelet a közös állapotokkal.",
       "html": "<button class=\"ds-button-primary\">Mentés</button>",
-      "css": ".ds-button-primary{box-sizing:border-box;font:400 14px/1.5 'Segoe UI',system-ui,sans-serif;min-height:44px;padding:10px 12px;border:1px solid #d8d0e0;border-radius:7px;max-width:100%;background:#654586;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .16s ease,color .16s ease;}.ds-button-primary:hover:not(:disabled){background:#654586;filter:brightness(.94);}.ds-button-primary:active:not(:disabled){filter:brightness(.95);}.ds-button-primary:focus-visible{outline:3px solid #86621e;outline-offset:3px;}.ds-button-primary:disabled{opacity:.6;cursor:default;}@media(prefers-reduced-motion:reduce){.ds-button-primary{transition:none;}}"
+      "css": ".ds-button-primary{box-sizing:border-box;font:400 14px/1.5 'Segoe UI',system-ui,sans-serif;min-height:44px;padding:10px 12px;border:1px solid #d8d0e0;border-radius:7px;max-width:100%;background:#654586;color:#fff;border-color:transparent;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .16s ease,color .16s ease;}.ds-button-primary:hover:not(:disabled){background:#654586;filter:brightness(.94);}.ds-button-primary:active:not(:disabled){filter:brightness(.95);}.ds-button-primary:focus-visible{outline:3px solid #86621e;outline-offset:3px;}.ds-button-primary:disabled{opacity:.6;cursor:default;}@media(prefers-reduced-motion:reduce){.ds-button-primary{transition:none;}}"
     },
     {
       "name": "Másodlagos gomb",
@@ -504,7 +504,7 @@
       "refersTo": "input",
       "description": "Natív, címkézett vezérlő.",
       "html": "<label class=\"ds-field\">Keresés<input class=\"ds-input\" type=\"search\" placeholder=\"Karakter neve\" /></label>",
-      "css": ".ds-field{display:grid;gap:6px;color:#675c72;font:400 13px/1.5 'Segoe UI',system-ui,sans-serif;}.ds-input{box-sizing:border-box;font:400 14px/1.5 'Segoe UI',system-ui,sans-serif;min-height:44px;padding:10px 12px;border:1px solid #d8d0e0;border-radius:7px;max-width:100%;width:100%;background:#fff;color:#2c2238;}.ds-input:hover{border-color:#654586;}.ds-input:focus-visible{outline:3px solid #86621e;outline-offset:3px;}.ds-input:active{background:#ece5f3;}.ds-input:disabled{opacity:.6;}"
+      "css": ".ds-field{display:grid;gap:6px;color:#675c72;font:400 13px/1.5 'Segoe UI',system-ui,sans-serif;}.ds-input{box-sizing:border-box;font:400 14px/1.5 'Segoe UI',system-ui,sans-serif;min-height:44px;padding:10px 12px;border:1px solid #d8d0e0;border-radius:7px;max-width:100%;width:100%;background:#fff;color:#2c2238;}.ds-input:hover{border-color:#d8d0e0;}.ds-input:focus-visible{outline:3px solid #86621e;outline-offset:3px;}.ds-input:active{background:#fff;}"
     },
     {
       "name": "Választó",
@@ -512,7 +512,7 @@
       "refersTo": "select",
       "description": "Natív, címkézett vezérlő.",
       "html": "<label class=\"ds-field\">Realm<select class=\"ds-select\"><option>Lady Vajs'ir</option></select></label>",
-      "css": ".ds-field{display:grid;gap:6px;color:#675c72;font:400 13px/1.5 'Segoe UI',system-ui,sans-serif;}.ds-select{box-sizing:border-box;font:400 14px/1.5 'Segoe UI',system-ui,sans-serif;min-height:44px;padding:10px 12px;border:1px solid #d8d0e0;border-radius:7px;max-width:100%;width:100%;background:#fff;color:#2c2238;}.ds-select:hover{border-color:#654586;}.ds-select:focus-visible{outline:3px solid #86621e;outline-offset:3px;}.ds-select:active{background:#ece5f3;}.ds-select:disabled{opacity:.6;}"
+      "css": ".ds-field{display:grid;gap:6px;color:#675c72;font:400 13px/1.5 'Segoe UI',system-ui,sans-serif;}.ds-select{box-sizing:border-box;font:400 14px/1.5 'Segoe UI',system-ui,sans-serif;min-height:44px;padding:10px 12px;border:1px solid #d8d0e0;border-radius:7px;max-width:100%;width:100%;background:#fff;color:#2c2238;}.ds-select:hover{border-color:#d8d0e0;}.ds-select:focus-visible{outline:3px solid #86621e;outline-offset:3px;}.ds-select:active{background:#fff;}"
     },
     {
       "name": "Navigáció",
@@ -520,7 +520,7 @@
       "refersTo": "nav-link",
       "description": "Szöveges link, aktuális útvonaljelöléssel.",
       "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-link\" href=\"#store\" aria-current=\"page\">Store</a><a class=\"ds-nav-link\" href=\"#trade\">Trade</a></nav>",
-      "css": ".ds-nav{background:#2b203e;padding:14px;display:grid;gap:5px;font:400 14px/1.5 'Segoe UI',system-ui,sans-serif;}.ds-nav-link{min-height:44px;box-sizing:border-box;padding:10px 12px;border-radius:6px;color:#d1c5df;text-decoration:none;display:flex;align-items:center;}.ds-nav-link[aria-current=page],.ds-nav-link:hover{background:#ffffff18;color:#f9f4ff;}.ds-nav-link:focus-visible{outline:3px solid #86621e;outline-offset:3px;}.ds-nav-link:active{filter:brightness(.95);}"
+      "css": ".ds-nav{background:#2b203e;padding:14px;display:grid;gap:5px;font:400 14px/1.5 'Segoe UI',system-ui,sans-serif;}.ds-nav-link{min-height:44px;box-sizing:border-box;padding:10px 12px;border-radius:6px;color:#d1c5df;text-decoration:none;display:flex;align-items:center;}.ds-nav-link[aria-current=page],.ds-nav-link:hover{background:#ffffff18;color:#f9f4ff;}.ds-nav-link:focus-visible{outline:3px solid #86621e;outline-offset:3px;}.ds-nav-link:active{filter:none;}"
     },
     {
       "name": "SHARD-chip",

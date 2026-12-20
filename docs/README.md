@@ -51,3 +51,5 @@ Feature-source 043c509 was checked with 267 .NET/MySQL, 64 API/UI and 9 security
 - [Store/journal fix verification](STORE-JOURNAL-VERIFICATION.md)
 
 - [Reference iLvl/Heroic pricing verification](STORE-REFERENCE-PRICING-VERIFICATION.md) — arithmetic, source context, preview and rollout scope.
+
+- [Trade candidate Monster deployment and CI evidence](TRADE-DEPLOYMENT.md)

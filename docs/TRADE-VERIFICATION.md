@@ -20,10 +20,12 @@ The Impeccable reviewer returned **ship** for the four requested corrections aft
 
 Focused proxy-backed browser tests use the actual isolated Dummy Functions and a temporary local Web process. They inject delay/failed reads and discard a create response after its effect; retry uses the original request ID and retains one custody record. Captures also cover successful empty results, long prices and all five languages. The initial unauthenticated first-viewport harness output is excluded from Trade approval. This is a Verdict Pass on the four corrections, not whole-surface, full-accessibility or live-marketplace certification. DESIGN.md and its sidecar remain unchanged.
 
-## Execution limits
+## Automated verification scope (before deployment)
 
 No live game transfer, live native login-race test, real purchase or production migration/deployment was performed. No server/core/module code, existing native image or Monster stack was changed. The native executor is deliberately unavailable, including when a GM enables all Trade categories. Dummy state is synthetic and process-local; only the portal EF repository's restart/recovery behavior is covered by the persistence tests. Source/live inventory was inspected read-only against core `57cb2dc51d0b7575d939ad42a2439838714bf415`, native release `2026.12.17-Mortoize-RC1`.
 
 ## CI follow-up
 
 Push run107 passed. PR run108 exposed a browser-test sequencing race at the character-to-item filter change: the next search was entered before the prior filter response had rendered. The test now waits for the old character detail to be invalidated and the new result grid to appear before searching. Its original one-result and purchase-blocker assertions remain unchanged. All three fault tests passed across three consecutive repetitions (9/9) after this correction. The follow-up GitHub runs are tracked with the deployment evidence; a successful local run is not reported as a successful PR run.
+
+The later, separately authorized Monster rollout is recorded in [Trade deployment](TRADE-DEPLOYMENT.md). It applies the portal-only migration and two candidate images; it does not activate native Trade movement. Both CI runs of the deployed source passed.
