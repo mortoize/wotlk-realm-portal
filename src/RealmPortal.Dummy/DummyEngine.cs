@@ -32,6 +32,7 @@ public sealed partial class DummyEngine(TimeProvider? clock = null) : IPortalBac
     private DateOnly Today => DateOnly.FromDateTime(Now.UtcDateTime);
     private AccountState State(PortalActor actor)
     {
+        if(retiredAccounts.Contains(actor.AccountId))throw new DemoException("Ez az account összevonás után lezárult. A célaccounttal jelentkezz be.",401);
         if (actor.AuthDomainId != "family-auth" || actor.AccountId is not ("101" or "102" or "9001") || actor.IsAdmin && actor.AccountId != "9001") throw new DemoException("Ismeretlen demo account.", 403);
         if (!accounts.TryGetValue(actor.AccountId, out var value)) { value = new(); value.Ledger.Add(new("Kezdő mintaegyenleg", "24", "DEMO", Now)); accounts.Add(actor.AccountId, value); }
         return value;

@@ -9,6 +9,8 @@ Saját szerveren futtatható játékos- és adminportál, Mortoize fejlesztése.
 
 [Titkosított csomagfeltöltés és adminvizsgálat](docs/MIGRATION-EVIDENCE.md): rögzített előnézet, kézi forrásazonosító-elfogadás és egyedi forrásfoglalás. Az [Exporter Addon terve](docs/plan/TRANSFER-ADDON-HANDOFF.md) külön, későbbi feladat; a játékbeli létrehozás továbbra is a natív importerre vár.
 
+[Accountösszevonás és karakterátadás](docs/ACCOUNT-MOVEMENTS.md): privát meghívás, mindkét WotLK account külön jóváhagyása és teljes Dummy-folyamat. A natív karaktermozgatás és a tartós accountlezárás még külön végrehajtási kapu.
+
 ## Gyors helyi próba
 
 ```sh

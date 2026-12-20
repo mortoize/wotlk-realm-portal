@@ -33,7 +33,7 @@ public sealed class NativePortalState
     {
         if(store is RealmPortal.Native.Persistence.IOperationLogStore logs)return await logs.QueryLogAsync(query,realms,global,token,selection);
         var doc=await store.ReadAsync(false,token);
-        var entries=query.Kind=="operations"?doc.Receipts.Where(p=>p.Value.RealmId!="global"&&realms.Contains(p.Value.RealmId)).Select(p=>new OperationLogEntry(p.Key,"operations",p.Value.RealmId,"Account "+p.Value.ActorId,p.Value.ActorId,p.Value.Action,p.Value.Status,p.Value.CharacterId,p.Value.Reason,p.Value.Message,p.Value.At,p.Value.RequestId,p.Value.NativeJobId)):
+        var entries=query.Kind=="operations"?doc.Receipts.Where(p=>p.Value.RealmId=="global"?global:realms.Contains(p.Value.RealmId)).Select(p=>new OperationLogEntry(p.Key,"operations",p.Value.RealmId,"Account "+p.Value.ActorId,p.Value.ActorId,p.Value.Action,p.Value.Status,p.Value.CharacterId,p.Value.Reason,p.Value.Message,p.Value.At,p.Value.RequestId,p.Value.NativeJobId)):
             doc.Audit.Select((p,i)=>(p,i)).Where(v=>v.p.RealmId=="global"?global:realms.Contains(v.p.RealmId)).Select(v=>new OperationLogEntry("audit:"+v.i,"audit",v.p.RealmId,v.p.Line.Actor,null,v.p.Line.Action,"recorded",null,v.p.Line.Reason,v.p.Line.Result,v.p.Line.At));
         entries=entries.Where(r=>(query.Realm=="all"||r.RealmId==query.Realm)&&(query.Status=="all"||r.Status==query.Status)&&(!query.From.HasValue||r.At>=query.From)&&(!query.To.HasValue||r.At<=query.To));
         if(query.Search.Trim().Length>0)entries=entries.Where(r=>string.Join(' ',r.Actor,r.Action,r.Reason,r.Result,r.RequestId,r.CharacterId).Contains(query.Search.Trim(),StringComparison.OrdinalIgnoreCase));

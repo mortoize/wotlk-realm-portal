@@ -1,0 +1,20 @@
+.movement-detail{min-width:0;margin-top:20px}
+.movement-detail h2{margin:0}
+.movement-parties,.movement-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px;max-width:760px;margin-block:20px}
+.movement-parties div,.movement-facts div{display:block;min-width:0;border:0;padding:0}
+.movement-parties dd,.movement-facts dd{margin:4px 0;overflow-wrap:anywhere}
+.movement-parties dd:not(.note){font-size:17px;font-weight:600}
+.movement-detail .note{border:0;padding:0;margin:8px 0;max-width:72ch}
+.movement-invitation{max-width:650px}
+.movement-invitation textarea{width:100%;resize:vertical;overflow-wrap:anywhere;word-break:break-all}
+.movement-consequences{max-width:72ch}
+.movement-character-grid{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;margin-block:20px}
+.movement-character-grid table{width:100%;min-width:440px;table-layout:auto}
+.movement-character-grid th,.movement-character-grid td{white-space:nowrap;word-break:normal;overflow-wrap:normal}
+.movement-character-grid caption{text-align:left;font-weight:600;margin-bottom:8px}
+.movement-proof{display:block;min-width:0;min-inline-size:0;max-width:700px;margin-block:20px;padding:0;border:0}
+.movement-proof label{display:block;margin-bottom:12px}
+.movement-proof legend{font-weight:600;margin-bottom:12px}
+.movement-detail .notice p{margin-block:0 8px}
+.movement-detail button{margin:0 8px 8px 0}
+@media(max-width:760px){.movement-parties,.movement-facts{gap:16px}.movement-detail .row{align-items:flex-start;gap:12px;flex-wrap:wrap}}

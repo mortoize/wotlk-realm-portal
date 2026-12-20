@@ -1,11 +1,64 @@
 @page "/account/game-accounts"
 @attribute [Authorize]
 @inherits PortalPage
+@inject IPortalAccountMovements Backend
+@inject IPortalSecurity Security
+@using RealmPortal.Web.Components.Movements
 <PageTitle>@L["Fiókok és transzfer · RealmPortal"]</PageTitle>
-<PageHeading Title="@L["Fiókok és karaktertranszfer"]" Description="@L["A portálfiókod a WotLK accountod. Karakterátadás és teljes accountösszevonás külön folyamattal."]"/>
-<dl><div><dt>@L["Bejelentkezett WotLK account"]</dt><dd>@Session.Actor?.Name · ugyanaz a portálon és a játékban</dd></div><div><dt>@L["Webes kiegészítések"]</dt><dd>@L["Profil, SHARD-wallet, napi jutalom és rendelések"]</dd></div></dl><p class="note">@L["Realmváltás nem vált accountot. Második saját WotLK account is külön fiók; átadáshoz annak friss igazolása kell."]</p>
-<div class="fields"><label>@L["Folyamat"]<select @bind="mode" @bind:after="Clear"><option value="transfer">@L["Egy karakter → másik saját WotLK account"]</option><option value="other">@L["Karakter → másik játékos WotLK accountja"]</option><option value="merge">@L["Teljes accountösszevonás · karakterek és webes adatok"]</option></select></label><label>@L["Forrás · a belépett WotLK account"]<input value="@Session.Actor?.Name" readonly/></label>
-@if(mode!="merge"){<CharacterSelector Label="@L["Forráskarakter"]"/>}
-<label>@(mode=="other"?L["Fogadó WotLK account · meghívási minta"]:L["Másik saját WotLK account · külön igazolandó minta"])<input value="@(mode=="other"?"RECEIVER":Session.Actor?.AccountId=="102"?"TESTACCOUNT":"FAMILYTEST")" readonly/></label><button @onclick="Preview" disabled="@(Session.Busy||mode!="merge"&&Session.Selected is null)">@L["Folyamat előnézete"]</button></div>
-@if(show){<section class="preview"><h2>@(mode=="merge"?L["Accountösszevonás"]:L["Karakterátadás"]) · terv</h2><ul>@foreach(var c in mode=="merge"?Session.Data!.Characters:Session.Selected is {} c2?new[]{c2}:Array.Empty<CharacterInfo>()){<li>@c.Name · @c.RealmId · @c.Level · @c.Id (mintaazonosító)</li>}</ul><p class="notice">@(mode=="merge"?L["Karakterek + webes profil, walletnapló és rendelések. Mindkét account igazolása, napi jogosultság és függő ügyek rendezése kell; új napi SHARD nincs."]:L["Csak a kiválasztott karakter kerülne át. A webes profil, SHARD és napi jogosultság a forrásaccounton marad."])</p><ul><li>@L["Tulajdonjog, offline és botzár, férőhely, realm/frakció/DK-szabályok."]</li><li>@L["FF Prepare és piaci letétek külön egyeztetendők."]</li><li>@L["Jelszó, MFA, büntetés és adminjog nem olvad össze automatikusan."]</li><li>@L["Forrásaccount automatikus törlése nincs."]</li></ul>@if(mode=="other"){<p>@L["Meghívás még nincs elküldve; a fogadó saját WotLK accounttal fogadná el."]</p>}<p class="note">@L["A minta nem költöztet karaktert és nem von össze accountot."]</p></section>}
-@code{private string mode="transfer";private bool show;private void Clear()=>show=false;private async Task Preview(){show=await Session.CommandAsync(DemoOperation.PreviewTransfer,value:mode,character:mode=="merge"?null:Session.CharacterId);}}
+<section class="movements-page" aria-busy="@busy.ToString().ToLowerInvariant()" data-ready="@(!busy?"true":"false")">
+ <PageHeading Title="@L["Fiókok és karaktertranszfer"]" Description="@L["Mindkét WotLK accountnak külön jóvá kell hagynia az átadást vagy az összevonást."]"/>
+ @if(message.Length>0){<p class="@(error?"notice":"notification")" role="@(error?"alert":"status")">@L.Text(message)</p>}
+ @if(selected is not null){<MovementDetails Info="selected" Realms="@(Session.Data?.Realms??[])" TotpEnabled="@(security?.TotpEnabled==true)" ProofAvailable="@(security is not null)" Busy="busy" OnAction="Act" OnClose="ClearSelection"/>}
+ else{
+ <div class="actions movement-entry" role="group" aria-label="@L["Kérelem indítása vagy fogadása"]">
+  <button class="@(!joining?"primary":null)" aria-pressed="@(!joining?"true":"false")" disabled="@busy" @onclick="()=>joining=false">@L["Új kérelem"]</button>
+  <button class="@(joining?"primary":null)" aria-pressed="@(joining?"true":"false")" disabled="@busy" @onclick="()=>joining=true">@L["Meghívás elfogadása"]</button>
+ </div>
+ @if(joining){
+  <form @onsubmit="Join" @onsubmit:preventDefault><fieldset class="fields movement-form" disabled="@(busy||!RendererInfo.IsInteractive)">
+   <label>@L["Meghívási kód"]<input @bind="invitation" @bind:event="oninput" autocomplete="off" spellcheck="false" maxlength="64" required/></label>
+   <p class="note">@L["A célaccounttal vagy belépve. A csatlakozás még nem jóváhagyás."]</p>
+   <button class="primary" type="submit" disabled="@(invitation.Length!=64)">@L["Csatlakozás a kérelemhez"]</button>
+  </fieldset></form>
+ }else{
+  <form @onsubmit="Create" @onsubmit:preventDefault><fieldset class="fields movement-form" disabled="@(busy||pending is not null||!RendererInfo.IsInteractive)">
+   <div class="movement-inputs"><label>@L["Folyamat"]<select @bind="kind"><option value="transfer">@L["Karakterátadás"]</option><option value="merge">@L["Accountösszevonás"]</option></select></label>
+   @if(kind=="transfer"){
+    <label>@L["Forráskarakter"]<select value="@Session.CharacterId" @onchange="CharacterChanged">@foreach(var c in Session.OwnCharacters.Where(c=>!c.IsBot)){<option value="@c.Id">@c.Name · @c.Level · @(c.Online?L["Online"]:L["Offline"])</option>}</select></label>
+   }
+   </div>
+   @if(data is not null&&!Allowed){<p class="note">@L["Az admin jelenleg nem engedélyezte ezt a szolgáltatást."]</p>}
+   <button class="primary" type="submit" disabled="@(!Allowed||kind=="transfer"&&Session.Selected is null)">@L["Meghívás létrehozása"]</button>
+   <p class="note movement-source">@L.Format("Forrásaccount: {0}. A célaccountot a meghívást fogadó játékos saját belépése azonosítja.",Session.Actor?.Name??"")</p>
+  </fieldset></form>
+ }
+ @if(pending is not null){<button disabled="@busy" @onclick="RetryCreate">@L["Előző kérés ellenőrzése"]</button>}
+ }
+ <div class="row between movement-history-heading"><h2>@L["Kérelmeim"]</h2><button disabled="@busy" @onclick="Load">@L["Adatok frissítése"]</button></div>
+ @if(data is {} results){
+  @if(results.Rows.Length==0){<p class="note">@L["Még nincs kérelmed. Indíts új átadást, vagy csatlakozz egy meghívási kóddal."]</p>}
+  else{<div class="movement-grid"><table><caption class="auction-caption">@L["Saját és fogadott kérelmek"]</caption><thead><tr><th>@L["Folyamat"]</th><th>@L["Forrásaccount"]</th><th>@L["Célaccount"]</th><th>@L["Állapot"]</th><th>@L["Művelet"]</th></tr></thead><tbody>
+   @foreach(var row in results.Rows){<tr @key="row.Id" data-request-id="@row.Id"><td>@L[row.Kind=="merge"?"Accountösszevonás":"Karakterátadás"]</td><td>@row.SourceName</td><td>@(row.TargetName??L["Még nem csatlakozott"])</td><td>@L[MovementPresentation.Status(row.Status)]</td><td><button disabled="@busy" @onclick="()=>Select(row.Id)">@L["Részletek"]</button></td></tr>}
+  </tbody></table></div>
+  <div class="row between"><button disabled="@(busy||results.Page<=1)" @onclick="()=>Paginate(results.Page-1)">@L["Előző oldal"]</button><span>@L.Format("{0}/{1}. oldal",results.Page,results.Pages)</span><button disabled="@(busy||results.Page>=results.Pages)" @onclick="()=>Paginate(results.Page+1)">@L["Következő oldal"]</button></div>}
+ }else if(busy){<p role="status">@L["Betöltés…"]</p>}
+</section>
+@code{
+ private bool busy=true,joining,error,initialized;private string kind="transfer",invitation="",message="";private int page=1;
+ private MovementPage? data;private MovementInfo? selected;private AccountSecurity? security;private CreateMovementRequest? pending;private readonly CancellationTokenSource lifetime=new();
+ private bool Allowed=>kind=="merge"?data?.Availability?.Merge==true:data?.Availability?.Transfer==true;
+ protected override async Task OnAfterRenderAsync(bool first){if(!initialized&&Session.Actor is not null){initialized=true;await Load();if(!lifetime.IsCancellationRequested)StateHasChanged();}}
+ private bool Handled(Exception e)=>e is DemoException or HttpRequestException or TaskCanceledException||e is OperationCanceledException&&lifetime.IsCancellationRequested;
+ private void Failure(Exception e){error=true;message=e is DemoException d?d.Message:"A szolgáltatás jelenleg nem érhető el. Próbáld újra később.";if(e is DemoException{StatusCode:401,Message:"A munkamenet lejárt. Jelentkezz be újra."})Session.RequireAuthentication();}
+ private async Task Refresh(){if(Session.Actor is not {} actor)return;data=await Backend.GetMovementsAsync(actor,page,lifetime.Token);if(selected is not null)selected=await Backend.GetMovementAsync(actor,selected.Id,lifetime.Token);}
+ private async Task Load(){if(Session.Actor is not {} actor)return;busy=true;try{security=await Security.GetSecurityAsync(actor,lifetime.Token);await Refresh();error=false;message="";}catch(Exception e)when(Handled(e)){Failure(e);}finally{busy=false;}}
+ private async Task Select(string id){if(busy||Session.Actor is not {} actor)return;busy=true;try{selected=await Backend.GetMovementAsync(actor,id,lifetime.Token);message="";error=false;}catch(Exception e)when(Handled(e)){Failure(e);}finally{busy=false;}}
+ private Task Create(){if(pending is not null)return RetryCreate();pending=new(Guid.NewGuid().ToString("N"),kind,kind=="merge"?"":Session.RealmId,kind=="merge"?null:Session.CharacterId);return RetryCreate();}
+ private async Task RetryCreate(){if(busy||Session.Actor is not {} actor||pending is not {} input)return;busy=true;try{selected=await Backend.CreateMovementAsync(actor,input,lifetime.Token);pending=null;await Refresh();message="A meghívás elkészült. Add át a kódot a célaccount tulajdonosának.";error=false;}catch(Exception e)when(Handled(e)){Failure(e);if(e is DemoException)pending=null;}finally{busy=false;}}
+ private async Task Join(){if(busy||Session.Actor is not {} actor)return;busy=true;var input=invitation;invitation="";try{selected=await Backend.JoinMovementAsync(actor,new(input),lifetime.Token);await Refresh();message="Csatlakoztál. Előnézet és mindkét account külön jóváhagyása szükséges.";error=false;}catch(Exception e)when(Handled(e)){Failure(e);}finally{busy=false;}}
+ private async Task Act(MovementAction action){if(busy||Session.Actor is not {} actor)return;busy=true;try{selected=await Backend.ActOnMovementAsync(actor,action,lifetime.Token);await Refresh();message=action.Action switch{"preview"=>"Az előnézet frissült; mindkét account új jóváhagyása szükséges.","approve"=>"A saját jóváhagyásod rögzítve.","cancel"=>"A kérelem visszavonva.",_=>"A művelet állapota frissült."};error=false;if(action.Action=="execute")await Session.RefreshAsync();}catch(Exception e)when(Handled(e)){Failure(e);try{await Refresh();}catch(Exception refreshError)when(Handled(refreshError)){Failure(refreshError);}}finally{busy=false;}}
+ private async Task Paginate(int value){page=value;await Load();}
+ private void ClearSelection(){selected=null;message="";}
+ private void CharacterChanged(ChangeEventArgs args)=>Session.SelectCharacter(args.Value?.ToString());
+ public override async ValueTask DisposeAsync(){lifetime.Cancel();lifetime.Dispose();await base.DisposeAsync();}
+}

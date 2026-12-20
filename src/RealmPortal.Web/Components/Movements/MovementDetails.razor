@@ -1,0 +1,45 @@
+<section class="movement-detail section" aria-labelledby="movement-title">
+ <div class="row between"><h2 id="movement-title">@L[Info.Kind=="merge"?"Accountösszevonás":"Karakterátadás"]</h2><div class="actions"><span class="tag">@L[MovementPresentation.Status(Info.Status)]</span><button disabled="@Busy" @onclick="OnClose">@L["Előnézet bezárása"]</button></div></div>
+ <dl class="movement-parties"><div><dt>@L["Forrásaccount"]</dt><dd>@Info.SourceName</dd><dd class="note">@L[Info.SourceApproved?"Jóváhagyva":"Jóváhagyásra vár"]</dd></div><div><dt>@L["Célaccount"]</dt><dd>@(Info.TargetName??L["Még nem csatlakozott"])</dd><dd class="note">@L[Info.TargetApproved?"Jóváhagyva":"Jóváhagyásra vár"]</dd></div></dl>
+ @if(Info.Invitation is {} invitation){<div class="movement-invitation"><label>@L["Meghívási kód"]<textarea readonly rows="3" spellcheck="false">@invitation</textarea></label><p class="note">@L["Másold át a kódot a célaccount tulajdonosának. A meghívás létrehozása és fogadása még nem jóváhagyás."]</p></div>}
+ @if(Info.Plan is {} plan){
+  <dl class="movement-facts"><div><dt>@L["Szolgáltatási díj"]</dt><dd>@plan.Scope.Price SHARD</dd></div>@if(Info.Kind=="merge"){<div><dt>@L["Átvezethető SHARD"]</dt><dd>@plan.Scope.SourceShards SHARD</dd></div>}<div><dt>@L["Előnézet érvényessége"]</dt><dd>@plan.ExpiresAt.ToLocalTime().ToString("g")</dd></div></dl>
+  <div class="movement-character-grid"><table><caption>@L["Érintett karakterek"]</caption><thead><tr><th>@L["Karakter"]</th><th>Realm</th><th>Level</th><th>@L["Állapot"]</th></tr></thead><tbody>@foreach(var c in plan.Scope.Characters){<tr><td><strong>@c.Name</strong><span class="auction-meta">@c.Class</span></td><td>@RealmName(c.Realm)</td><td>@c.Level</td><td>@L[c.Online?"Online":"Offline"]</td></tr>}</tbody></table></div>
+  <ul class="movement-consequences">@foreach(var line in plan.Scope.Consequences){<li>@L.Text(line)</li>}</ul>
+  @if(plan.Scope.Blockers.Length>0){<div class="notice" role="status"><p>@L["A jóváhagyáshoz előbb rendezni kell:"]</p><ul>@foreach(var blocker in plan.Scope.Blockers){<li>@L.Text(blocker)</li>}</ul></div>}
+  @if(!plan.Scope.ExecutionAvailable){<p class="notice" id="movement-readiness">@L["A jóváhagyások rögzíthetők; a végrehajtás még nem elérhető."]</p>}
+  @if(Active&&plan.ExpiresAt>DateTimeOffset.UtcNow&&plan.Hash.Length>0&&plan.Scope.Blockers.Length==0&&!Approved){
+   @if(plan.Scope.Synthetic){<p class="note">@L["Bemutató biztonsági jelszó: DemoPass123! A mintaaccountok nem valódi WotLK accountok."]</p>}
+   @if(ProofAvailable){<form @onsubmit="Approve" @onsubmit:preventDefault><fieldset class="fields movement-proof" disabled="@(Busy||!RendererInfo.IsInteractive)"><legend>@L["A saját accountod jóváhagyása"]</legend>
+    <label>@L["Jelenlegi WotLK-jelszó"]<input @bind="password" @bind:event="oninput" type="password" autocomplete="current-password" maxlength="16" required/></label>
+    @if(TotpEnabled){<label>@L["Jelenlegi TOTP-kód"]<input @bind="code" @bind:event="oninput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required/></label>}
+    <button class="primary" type="submit" disabled="@(password.Length==0||TotpEnabled&&code.Length!=6)">@L["Ezt az előnézetet jóváhagyom"]</button>
+   </fieldset></form>}else{<p class="notice">@L["A biztonsági állapot nem tölthető be. Frissítsd az adatokat."]</p>}
+  }
+  @if(Info.SourceApproved&&Info.TargetApproved&&Active){<p class="notification" role="status">@L["Mindkét account jóváhagyta ezt az előnézetet."]</p>
+   @if(Info.Kind!="merge"||!Info.IsSource){<button class="primary" disabled="@(Busy||!plan.Scope.ExecutionAvailable||plan.Scope.Blockers.Length>0||plan.ExpiresAt<=DateTimeOffset.UtcNow)" aria-describedby="@(!plan.Scope.ExecutionAvailable?"movement-readiness":null)" @onclick="Execute">@L["Jóváhagyott művelet végrehajtása"]</button>}
+   else{<p class="note">@L["Az összevonás végrehajtását a célaccount indíthatja el."]</p>}
+  }
+ }
+ @if(Active){
+  @if(Info.TargetName is not null&&Info.Status!="executing"){<p class="note">@L["Az új előnézet törli mindkét korábbi jóváhagyást."]</p><button disabled="@Busy" @onclick="Preview">@L["Előnézet frissítése"]</button>}
+  <button disabled="@(Busy||Info.Status=="executing")" @onclick="Cancel">@L["Kérelem visszavonása"]</button>
+ }
+</section>
+@code{
+ [Parameter,EditorRequired]public MovementInfo Info{get;set;}=null!;
+ [Parameter]public RealmInfo[] Realms{get;set;}=[];
+ [Parameter]public bool Busy{get;set;}
+ [Parameter]public bool TotpEnabled{get;set;}
+ [Parameter]public bool ProofAvailable{get;set;}
+ [Parameter]public EventCallback<MovementAction> OnAction{get;set;}
+ [Parameter]public EventCallback OnClose{get;set;}
+ private string password="",code="",previous="";private int revision;
+ private bool Approved=>Info.IsSource?Info.SourceApproved:Info.TargetApproved;
+ private bool Active=>Info.Status is "invitation" or "review" or "approved" or "executing";
+ private string RealmName(string id)=>Realms.FirstOrDefault(r=>r.Id==id)?.Name??"Realm "+id;
+ protected override void OnParametersSet(){if(previous!=Info.Id||revision!=Info.Revision){previous=Info.Id;revision=Info.Revision;password="";code="";}}
+ private Task Send(string action)=>OnAction.InvokeAsync(new(Info.Id,Info.Revision,action,Info.Plan?.Hash??""));
+ private Task Execute()=>Send("execute");private Task Preview()=>Send("preview");private Task Cancel()=>Send("cancel");
+ private Task Approve(){var input=new MovementAction(Info.Id,Info.Revision,"approve",Info.Plan?.Hash??"",password,code);password="";code="";return OnAction.InvokeAsync(input);}
+}

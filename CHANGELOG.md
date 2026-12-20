@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Replace the old account-transfer preview with private invitations, frozen scope, independent fresh approval by both WotLK accounts, expiry/cancellation and a complete explicit Dummy simulation. Persist native preparatory requests in own EF/MySQL and record the actual approving account/plan in the journal.
+- Inspect the published mod-portal-trade API1, add its bounded typed command/response protocol foundation, and document the outstanding native consumer integration and account-wide retirement contract. Native execution remains unavailable; no native server code is changed.
+
 ## 0.6.0-RC1 · accepted portal integration
 
 - Integrate PR12–15 with preserved history: portal Trade, public own/fork addons, lifecycle discovery/previews and encrypted Warmane evidence review.

@@ -1,5 +1,7 @@
 # Implemented scope — 0.6.0-RC1
 
+Development follow-up (not in the published 0.6.0-RC1 tag): [account movements](ACCOUNT-MOVEMENTS.md) adds real participant-only invitations and two independent account approvals, one additional own EF table/migration and explicit Dummy execution. Native movement/retirement execution remains gated pending the actual Trade consumer adapter and the separate account-wide native contract.
+
 This release integrates the accepted portal work from PR12–15 with preserved history. It contains two self-hosted images and fifteen portal EF migrations, including thirty own tables plus EF history. Runtime migration settings remain off on an existing installation. No native server code/image/schema/configuration is changed by this release.
 
 | Area | Implemented | Remaining activation/development |

@@ -13,6 +13,8 @@ The portal account **is the WotLK account**. Functions authenticates against the
 
 [Character lifecycle preparation](docs/CHARACTER-LIFECYCLE.md) provides Warmane discovery and retained-deletion search. [Encrypted package intake and GM review](docs/MIGRATION-EVIDENCE.md) adds immutable section previews and globally unique source reservations. Addon development is deferred; native create/restore execution remains gated.
 
+[Account movements](docs/ACCOUNT-MOVEMENTS.md) adds private invitations and independent approval by both WotLK accounts, with explicit Dummy execution. Native character transfer and permanent account retirement remain separately gated.
+
 ```mermaid
 flowchart LR
     Browser --> Web[RealmPortal Web]
