@@ -57,6 +57,8 @@ Site-specific paths can differ (Monster uses `/data/portal-security`); the confi
 
 The multi-stage Dockerfiles pin .NET 10/Functions base versions, restore before copying source, build the local viewer bundle and run as non-root. `Directory.Build.props` reads the shared VERSION file for our .NET projects. The Node package version and Release manifest identify the same release.
 
+Both builds use the same explicitly named, locked NuGet cache. The publish step restores under that lock before `--no-restore` publication, so it remains correct when cache contents disappear independently of the earlier cached restore layer. Parallel Web/Functions builds do not consume separate incomplete cache views. See [Docker cache mounts](https://docs.docker.com/build/cache/optimize/#use-cache-mounts).
+
 ```sh
 docker build -f docker/Web.Dockerfile --build-arg SOURCE_REVISION="$(git rev-parse HEAD)" --build-arg PRODUCT_VERSION="$(cat VERSION)" -t realmportal-web:local .
 docker build -f docker/Functions.Dockerfile --build-arg SOURCE_REVISION="$(git rev-parse HEAD)" --build-arg PRODUCT_VERSION="$(cat VERSION)" -t realmportal-functions:local .

@@ -13,12 +13,13 @@ WORKDIR /src
 COPY global.json NuGet.config Directory.Build.props VERSION ./
 COPY src/RealmPortal.Contracts/RealmPortal.Contracts.csproj src/RealmPortal.Contracts/
 COPY src/RealmPortal.Web/RealmPortal.Web.csproj src/RealmPortal.Web/
-RUN --mount=type=cache,target=/root/.nuget/packages dotnet restore src/RealmPortal.Web/RealmPortal.Web.csproj
+RUN --mount=type=cache,id=realmportal-nuget,target=/root/.nuget/packages,sharing=locked dotnet restore src/RealmPortal.Web/RealmPortal.Web.csproj
 COPY src/RealmPortal.Contracts/ src/RealmPortal.Contracts/
 COPY src/RealmPortal.Web/ src/RealmPortal.Web/
 COPY deploy/sql/portal-security-grants.example.sql deploy/sql/
 COPY --from=client /assets/src/RealmPortal.Web/wwwroot/js/ src/RealmPortal.Web/wwwroot/js/
-RUN --mount=type=cache,target=/root/.nuget/packages dotnet publish src/RealmPortal.Web/RealmPortal.Web.csproj -c Release --no-restore -o /app/web /p:UseAppHost=false
+# Cache contents may be evicted independently of the earlier restore layer.
+RUN --mount=type=cache,id=realmportal-nuget,target=/root/.nuget/packages,sharing=locked dotnet restore src/RealmPortal.Web/RealmPortal.Web.csproj && dotnet publish src/RealmPortal.Web/RealmPortal.Web.csproj -c Release --no-restore -o /app/web /p:UseAppHost=false
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime
 WORKDIR /app
 COPY --from=build --chown=1654:1654 /app/web/ ./
