@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0-RC3 candidate · repository presentation and release tooling
+
+- Align English/Hungarian README structure, original light/dark RealmPortal branding and support/community templates with the Mortoize repository family.
+- Reconcile current Trade API1, native execution gates, image documentation and migration inventory; separate current guides from historical evidence.
+- Version the checked-main/CI release workflow, immutable package verification and prerelease/latest guards. Existing published tags/assets are preserved.
+- Normalize the five historical Release titles/sections in English, retaining original publication notes and all original asset identities/checksums.
+
 ## 0.6.0-RC2 · independent account consent
 
 - Replace the old account-transfer preview with private invitations, frozen scope, independent fresh approval by both WotLK accounts, expiry/cancellation and a complete explicit Dummy simulation. Persist native preparatory requests in own EF/MySQL and record the actual approving account/plan in the journal.

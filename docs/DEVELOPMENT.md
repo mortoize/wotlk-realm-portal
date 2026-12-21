@@ -43,9 +43,11 @@ No local game media, production configuration, backups, logs or credentials ente
 
 1. Implement on `feature/` or `fix/`, verify the affected behavior and review generated UI at desktop/mobile sizes.
 2. Update current docs/changelog; keep historical design and verification notes explicitly dated. Increment `VERSION`, `package.json` and the root package lock version together.
-3. Integrate accepted, checked work into this repository's `main` while preserving history. Run integrated checks and identify the exact source SHA. Do not create an upstream PR without a separate request.
+3. Integrate accepted, checked work into this repository's `main` while preserving history. Run integrated checks and identify the exact source SHA. Upstream PRs and upstream writes are forbidden.
 4. Build/publish both versioned images from a clean checkout of that main commit with `scripts/publish-portal-images.py`; verify published config/manifest digests. Keep RC/beta images off stable `latest`.
 5. Tag the exact verified main commit. Publish the appropriate GitHub prerelease/release with a source archive, image manifest and SHA256 receipt. Download the actual assets and verify them; never move a published tag or silently replace an asset.
 6. Deploy only when separately authorized. Preserve keys/data/native inventory, use a fresh backup and targeted portal replacement, then record deployed digests and observed checks. [Operations](OPERATIONS.md).
 
 The current release channel is RC because automated checks and observed portal deployment do not constitute full native gameplay/provider acceptance. Completed branches can be removed after integration/release; preserve unrelated ongoing work.
+
+The versioned [release procedure](RELEASING.md) supplies prepare/publish/verify commands and channel guards. Run `python scripts/check-docs.py` and `python -m unittest discover -s tests/tools -v` for documentation/release-tool changes. See [Testing](TESTING.md) for the distinction between current release evidence and historical counts.

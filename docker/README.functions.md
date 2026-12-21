@@ -1,9 +1,5 @@
 # RealmPortal Functions image
 
-Warmane package intake/review uses the additive own-schema `MigrationEvidenceReview` EF migration (two tables), existing `Native.SecretsKey` at-rest protection, pinned jose-jwt and request-scoped authorization. No additional worker or native mutation. Preserve database/key backups; runtime migrations remain off. See included `docs/MIGRATION-EVIDENCE.md`.
-
-Character lifecycle preparation adds the portal-only `CharacterLifecycle` EF migration: versioned discovery policies, immutable source requests and expiring restore previews. Functions reads Warmane through a bounded fixed-host adapter and retained deletions through SELECT-only game queries. Source verification, native creation and restore execution remain gated. See the included `docs/CHARACTER-LIFECYCLE.md`.
-
 The private Azure Functions isolated host, self-hosted without Azure. It owns WotLK SQL/SOAP access, separate portal EF/MySQL persistence, native authentication, service receipts and the mail outbox worker. There is no Service Bus or third permanent portal worker.
 
 - Work directory /home/site/wwwroot; internal HTTP port 8080; UID/GID 10001.
@@ -26,28 +22,13 @@ Setup-token output is a private local operator secret. Migration uses this proce
 
 See docs/SECURITY-SETUP.md, docs/PORTAL-DATA.md, docs/CONFIGURATION.md and docs/OPERATIONS.md in this directory. OCI labels record source/version/license; image documentation contains no live secrets or game media.
 
-Native Store requires matching DBC/source read permissions and portal migrations through ConfigurableStoreRulesAndSets (nine migrations,21 tables), including Map.dbc for source types. The operator-only --refresh-store-catalog REALM EXPECTED_REVISION command refreshes the portal projection and preserves its activation state. Rules and item sets are stored separately from native game data. Its catalog stays inactive until configured and explicitly enabled. Ordered rules automatically determine eligibility and deterministic prices; unusable price references fall back to the required base price. Both catalog APIs exclude disallowed, unknown-source and unpriced index entries. Delivery uses existing SOAP and verifies persisted mail; uncertain delivery is not resent. See docs/STORE.md.
+Native Store requires matching DBC/source read permissions and the current own-schema migrations; see the authoritative inventory in docs/PORTAL-DATA.md, including Map.dbc for source types. The operator-only --refresh-store-catalog REALM EXPECTED_REVISION command refreshes the portal projection and preserves its activation state. Rules and item sets are stored separately from native game data. Its catalog stays inactive until configured and explicitly enabled. Ordered rules automatically determine eligibility and deterministic prices; unusable price references fall back to the required base price. Both catalog APIs exclude disallowed, unknown-source and unpriced index entries. Delivery uses existing SOAP and verifies persisted mail; uncertain delivery is not resent. See docs/STORE.md.
 
 
-## Profession API1 and source freshness (0.4.0-RC1 candidate)
+## Current compatibility and documentation
 
-The existing two portal services support the deployed profession module without native code/image/schema changes. [Native contract, activation and limits](../docs/PROFESSION-EXECUTOR-CONTRACT.md). Player boost targets450/450, trainer/all and native specializations; recipes-all requires existing450/450. Online requests apply on next human login. Explicit admin profession policy opt-in is required; upgrades preserve prices and do not silently enable sales. Admin character operations are uncharged.
+Native availability comes from Functions. The published native Trade module exists, but its portal consumer is inactive. Account merge still needs the separate permanent-retirement contract; Warmane creation and retained-deletion restore remain gated. Dummy mode is synthetic. Read [compatibility](../docs/COMPATIBILITY.md) before enabling services.
 
-Apply reviewed portal-only migrations `20261216085231_NativeProfessionServices` and `20261216090642_StoreSourceFreshness` after backing up the own database/keys. They add policy/receipt context, cancellation/worker lease and source-fingerprint fields; no native tables. Normal runtime keeps `PortalData:ApplyMigrations=false`. Existing own-DB CRUD and native world SELECT grants suffice (including `world.updates`); no profession fulfillment SQL writes.
+Both images contain current guides, original light/dark repository branding, licenses, public templates and `SUPPORT.md` under `/usr/share/doc/realmportal`. `IMAGE.md` is this file. Start with `docs/INSTALLATION.md`, `docs/CONFIGURATION.md`, `docs/PORTAL-DATA.md` and `docs/OPERATIONS.md` in that directory. OCI labels and embedded `VERSION` identify the source pair.
 
-Two bounded workers live inside Functions: native receipt reconciliation (never redispatch) and Store source refresh. Store source fingerprints cover sorted world update names/hashes, Spell/ItemExtendedCost/AreaTable/Map DBC bytes and importer version. After a native data change, an existing indexed catalog becomes nonpurchasable while rebuilt; activation, rules, overrides and set definitions survive. Item and set dispatch recheck source freshness. Initial catalog creation still uses the admin refresh. Missing source access fails closed. Keep matching read-only DBC media mounted; never mount the Docker socket.
-
-Upgrade only the Web and Functions images on the existing stack/network; no third service, Service Bus or worldserver restart is required. Keep database/key volumes and native image locks. Unknown receipts retain holds; no_changes releases without debit; only committed completion debits. Dummy mode remains synthetic.
-
-
-## 0.4.0-RC2 compatibility fix
-
-Current character spell reads use guid/spell/specMask. The admin journal has bounded, authorized current identity resolution and server-side actor/character/current-owner filters before paging. No migration or additional native write permission; update the same two portal services. See [operation log](../docs/OPERATION-LOG.md) and [Store](../docs/STORE.md).
-
-## Reference pricing candidate0.5.0-RC2
-
-Functions owns exact reference-iLvl/Heroic calculation, read-only bounded before/after preview and revision-checked bulk pricing. Source adapter v2 resolves verified ToC scripts and ICC transport context; table-specific native readers need SELECT on world.instance_template. No native code/schema/data migration or portal EF migration. See docs/STORE.md and docs/STORE-REFERENCE-PRICING-VERIFICATION.md.
-
-Trade adds portal-owned EF escrow/operation/policy tables and an in-host reconciliation worker. Apply the portal migration through the normal migration step. SHARD holds share the existing service-order/wallet tables. Native Trade mutation remains disabled until its session/save/cache and exact-asset adapter is verified; category switches do not bypass that gate. Dummy Trade is explicitly synthetic and process-local. See the included `docs/TRADE.md` and `docs/TRADE-VERIFICATION.md`.
-
-Recommended addons: public `/addons`, GM `/admin/addons`. Functions owns a bounded in-host public GitHub release refresh worker and the portal-only EF `RecommendedAddons` table. Apply its additive migration to the portal database after backup; retain runtime `ApplyMigrations=false`. Optional `Addons__Owner`, `Addons__BackgroundRefresh`, `Addons__GitHubToken` belong to Functions only; no third container/network or world restart. Instructions: included `docs/ADDONS.md`.
+Repository links in this file are source-relative. Embedded readers should use the paths above because `IMAGE.md` lives at the documentation root in the image. Publication and deployment are separate actions.

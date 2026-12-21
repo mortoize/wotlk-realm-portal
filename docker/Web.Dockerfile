@@ -28,7 +28,7 @@ USER 1654:1654
 EXPOSE 8080
 ARG SOURCE_REVISION=development
 ARG PRODUCT_VERSION=development
-COPY README.md README.hu.md LICENSE CHANGELOG.md THIRD-PARTY-NOTICES.md CONTRIBUTING.md SECURITY.md VERSION global.json DESIGN.md PRODUCT.md /usr/share/doc/realmportal/
+COPY README.md README.hu.md LICENSE CHANGELOG.md THIRD-PARTY-NOTICES.md CONTRIBUTING.md SECURITY.md SUPPORT.md VERSION global.json DESIGN.md PRODUCT.md /usr/share/doc/realmportal/
 COPY docs/ /usr/share/doc/realmportal/docs/
 COPY examples/ /usr/share/doc/realmportal/examples/
 COPY deploy/ /usr/share/doc/realmportal/deploy/

@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a reproducible RealmPortal problem
+body:
+  - type: markdown
+    attributes:
+      value: "Check SUPPORT.md first. Never include credentials, private exports or account dumps. Report security issues through SECURITY.md."
+  - type: input
+    id: version
+    attributes:
+      label: Portal version and both image digests
+      description: Include the source revision for custom builds.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Backend mode
+      options:
+        - Native
+        - Dummy
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps, expected result and actual result
+      description: Include page, locale, template and screen size for visual problems.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized evidence
+      description: Relevant error/receipt IDs, logs and screenshots; distinguish live observations from fixtures.

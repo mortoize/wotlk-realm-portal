@@ -2,6 +2,7 @@
 """Build and publish only the two portal images using existing Docker registry credentials."""
 import argparse,json,subprocess,re,os
 from pathlib import Path
+from release_support import publication_policy, clean_source, checked_main
 
 root=Path(__file__).resolve().parents[1]
 def run(args):return subprocess.check_output(args,cwd=root,text=True).strip()
@@ -12,14 +13,17 @@ def manifest_config(image):
   value=json.loads(run(['docker','buildx','imagetools','inspect','--raw',image.rsplit(':',1)[0]+'@'+target['digest']]))
  return value.get('config',{}).get('digest')
 def main():
- parser=argparse.ArgumentParser();parser.add_argument('--registry',default='proget.ovinet.hu/eu-ronique-docker/acore');parser.add_argument('--tag');parser.add_argument('--latest',action='store_true');args=parser.parse_args()
+ parser=argparse.ArgumentParser();parser.add_argument('--registry',default='proget.ovinet.hu/eu-ronique-docker/acore');parser.add_argument('--tag');parser.add_argument('--latest',action='store_true');parser.add_argument('--repository',default='mortoize/wotlk-realm-portal');args=parser.parse_args()
  git=os.environ.get('PORTAL_GIT','git')
  if run([git,'status','--porcelain']):raise SystemExit('Commit and verify the candidate before publishing images.')
- revision=run([git,'rev-parse','HEAD']);tag=args.tag or 'foundations-'+revision[:12]
- version=(root/'VERSION').read_text(encoding='utf-8').strip()
- if not re.fullmatch(r'\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?',version):raise SystemExit('Invalid product version')
- if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',tag):raise SystemExit('Invalid image tag')
+ revision,version=clean_source(root);tag=args.tag or 'git-'+revision[:12]
+ try:
+  policy=publication_policy(version,tag,args.latest)
+  if not policy['official'] and tag!='git-'+revision[:12]:raise ValueError('Candidate tag must identify HEAD.')
+  ci=checked_main(args.repository,revision) if policy['official'] else None
+ except ValueError as error:raise SystemExit(str(error))
  receipt={'source_commit':revision,'version':version,'tag':tag,'registry':args.registry,'images':{}}
+ receipt['ci']=ci;receipt['channel']=policy['channel'] if policy['official'] else 'candidate'
  for role,dockerfile in [('functions','Functions.Dockerfile'),('web','Web.Dockerfile')]:
   image=args.registry+'/ac-wotlk-portal-'+role+':'+tag
   subprocess.run(['docker','build','--platform','linux/amd64','--build-arg','SOURCE_REVISION='+revision,'--build-arg','PRODUCT_VERSION='+version,'-f','docker/'+dockerfile,'-t',image,'.'],cwd=root,check=True)

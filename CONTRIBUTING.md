@@ -12,4 +12,8 @@ WoW names remain English in every UI locale: class/race/spec, skill/stat, profes
 
 Follow [development](docs/DEVELOPMENT.md) and repository AGENTS.md. Use meaningful public-behavior checks, isolated MySQL and real Web→Functions browser tests where appropriate. Test both narrow and desktop views in Dalaran/Icecrown/Chronicle. Preserve source/third-party credits. Never commit game media, real keys, mail/payment credentials, account dumps or local test artifacts.
 
-Only verified work enters main. Product releases use a version tag and downloadable source/image manifest/checksums; release and deployment are separate. Do not create third-party upstream PRs as a side effect of this repository's work.
+Only accepted, verified work enters main. Product releases use a version tag and downloadable source/image manifest/checksums; release and deployment are separate. Upstream PRs and upstream writes are forbidden.
+
+## Documentation and releases
+
+English is the canonical public guide language; keep README.hu.md aligned with README.md and preserve established Hungarian historical/operator notes. Run `python scripts/check-docs.py` and `python -m unittest discover -s tests/tools -v` for documentation/release-tool changes. Follow the versioned [release procedure](docs/RELEASING.md). Published tags and assets are immutable.
