@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="28 33 234 234" role="img" aria-labelledby="title desc">
+<title id="title">Mortoize's RealmPortal</title>
+<desc id="desc">An open gold gateway with a blue portal, inside a circular realm mark.</desc>
+<!-- Original Mortoize artwork; SPDX-License-Identifier: MIT. Outlined Georgia and Segoe UI wordmark; font software is not included. -->
+<path d="M250,150 C250,207.99 202.99,255 145,255 C87.01,255 40,207.99 40,150 C40,92.01 87.01,45 145,45 C202.99,45 250,92.01 250,150 Z" fill="none" stroke="#d7b56d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M64.339,112.387 C85.112,67.839 138.065,48.566 182.613,69.339 C227.161,90.112 246.435,143.065 225.662,187.613 C204.888,232.161 151.935,251.434 107.387,230.662 C88.423,221.819 73.182,206.577 64.339,187.613" fill="none" stroke="#76b8e7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M89,213 L89,145 C89,73 201,73 201,145 L201,213" fill="none" stroke="#d7b56d" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M149,113 C102,128 117,185 158,183 C187,182 185,141 158,139 C138,137 132,161 148,165" fill="none" stroke="#76b8e7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M77,222 L213,222" fill="none" stroke="#d7b56d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

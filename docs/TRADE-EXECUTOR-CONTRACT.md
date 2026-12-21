@@ -1,3 +1,5 @@
+> **Historical assessment — superseded for native integration.** The module now exists. Follow [published Trade API1](TRADE-NATIVE-API.md); the portal consumer is still inactive. Commands and missing-capability claims below describe the earlier source baseline, not the current server.
+
 # Trade: optional native executor contract
 
 Status: **optional native extension proposal; not an implemented Trade API**. Read-only assessment2026-12-20. The earlier conclusion that a dedicated native module is mandatory is superseded by the [Functions-owned escrow plan](plan/TRADE-FUNCTIONS-ESCROW.md). Functions owns the business workflow; existing SOAP plus scoped SQL is the first adapter to investigate. Its native session/cache/persistence guarantees remain unproven, not assumed. The contract below describes a possible extension only if an actual capability gap is established. This Web/Functions task does not edit/rebuild native core/modules, change game data or restart native services.

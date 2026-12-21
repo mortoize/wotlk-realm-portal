@@ -1,6 +1,6 @@
 # Trade marketplace
 
-This feature candidate implements the portal-owned Trade workflow. **Native game asset movement is not enabled.** The current adapter has not established a safe native login/loading/logout/save/cache boundary, and the portal does not replace that proof with an `online=0` poll. No AzerothCore/module source or production game data is changed by this package.
+The portal implements the portal-owned Trade workflow. **Native game asset movement is not enabled.** The current adapter has not established a safe native login/loading/logout/save/cache boundary, and the portal does not replace that proof with an `online=0` poll. No AzerothCore/module source or production game data is changed by this package.
 
 ## Available surfaces
 
@@ -52,13 +52,11 @@ A root-row lock coordinates Trade and existing service holds. Listing revision/s
 
 The executor is a trusted internal typed boundary. It must prove ownership, native eligibility, exact instance identity/state, native capacity/caps, cache coordination and outcome correlation. A generic message or a quantity difference is not sufficient evidence for a real adapter. The shipped `UnavailableTradeExecutor` does not mutate game tables or dispatch SOAP effects, and cannot be activated by an admin category checkbox.
 
-## Native feasibility evidence and next integration gate
+## Native integration gate
 
-The pinned [Functions escrow analysis](plan/TRADE-FUNCTIONS-ESCROW.md) inventories the existing commands. Negative `additem` supports offline withdrawal, but chooses ItemID stacks rather than a selected GUID; `send items` creates new template instances. Account transfer updates ownership/cache but exposes no proven marketplace loading/save barrier. Direct mail SQL also needs native MailMgr bookkeeping. No complete lossless native adapter is claimed.
+The native module now exists. The [published API1 contract](TRADE-NATIVE-API.md) and typed protocol foundation supersede earlier missing-module proposals. Physical storage/scope/principal binding, current escrow revision and durable exact-effect receipts are required. The actual marketplace consumer is still `UnavailableTradeExecutor`; a ready module or admin checkbox does not activate it.
 
-Two isolated MySQL experiments accompany this candidate: one verifies commit/rollback across schemas on one connection; the other deliberately simulates a late stale save and demonstrates that a correct SQL escrow transaction plus an offline flag does not prevent it. **These are SQL experiments, not tests of a running worldserver.**
-
-The current pinned native code lacks a human-character admission/save barrier and an exact-instance durable transfer API. Native Trade is therefore deferred by explicit user decision to a separate server-development session; server code must not be changed here. The concrete handoff is [Native Trade module plan](plan/NATIVE-TRADE-MODULE.md), supported by [source evidence](TRADE-NATIVE-PREREQUISITE.md). The portal adapter must follow the actual future module contract; no planned command is claimed to exist today.
+Earlier SQL experiments and source assessments remain [historical evidence](HISTORY.md). They do not certify human-character admission/save/cache boundaries or live native delivery. Server implementation remains outside portal work. Follow the actual module contract for the remaining consumer and acceptance tests.
 
 ## Running verification
 

@@ -1,3 +1,5 @@
+> **Historical assessment — superseded for native integration.** The module now exists. Follow [published Trade API1](../TRADE-NATIVE-API.md); the portal consumer is still inactive. Commands and missing-capability claims below describe the earlier source baseline, not the current server.
+
 # mod-portal-trade · native implementation plan
 
 Status: design/handoff for a separate server-development session. Explicit user decision2026-12-20: no server code is modified in the Web/Functions session. This document proposes an API; none of these commands currently exists. The implemented native module and its published contract will be authoritative for the subsequent portal adapter.

@@ -1,32 +1,40 @@
-# RealmPortal
+<div align="center">
 
-[Implemented scope and remaining work](docs/STATUS.md)
-[![Checks](https://github.com/mortoize/wotlk-realm-portal/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mortoize/wotlk-realm-portal/actions/workflows/ci.yml)
-[![Releases](https://img.shields.io/github/v/release/mortoize/wotlk-realm-portal?include_prereleases)](https://github.com/mortoize/wotlk-realm-portal/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+# Mortoize's RealmPortal
 
-A self-hosted WotLK player and administrator portal by **Mortoize**. Two Linux images: a Blazor Web App and a private Azure Functions host. Both run on your own Docker server; Azure, Service Bus and Azurite are not required.
+[![Release](https://img.shields.io/github/v/release/mortoize/wotlk-realm-portal?include_prereleases&style=flat&color=d7b56d)](https://github.com/mortoize/wotlk-realm-portal/releases) [![WoW 3.3.5a](https://img.shields.io/badge/WoW-3.3.5a%20%2F%2012340-76b8e7?style=flat)](docs/COMPATIBILITY.md) [![Docker](https://img.shields.io/badge/Docker-two%20images-76b8e7?style=flat)](docs/CONTAINER-IMAGES.md) [![License](https://img.shields.io/badge/license-MIT-d7b56d?style=flat)](LICENSE)
 
-[Magyar összefoglaló](README.hu.md) · [Documentation](docs/README.md) · [Build your own WotLK environment](docs/INSTALLATION.md) · [Report a bug](https://github.com/mortoize/wotlk-realm-portal/issues)
+[![Checks](https://github.com/mortoize/wotlk-realm-portal/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mortoize/wotlk-realm-portal/actions/workflows/ci.yml) [![Issues](https://img.shields.io/badge/issues-report%20a%20bug-76b8e7?style=flat)](https://github.com/mortoize/wotlk-realm-portal/issues) [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-support-ffdd00?style=flat&logo=buymeacoffee&logoColor=000)](https://buymeacoffee.com/mortoize)
 
-The portal account **is the WotLK account**. Functions authenticates against the existing AzerothCore account and talks to each realm's SOAP interface. Portal-owned settings, profiles, payments, orders and audit data live in a **separate MySQL database through EF Core**. Only Functions accesses SQL/SOAP; the browser talks to Web.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/branding/logo-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/branding/logo-light.png">
+  <img src="docs/branding/logo-light.png" alt="Mortoize's RealmPortal: an open gold gateway with a blue portal" width="720">
+</picture>
 
-[Character lifecycle preparation](docs/CHARACTER-LIFECYCLE.md) provides Warmane discovery and retained-deletion search. [Encrypted package intake and GM review](docs/MIGRATION-EVIDENCE.md) adds immutable section previews and globally unique source reservations. Addon development is deferred; native create/restore execution remains gated.
+**Your WotLK realm, characters and player services, together in a self-hosted portal.**
 
-[Account movements](docs/ACCOUNT-MOVEMENTS.md) adds private invitations and independent approval by both WotLK accounts, with explicit Dummy execution. Native character transfer and permanent account retirement remain separately gated.
+[Quick start](#quick-start) · [Installation](docs/INSTALLATION.md) · [Documentation](docs/README.md) · [Support](SUPPORT.md)
 
-```mermaid
-flowchart LR
-    Browser --> Web[RealmPortal Web]
-    Web --> Functions[Private Functions API]
-    Functions --> PortalDB[(Own portal database)]
-    Functions --> GameDB[(Existing WotLK databases)]
-    Functions --> SOAP[Existing realm SOAP]
-```
+[Features](#features) · [Compatibility](#compatibility-and-status) · [Downloads](#downloads) · [Magyar](README.hu.md)
 
-## Try the demo
+</div>
 
-Install Docker Engine/Desktop with Compose v2, clone this repository, then run:
+## Features
+
+- **One WotLK identity.** Existing game accounts, realm-scoped GM access, editable profiles, TOTP/recovery and configurable email.
+- **Public Armory and realm status.** Search, ranking, equipment, saved Stats, Talents/Specs, Professions and Achievements when source data is available. Human characters are shown by default.
+- **Player and admin services.** Unstuck, character changes, FastForward Prepare/Apply, profession/recipe services and realm access, with current native requirements and audited results.
+- **A configurable Store.** AH categories, source/quality/iLvl rules, reference-iLvl/Heroic pricing, item sets and verified native mail delivery. Providers, prices and activation belong to the administrator.
+- **Player workflows.** Trade, account merge/character transfer and Warmane intake have persistent portal preparation and explicit native execution gates; see [current scope](docs/STATUS.md).
+- **Recommended addons.** Public downloads of the latest published Stable/RC packages from maintained own and fork repositories.
+- **Your server's presentation.** Five UI languages, Dalaran/Icecrown/Chronicle templates and an editable welcome/realmlist guide. WoW names stay English.
+
+The portal has **two Docker images**: Blazor Web and a private Functions API. Both run on your own server. Azure, Service Bus and Azurite are not required. Portal-owned settings, wallets, orders and audit use a separate MySQL database through EF Core; only Functions accesses SQL/SOAP.
+
+## Quick start
+
+Install Docker Engine/Desktop with Compose v2, then start the explicit Dummy demo:
 
 ```sh
 git clone https://github.com/mortoize/wotlk-realm-portal.git
@@ -34,83 +42,65 @@ cd wotlk-realm-portal
 docker compose up --build -d --wait
 ```
 
-| URL | Purpose |
-| --- | --- |
-| http://localhost:17810/ | Welcome and connection guide |
-| http://localhost:17810/login | Player sign-in |
-| http://localhost:17810/admin/login | Separate administrator sign-in |
-| http://localhost:17810/armory | Public Armory |
-| http://localhost:17810/status | Server status |
-| http://localhost:17810/health/ready | Web + Functions readiness |
+| Open | Purpose |
+|---|---|
+| [localhost:17810](http://localhost:17810/) | Welcome and connection guide |
+| [/login](http://localhost:17810/login) | Player sign-in |
+| [/admin/login](http://localhost:17810/admin/login) | Separate administrator sign-in |
+| [/armory](http://localhost:17810/armory) | Public Armory |
+| [/status](http://localhost:17810/status) | Realm status |
 
-Demo players: `TESTACCOUNT` or `FAMILYTEST`; demo administrator: `SERVERADMIN`. Code: **123456**. Do not enter a real password in demo mode. This is synthetic data, an in-memory wallet and simulated fulfillment; restarting Functions resets it.
+Demo players: `TESTACCOUNT` or `FAMILYTEST`; administrator: `SERVERADMIN`; code: **123456**. The demo uses synthetic data, simulated fulfillment and an in-memory wallet. Do not enter real credentials. Restarting Functions resets its sample state. Stop it with `docker compose stop`.
 
-The default Web port is loopback-only. Functions is private. Stop the demo with `docker compose stop`; [configuration](docs/CONFIGURATION.md) describes the optional `.env` settings.
+## Installation
 
-## Run with your WotLK server
+Follow the [Docker/Compose HOWTO](docs/INSTALLATION.md) for a new family/test environment or the two-service overlay for an existing WotLK stack. [Example files](examples/selfhost/README.md) cover configuration, SQL bootstrap and URLs.
 
-Follow the [complete Docker/Compose HOWTO](docs/INSTALLATION.md). It covers both a new family/test environment built from existing native images and adding the two portal services to an existing stack. [Self-host example files](examples/selfhost/README.md) include Compose, configuration templates, database bootstrap examples and the URL map.
+Use the existing compatible AzerothCore/module images. This repository builds only the two portal images. Existing installations retain their own game databases, stack/network, keys and native configuration. The protected `/setup` wizard guides missing configuration and first-admin setup; database privileges remain an operator step.
 
-This repository builds **only the two portal images**. AzerothCore, Playerbots, FastForward and other native modules remain separate products; the HOWTO consumes their already published images. A new environment needs compatible game data and database initialization. An existing environment must keep its own databases, images, network, keys and native configuration.
+## Compatibility and status
 
-The protected `/setup` wizard handles missing configuration and the first human global GM. It does not silently create databases or grant itself SQL privileges. See [account security and setup](docs/SECURITY-SETUP.md), [persistence](docs/PORTAL-DATA.md) and [operating/upgrading](docs/OPERATIONS.md).
+The [compatibility matrix](docs/COMPATIBILITY.md) separates portal support, native capabilities and live acceptance. [Implemented scope](docs/STATUS.md) is the current feature reference; [testing](docs/TESTING.md) links exact release and CI evidence.
 
-## Available functionality
+Native Trade fulfillment and account movement remain gated. Account merge additionally needs permanent native source-account retirement; Warmane intake does not create a character, and retained-deletion previews do not restore one. Native daily world-entry reward processing is also pending. Configured payment/mail adapters and automated tests do not establish live provider acceptance.
 
-| Area | Native mode | Dummy mode |
-| --- | --- | --- |
-| WotLK identity, registration, GM administration | Existing account, SRP6, realm-scoped GM rights | Explicit sample identities |
-| TOTP, recovery, email verification/reset, profiles | Shared game/portal factor, own encrypted persistence; configurable mail providers | Isolated demo/testing flows |
-| Armory | Human characters by default; grid search/sort/page, gear, saved Stats, Talents/Specs, Professions and Achievements when source data exists | Synthetic sample characters and items |
-| Character administration and Unstuck | Typed, scoped, audited SOAP actions with online/offline checks | Simulated actions |
-| Player services | Rename, Customize, Race Change, Faction Change, FastForward Prepare/Apply, realm DM/Playerbots access, API1 profession/recipes | Simulated service catalog |
-| Service commerce | Persistent quotes, exact SHARD holds, native receipt reconciliation; owned access hidden; own FF reservations | Simulated orders/receipts |
-| Payment adapters | Dummy, PayPal and Stripe; credentials, currency, packages and activation configured by admin | Dummy top-up; no payment details |
-| Store | AH categories, configurable source/quality/iLvl rules, reference-iLvl/Heroic pricing, FF/manual item sets, verified native mail purchases; inactive until configured | Synthetic preview |
-| Profession/recipes | Fixed450 boost, trainer/all recipes, specialization, next-human-login receipt proof; explicit admin opt-in | Synthetic catalog and receipt simulation |
-| [Trade](docs/TRADE.md) | EF/MySQL escrow and shared SHARD holds implemented; native asset movement remains disabled pending its safety gate | Synthetic listing, exact-instance detail, purchase, return and admin policy flow |
-| Welcome, languages, appearance | Editable per-language message and realmlist guide; hu/en/de/es/ru; Dalaran/Icecrown/Chronicle | Same UI components |
+## Downloads
 
-Daily reward amount, timezone and claim policy are configurable; native automatic world-entry reward processing remains separate from the implemented admin settings. Missing native data or capabilities are shown explicitly. A saved stat sheet is not a live game inspect. Payment adapters are not automatically enabled and automated tests do not prove a live purchase.
+[Releases](https://github.com/mortoize/wotlk-realm-portal/releases) provide versioned source, verification and immutable image references. Choose both images from the same release manifest:
 
-[Store](docs/STORE.md) · [Player services](docs/PLAYER-SERVICES.md) · [Profession API1](docs/PROFESSION-EXECUTOR-CONTRACT.md) · [Armory data](docs/ARMORY-DATA.md) · [Payments](docs/PAYMENTS.md) · [Welcome](docs/WELCOME.md) · [Current limitations](docs/OPERATIONS.md#limitations)
-
-## Images
-
-Published repository names:
-
-- `proget.ovinet.hu/eu-ronique-docker/acore/ac-wotlk-portal-web`
-- `proget.ovinet.hu/eu-ronique-docker/acore/ac-wotlk-portal-functions`
-
-Use the versioned images/digests in the matching Release image manifest. Both images include documentation at `/usr/share/doc/realmportal`, source/version/license OCI labels and health checks. Runtime users are Web **1654:1654** and Functions **10001:10001**. No game client media or production secrets are included.
-
-```sh
-docker run --rm --entrypoint cat "$PORTAL_WEB_IMAGE" /usr/share/doc/realmportal/IMAGE.md
+```text
+proget.ovinet.hu/eu-ronique-docker/acore/ac-wotlk-portal-web
+proget.ovinet.hu/eu-ronique-docker/acore/ac-wotlk-portal-functions
 ```
 
-[Container contents and configuration](docs/CONTAINER-IMAGES.md) explain ports, volumes, health checks, build arguments and publication verification.
+Each image includes its operational documentation at `/usr/share/doc/realmportal`. See [container contents and configuration](docs/CONTAINER-IMAGES.md). RC releases do not update stable `latest` aliases. Publishing and deployment are separate actions.
 
-## Development and verification
+## Documentation
 
-Use the SDK selected by [global.json](global.json), Node.js22+, Docker Compose v2 and Playwright Chromium.
+[Install](docs/INSTALLATION.md) · [Configure](docs/CONFIGURATION.md) · [Operate](docs/OPERATIONS.md) · [Integrate](docs/COMPATIBILITY.md) · [Feature guides](docs/README.md#feature-reference)
 
-```sh
-npm ci
-npm run build:client
-dotnet build RealmPortal.slnx -c Release
-docker compose -f compose.yaml -f compose.test.yaml up --build -d --wait
-BASE_URL=http://127.0.0.1:17810 FUNCTIONS_URL=http://127.0.0.1:17811/api/v1 npm test
-BASE_URL=http://127.0.0.1:17810 FUNCTIONS_URL=http://127.0.0.1:17811/api/v1 npm run test:security
-```
+<details>
+<summary>For developers: source layout and validation</summary>
 
-The separate Functions host is required in development too. For native persistence tests, use [the isolated test MySQL setup](docs/DEVELOPMENT.md); never point a test connection at a game or production database. [Manual Playwright exploration](docs/PLAYWRIGHT-EXPLORATION.md) is available separately.
+| Path | Purpose |
+|---|---|
+| `src/RealmPortal.Web` | Shared player/admin UI; typed HTTP client only |
+| `src/RealmPortal.Functions` | Private API and in-host workers |
+| `src/RealmPortal.Native` | Scoped SQL/SOAP adapters and own EF/MySQL persistence |
+| `src/RealmPortal.Dummy` | Explicit synthetic demonstration |
+| `tests/` | .NET, isolated MySQL, HTTP/browser and maintainer-tool checks |
+| `docs/`, `examples/`, `docker/` | Guides, self-host examples and image contracts |
 
-[Development guide](docs/DEVELOPMENT.md) · [Architecture/API](docs/ARCHITECTURE.md) · [Contributing/translations](CONTRIBUTING.md) · [Security reporting](SECURITY.md) · [Changelog](CHANGELOG.md)
+Use the SDK in [global.json](global.json), Node.js22+, Python3.11+, Docker Compose v2 and Playwright Chromium. See [Development](docs/DEVELOPMENT.md), [Testing](docs/TESTING.md), [Releases](docs/RELEASING.md) and [Contributing/translations](CONTRIBUTING.md). The separate Functions host is required in development too. Game media, credentials and local test artifacts stay outside source packages.
 
-## License and credits
+</details>
 
-Copyright ©2026 **Mortoize**. RealmPortal-owned code is [MIT licensed](LICENSE). Third-party libraries retain their own licenses and authors; see [third-party notices](THIRD-PARTY-NOTICES.md). AzerothCore and the native modules retain their original upstream/fork credits and licenses. Game client data is provided separately by the operator.
+## Help and support
 
-## Recommended addons
+[Report a reproducible issue](https://github.com/mortoize/wotlk-realm-portal/issues) with the portal version, mode and sanitized reproduction. Read [Support](SUPPORT.md) and [Security reports](SECURITY.md) before sharing sensitive details.
 
-Public WotLK addon downloads at `/addons`, separate GM source management at `/admin/addons`, with latest published Stable/RC ZIPs and an in-host Functions refresh worker. See [configuration, installation and upgrade details](docs/ADDONS.md). Native Trade remains deferred pending the separate [native module](docs/plan/NATIVE-TRADE-MODULE.md).
+If these tools help you, [Buy Me a Coffee](https://buymeacoffee.com/mortoize) supports their development. Donations are optional.
+
+## Credits and license
+
+Developed and maintained by **Mortoize**. RealmPortal-owned code and new repository artwork use [MIT](LICENSE). Third-party libraries, AzerothCore and native modules retain their authors and terms; see [third-party notices](THIRD-PARTY-NOTICES.md). [Visual identity](docs/branding/README.md) records the original artwork and light/dark exports. Game client data is provided separately by the operator.

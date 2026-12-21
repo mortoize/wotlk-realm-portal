@@ -1,3 +1,5 @@
+> **Historical assessment — superseded for native integration.** The module now exists. Follow [published Trade API1](../TRADE-NATIVE-API.md); the portal consumer is still inactive. Commands and missing-capability claims below describe the earlier source baseline, not the current server.
+
 # Trade: Functions-owned escrow
 
 Implementation follow-up: [Trade candidate behavior and limits](../TRADE.md). The assessment below records the design decision; it does not certify native fulfillment.

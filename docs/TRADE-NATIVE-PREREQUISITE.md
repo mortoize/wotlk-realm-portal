@@ -1,3 +1,5 @@
+> **Historical assessment — superseded for native integration.** The module now exists. Follow [published Trade API1](TRADE-NATIVE-API.md); the portal consumer is still inactive. Commands and missing-capability claims below describe the earlier source baseline, not the current server.
+
 # Native Trade prerequisite on the deployed server
 
 Assessment2026-12-20, following the request to finish and deploy the complete Trade. Read-only inspection reconfirmed Monster core `57cb2dc51d0b7575d939ad42a2439838714bf415`, Playerbots `61f6a5f99c4cdc56a8f77a6f7f2b007991d64ece`, native release `2026.12.17-Mortoize-RC1`. No native code, data, configuration or running service was changed in this assessment.

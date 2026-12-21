@@ -3,7 +3,7 @@
 Self-hosted WotLK portal. Read docs/plan before changing behavior. This repository owns the Web and Functions. Native foundations may read the existing WotLK SQL and register game accounts; never edit or rebuild AzerothCore/modules as part of portal work.
 
 - Work on feature/ or fix/ branches. The repository main branch is the integration branch.
-- User acceptance is required before integration and versioned Release; acceptance also authorizes the following normal merge/release workflow. No upstream PRs without an explicit request.
+- User acceptance is required before integration and versioned Release; acceptance also authorizes the following normal merge/release workflow. Upstream PRs and upstream writes are forbidden.
 - On Mortoize's workstation D:/WotLK/DEVELOPMENT_RULES.md is the common release policy.
 - Portal identity is the WotLK account. Do not introduce a separate web password or linked parent identity.
 - Web uses typed backend contracts. Only Functions accesses SOAP/SQL. Keep dummy and native modes explicit; never fabricate dummy business state for a native account. Native mutations outside registration require a typed implementation and explicit task authorization; the current user request authorizes the planned admin functions, audited and scoped to the current GM.
