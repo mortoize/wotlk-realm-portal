@@ -4,7 +4,9 @@
 
 ## Current release evidence
 
-The latest published baseline for this documentation change is [0.6.0-RC2](https://github.com/mortoize/wotlk-realm-portal/releases/tag/v0.6.0-RC2), source `86e4fdfee9c432843bfb6358852e672fbb882ba0`. Its [main CI](https://github.com/mortoize/wotlk-realm-portal/actions/runs/50657359765) passed **816 .NET/MySQL**, **125 HTTP/browser** and **9 security/browser** tests. The Release assets bind source, checksums and both image digests. These are that release's results, not a hard-coded promise about every future branch.
+Use the [Release matching VERSION](https://github.com/mortoize/wotlk-realm-portal/releases) and its downloadable verification/manifest for the exact integrated source, CI run/attempt, source checksums and both immutable image references. [Releasing](RELEASING.md) documents how the evidence is produced and verified after download.
+
+The preceding [0.6.0-RC2 baseline](https://github.com/mortoize/wotlk-realm-portal/releases/tag/v0.6.0-RC2), source `86e4fdfee9c432843bfb6358852e672fbb882ba0`, passed **816 .NET/MySQL**, **125 HTTP/browser** and **9 security/browser** tests in its [main CI](https://github.com/mortoize/wotlk-realm-portal/actions/runs/50657359765). Those historical totals describe that release, not every future branch.
 
 Each candidate and integrated Release gets exact-commit CI. The README's Checks badge reports actual main workflow status. Product fixtures do not certify every live game, mail or payment-provider transaction; [scope](STATUS.md) and [compatibility](COMPATIBILITY.md) identify remaining activation gates.
 

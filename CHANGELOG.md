@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0-RC3 candidate · repository presentation and release tooling
+## 0.6.0-RC3 · repository presentation and release tooling
 
 - Align English/Hungarian README structure, original light/dark RealmPortal branding and support/community templates with the Mortoize repository family.
 - Reconcile current Trade API1, native execution gates, image documentation and migration inventory; separate current guides from historical evidence.

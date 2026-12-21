@@ -1,10 +1,10 @@
-# Implemented scope — 0.6.0-RC3 candidate
+# Implemented scope — 0.6.0-RC3
 
-This candidate updates repository presentation, operator documentation and release tooling. Application behavior, the own-schema migration inventory and native activation gates are inherited from the published 0.6.0-RC2 baseline. It has not yet been accepted or released.
+This accepted release updates repository presentation, operator documentation and release tooling. Application behavior, the own-schema migration inventory and native activation gates are inherited from the published 0.6.0-RC2 baseline. Exact source, integrated CI and image/package evidence are recorded in the Release assets.
 
 [Account movements](ACCOUNT-MOVEMENTS.md) adds real participant-only invitations and two independent account approvals, one additional own EF table/migration and explicit Dummy execution. Native movement/retirement execution remains gated pending the actual Trade consumer adapter and the separate account-wide native contract.
 
-The published RC2 baseline integrates accepted account-movement work from PR16 on top of RC1, with preserved history. It contains two self-hosted images and sixteen portal EF migrations, including thirty-one own tables plus EF history. Runtime migration settings remain off on an existing installation. This candidate adds no migration or native server code/image/schema/configuration change.
+The published RC2 baseline integrates accepted account-movement work from PR16 on top of RC1, with preserved history. It contains two self-hosted images and sixteen portal EF migrations, including thirty-one own tables plus EF history. Runtime migration settings remain off on an existing installation. RC3 adds no migration or native server code/image/schema/configuration change.
 
 | Area | Implemented | Remaining activation/development |
 | --- | --- | --- |

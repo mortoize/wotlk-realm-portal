@@ -47,7 +47,7 @@ python scripts/release-portal.py verify --tag "v$releaseVersion"
 
 `publish` verifies the bundle again, requires the matching clean source and live successful main CI, refuses an existing tag, then creates the appropriate release/prerelease with all assets. It immediately downloads the public assets and checks GitHub asset digests, checksum inventory, ZIP/source identity, public tag, image-lock consistency and release channel. A failure is an incomplete release workflow requiring investigation, not permission to overwrite it.
 
-Read-only `verify` also recognizes the last published 0.6.0-RC2 four-asset layout (`SHA256SUMS.txt` and no canonical manifest). New releases always use the five-asset format. Older historical layouts are not silently reinterpreted or republished by this tool.
+Read-only `verify` also recognizes the legacy 0.6.0-RC2 four-asset layout (`SHA256SUMS.txt` and no canonical manifest). New releases always use the five-asset format. Older historical layouts are not silently reinterpreted or republished by this tool.
 
 Checksums detect corruption and inconsistency; they are not an independent publisher signature. Authenticating the release source still relies on the repository/registry access and the exact CI evidence. The tools do not claim native gameplay or real payment acceptance.
 
