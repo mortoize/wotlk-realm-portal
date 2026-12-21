@@ -19,7 +19,7 @@ COPY src/RealmPortal.Web/ src/RealmPortal.Web/
 COPY deploy/sql/portal-security-grants.example.sql deploy/sql/
 COPY --from=client /assets/src/RealmPortal.Web/wwwroot/js/ src/RealmPortal.Web/wwwroot/js/
 # Cache contents may be evicted independently of the earlier restore layer.
-RUN --mount=type=cache,id=realmportal-nuget,target=/root/.nuget/packages,sharing=locked dotnet restore src/RealmPortal.Web/RealmPortal.Web.csproj && dotnet publish src/RealmPortal.Web/RealmPortal.Web.csproj -c Release --no-restore -o /app/web /p:UseAppHost=false
+RUN --mount=type=cache,id=realmportal-nuget,target=/root/.nuget/packages,sharing=locked dotnet restore src/RealmPortal.Web/RealmPortal.Web.csproj --force && dotnet publish src/RealmPortal.Web/RealmPortal.Web.csproj -c Release --no-restore -o /app/web /p:UseAppHost=false
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime
 WORKDIR /app
 COPY --from=build --chown=1654:1654 /app/web/ ./
